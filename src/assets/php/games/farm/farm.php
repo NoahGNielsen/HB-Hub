@@ -425,7 +425,7 @@ const HBHUB_FARM_ANDROID_WEAR = ['light', 'boots', 'backpack'];
 
 // The android's hats, sold in the same popup (the move "hat"). As with the paint, it's only how it looks, and one that's been bought is the
 // player's for good (`hats` in the save). null is the straw hat it comes with. How each is drawn is HATS in farmScene.js. cost: the first
-// time. body, shade and band: its colours, which drone view uses too. The prices are untuned first picks
+// time. body, shade and band: its colours. The prices are untuned first picks
 const HBHUB_FARM_ANDROID_HATS = [
     'cap' => ['name' => 'Baseball Cap', 'cost' => 5000, 'body' => '#3d7fc4', 'shade' => '#2b5f98', 'band' => '#f1f4f8'],
     'beanie' => ['name' => 'Bobble Hat', 'cost' => 5000, 'body' => '#8358bd', 'shade' => '#63409a', 'band' => '#f0c9e4'],

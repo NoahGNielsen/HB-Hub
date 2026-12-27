@@ -12,13 +12,12 @@
 // On the canvas, a tap uses the chosen tool on the tile. It counts when the finger or the mouse button goes up again, since it may turn into
 // a drag (which moves the picture) or a pinch (which zooms). Only a mouse on a tile the tool works on right now counts when the button goes
 // down (see worksAtOnce()), so quick clicks feel quick. The right button always waters, and the middle one always moves the picture. With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
-// planted, fertilized or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. In drone view the hands can't reach: only golden crops,
-// crows, sprinklers and scarecrows work there, and a tap on anything else goes down to it. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
+// planted, fertilized or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on. Space never presses a button on
 // the farm, also not the one that was clicked last: Enter does that.
 //
-// The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and in android view
-// only the tiles close to it can be worked on. In drone view the same keys move the camera instead. That's only checked here: the server isn't told where the android is.
+// The player walks the android, with WASD, the arrow keys or the stick on a touch screen (see "Walking"), and
+// only the tiles close to it can be worked on, however far the picture is zoomed out. That's only checked here: the server isn't told where the android is.
 //
 // With a drone, the Drone controller swaps the tools for the plan's brushes, and a drag on the canvas then marks
 // an area of tiles for the drones instead of working on them (see "The drone plan"). A custom greenhouse is drawn in the same way (see "Drawing a greenhouse").
@@ -636,7 +635,7 @@
             draftTiles([tile], brush === 'erase' || drawing.has(tile));
             return;
         }
-        // A crow or a mole is shooed with whatever is in the hand, from anywhere and in drone view too: a shout carries further than the arms
+        // A crow or a mole is shooed with whatever is in the hand, from anywhere: a shout carries further than the arms
         if (hasPest(tile)) {
             scene.face(tile);
             scene.work('hand');
@@ -646,11 +645,6 @@
         }
         const isGolden = state.golden?.tile === tile;
         const isVine = vineOn(tile) !== null;
-        if (scene.isDrone() && !isGolden && (isVine || (!isBuild(withTool) && !R.isTaken(state.tiles[tile])))) {
-            scene.lookAt(tile);
-            render();
-            return;
-        }
         // What's on a tile can be seen from anywhere, so a tap that only asks about it works
         const isOnlyLooking = withTool === 'hand' && !isGolden && !isVine && !handMove(tile);
         if (!scene.canReach(tile) && !isOnlyLooking) {
@@ -767,7 +761,7 @@
         if (tile === -1 || isMarking() || !scene.canReach(tile)) return [];
         const around = (range) => Array.from({ length: (2 * range + 1) ** 2 }, (_, n) => [n % (2 * range + 1) - range, Math.floor(n / (2 * range + 1)) - range]);
         if (vineOn(tile)) { // the Shears take the ones around it too
-            const isWide = vineOn(tile).kind === 'vine' && R.has(state, 'shears') && !scene.isDrone();
+            const isWide = vineOn(tile).kind === 'vine' && R.has(state, 'shears');
             return isWide ? around(1).map(([cols, rows]) => R.beside(state, tile, cols, rows)).filter((n) => n !== -1 && vineOn(n)?.kind === 'vine') : [];
         }
         const square = squareAt(tile);
@@ -782,7 +776,7 @@
         let reach = [];
         if (scarecrow || (tool === 'scarecrow' && !sprinkler)) reach = around(CONFIG.scarecrowRange);
         else if (sprinkler || tool === 'sprinkler') reach = around(1);
-        else if (tool === 'can' && R.has(state, 'can') && !scene.isDrone()) reach = [[-1, 0], [0, 0], [1, 0]];
+        else if (tool === 'can' && R.has(state, 'can')) reach = [[-1, 0], [0, 0], [1, 0]];
         return reach.map(([cols, rows]) => R.beside(state, tile, cols, rows)).filter((n) => n !== -1);
     }
 
@@ -811,7 +805,7 @@
 
     /** What a drag that starts on that tile does to the tiles, or null when it moves the picture. */
     function dragMove(tile) {
-        if (tile === -1 || scene.isDrone() || !scene.canReach(tile)) return null;
+        if (tile === -1 || !scene.canReach(tile)) return null;
         const kind = dragged(tile)?.[0];
         return R.has(state, { h: 'wheelbarrow', p: 'seedBag', f: 'seedBag' }[kind]) ? kind : null;
     }
@@ -829,12 +823,12 @@
 
     /**
      * Whether a click on that tile counts already when the button goes down. Not where the tool has nothing to do or can't reach, as the
-     * player may want to drag the picture from there, and not for what a drag shouldn't do by accident: digging up, building, and going down from drone view.
+     * player may want to drag the picture from there, and not for what a drag shouldn't do by accident: digging up and building.
      */
     function worksAtOnce(tile) {
         if (hasPest(tile)) return true;
         if (!scene.canReach(tile) || tool === 'shovel' || isBuild(tool)) return false;
-        return (!scene.isDrone() || state.golden?.tile === tile) && worksOn(tile);
+        return worksOn(tile);
     }
 
     canvas.addEventListener('mousedown', (event) => { if (event.button === 1) event.preventDefault(); }); // no scrolling by itself
@@ -971,8 +965,7 @@
 
     function renderView() {
         isDirty = true;
-        const view = sceneShown().isDrone() ? 'Drone view' : 'Android view';
-        put('view', visit ? `Visiting ${CONFIG.farms[visit.n].name}` : isPlanning ? 'Drone controller' : isDrafting ? (editing === -1 ? 'Drawing a greenhouse' : `Editing greenhouse ${editedPlace() + 1}`) : view);
+        put('view', visit ? `Visiting ${CONFIG.farms[visit.n].name}` : isPlanning ? 'Drone controller' : isDrafting ? (editing === -1 ? 'Drawing a greenhouse' : `Editing greenhouse ${editedPlace() + 1}`) : 'Your farm');
     }
 
     // While Niels talks, Enter is his Next button, unless another button has the focus. Before the keys below, where it uses the tool
@@ -987,8 +980,8 @@
     // use the tool on the tile the android stands on (and on the next ones while Space is held, with the Steady Grip), + and - zoom. The keys work right away on the page, and from every
     // button on the farm, so a tool can be chosen or a popup closed without finding the way back. Only Enter presses the button that has the
     // focus: Space is always the tool, except in a popup. For someone who can't see the farm, what's on the
-    // tile is said when the android stops there. In drone view the keys and the stick move the camera instead (walk() in
-    // farmScene.js), as a drag may be drawing the drone plan, and they work on the tile under the cross in the middle
+    // tile is said when the android stops there. In the Drone controller and while a greenhouse is drawn, the keys and the stick move the camera instead (walk() in
+    // farmScene.js), as a drag marks tiles then, and they work on the tile under the cross in the middle
 
     const WALK_KEYS = { // by where they are on the keyboard
         KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0],
@@ -999,8 +992,8 @@
     let stickWay = [0, 0]; // how far the stick is pushed, up to 1 each way
     let gripTile = null; // with the Steady Grip, while Space is down: the last tile the android stepped on, or else null
 
-    /** The tile the keys work on: the one the android stands on, or in drone view the one in the middle of the picture. */
-    const keyTile = () => scene.isDrone() ? scene.middleTile(state) : scene.standsOn();
+    /** The tile the keys work on: the one the android stands on, or while the player marks tiles the one in the middle of the picture. */
+    const keyTile = () => isMarking() ? scene.middleTile(state) : scene.standsOn();
 
     function steer() {
         // Two keys for the same way (W and up) count as one
@@ -1037,7 +1030,7 @@
         const tile = scene.standsOn();
         if (tile === gripTile) return;
         gripTile = tile;
-        if (scene.isDrone() || !worksOn(tile)) return; // in drone view it would zoom in
+        if (!worksOn(tile)) return;
         const before = tool;
         use(tile);
         tipDone('grip');
@@ -7469,7 +7462,7 @@
             isDirty = true;
             // Holding down and walking goes on to the tiles that come under the finger or close enough
             for (const finger of fingers.values()) if (finger.does) dragFrom(finger.x, finger.y, finger);
-            // and in drone view the keys move the farm under a drag that's drawing the plan, so its area grows with it
+            // and the keys move the farm under a drag that's drawing the plan, so its area grows with it
             const planFinger = planDrag && fingers.get(planDrag.id);
             if (planFinger) {
                 const to = scene.nearestTile(state, planFinger.x, planFinger.y);

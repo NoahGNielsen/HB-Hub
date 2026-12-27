@@ -3,7 +3,7 @@
 //
 // window.hbHubFarmScene(canvas, R, CONFIG, guest) gives back (R is the rules). guest is only there for one of the other farms, when the player visits it
 // (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. Each farm shown has a scene of its own:
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered, talks, ratio, plain}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, draft, covered, talks, ratio, plain}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away,
 //     with a few more circling over it (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
@@ -20,6 +20,7 @@
 //     ratio: how many of the canvas's pixels there are to a CSS pixel. plain: without the grass, the glow, the rain and other things that are only there to look at
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
+//     draft: the player is drawing a greenhouse on the farm
 //     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn())
 //     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
@@ -29,22 +30,21 @@
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
 //   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'silo' (any of them), 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
 //                                  loading station or its truck, once the truck is bought), 'home' (Niels' house, while he's in it) or null
-//   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station and Niels' house beside it once the truck
+//   fit(s, glide, isWhole)         the whole patch in the middle, close enough to work on it, with the loading station and Niels' house beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
 //                                  jumping. isWhole: all of a big patch, however small that makes it
 //   zoom(factor, x, y, glide)      zooms, and what's at that point on the canvas stays there. Without a point it's around the middle
 //   grab(), pan(x, y), drop()      a drag that moves the picture: a finger or the mouse goes down (true when that stopped a picture that
 //                                  was still sliding), moves that far, and lets go. The picture slides on a little when it was let go of in the middle of a move
-//   lookAt(tile)                   android view over that tile
-//   isDrone()                      whether it's zoomed out to drone view
+//   lookAt(tile)                   goes over to that tile, close up
 //   stand(s), steer(x, y)          puts the android in the middle of the patch, and which way it walks from now on: right and
-//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it (see follow()). In drone view
-//                                  it stands still and the camera moves that way instead
-//   isWalking(), standsOn()        whether it walks (or in drone view the camera moves), and the tile it stands on
+//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it (see follow()). While the
+//                                  player marks tiles (plan or draft) it stands still and the camera moves that way instead
+//   isWalking(), standsOn()        whether it walks (or the keys move the camera), and the tile it stands on
 //   isMoving()                     whether it walks or the camera is still on its way somewhere, so other tiles come under the mouse
-//   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on in drone view
+//   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on while the player marks tiles
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
-//                                  (everything is in drone view, and further with Long Arms in the game drawn last)
+//                                  (further with Long Arms in the game drawn last). It's the same at every zoom
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden, coins)  a text flying up from a tile, with the coins it gave under it when there are any
@@ -70,20 +70,20 @@
 //
 // So it runs on a slow school PC: what hardly changes (the meadow, the buildings and the soil) is one picture, a bit bigger
 // than the canvas, that's moved and stretched along with the camera and only drawn again now and then (see "The ground").
-// Each crop at each stage, and each kind of soil, is drawn once and then copied to every tile (see "Small pictures"). Drone
-// view has simpler drawings. The site's Effects setting comes in as still (no movement and no bits flying),
+// Each crop at each stage, and each kind of soil, is drawn once and then copied to every tile (see "Small pictures"). Zoomed
+// out there can be thousands of tiles in the picture, so then it takes a few shortcuts that can't be seen from there (see "Far out"). The site's Effects setting comes in as still (no movement and no bits flying),
 // and the game's own settings as ratio (how sharp) and plain (a plain meadow, and no glow or rain), which farm.js makes out of both.
 (() => {
     const TILE_W = 96;
     const TILE_H = 48;
     const DEPTH = 16; // how thick the patch is, seen from the side
     const SCALE_MIN = 0.25;
-    const SCALE_DRONE = 0.6; // zoomed out further than this is drone view: a tile is too small to work on by hand
+    const SCALE_FAR = 0.6; // zoomed out further than this it's drawn with a few shortcuts (see "Far out"), and fit() only goes further out for the whole farm
     const SCALE_FIT = 1.6; // how close fit() goes
     const SCALE_MAX = 2;
     // How soft the camera is: it's halfway there after 1.7 times this long, and there after about 6 times (see glide())
     const GLIDE_MS = 110; // following the android, and moving to a place
-    const ZOOM_MS = 60; // zooming, and the keys and the stick in drone view
+    const ZOOM_MS = 60; // zooming, and moving the camera with the keys or the stick
     const SLIDE_MS = 200; // sliding on after a drag. It gets as far as the drag would have in this time
     const DRAG_MS = 80; // how fast a drag was when it was let go of is measured over this long
     const SLIDE_LEAST = 12; // CSS pixels: a slide shorter than this isn't worth it
@@ -92,7 +92,7 @@
     const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
     const BOOTS_WALK = 1.5; // that much faster with Jump Boots ('boots' in HBHUB_FARM_SHOP), which is still a bit slower than a drone, so one that charges at the backpack keeps up
     const HOP = 7; // how high they lift it in each step, in world pixels
-    const PAN = 0.6; // CSS pixels a ms the keys and the stick move the camera in drone view, the same at every zoom
+    const PAN = 0.6; // CSS pixels a ms the keys and the stick move the camera while the player marks tiles (see walk()), the same at every zoom
     // Tiles, without and with Long Arms ('arms' in HBHUB_FARM_SHOP): the one it stands on and all eight around it, less a far
     // corner or two when it stands near the edge of its tile, and with them the ring of tiles around those too, less the corners
     const REACH = [1.75, 2.75];
@@ -3799,8 +3799,8 @@
     }
 
     globalThis.hbHubFarmScene = (canvas, R, CONFIG, guest = null) => {
-        const ctx = canvas.getContext('2d', { alpha: false });
-        const p = pen(ctx);
+        let ctx = canvas.getContext('2d', { alpha: false }); // the canvas, and its pen. Only onField() draws on another one for a moment
+        let p = pen(ctx);
         const paintAndroid = androidPainter(ctx);
         const paintOwner = ownerPainter(ctx, guest?.farmer);
         const STRIDE = CONFIG.stride;
@@ -3828,11 +3828,14 @@
             return { x, y, scale: camera.scale };
         }
 
-        const isDrone = () => camera.scale < SCALE_DRONE;
+        const isFar = () => camera.scale < SCALE_FAR; // see "Far out"
+        let isMarking = false; // the player marks tiles in the frame being drawn: the drone plan, or the drawing of a greenhouse
         let sight = [-Infinity, -Infinity, Infinity, Infinity]; // the world in the picture this frame (draw()): left, top, right, bottom
 
         /** Whether what stands on the tile with its middle there can be in the picture: a plant reaches up from its tile. */
         const isSeen = (x, y) => x > sight[0] - TILE_W && x < sight[2] + TILE_W && y > sight[1] - TILE_H && y < sight[3] + TILE_W * 1.5;
+        /** The same for the big things on more than one tile, with the water of a giant sprinkler. */
+        const isBigSeen = (x, y) => x > sight[0] - RIG.reach - TILE_W && x < sight[2] + RIG.reach + TILE_W && y > sight[1] - RIG.reach && y < sight[3] + HEART_BOX.height;
         let isPlainNow = false; // draw()'s plain, for the frame being drawn
         const isPlain = () => isPlainNow;
 
@@ -3920,7 +3923,7 @@
             const labTop = place(...LAB.at)[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
             const front = view.width < SMALL ? edge[3] : Math.max(edge[3], ...frontsOf(s)); // the patch's front corner, or what stands further down than that
             const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2), hasLab ? open.height / (front - labTop + TILE_H / 2) : Infinity);
-            const scale = Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_DRONE, all));
+            const scale = Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_FAR, all));
             let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
             // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
             if (hasLab) y = Math.max(edge[1], (labTop + front) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
@@ -3932,9 +3935,9 @@
 
         function zoom(factor, x = null, y = null, isGliding = false) {
             const from = target ?? camera; // so a few turns of the wheel add up
-            // A small patch is in drone view before it gets tiny, and a big one can be seen whole, also when that's further
+            // A small patch doesn't get tiny, and a big one can be seen whole, also when that's further
             // out than SCALE_MIN (a 60x60 farm on a small screen)
-            const least = Math.max(Math.min(SCALE_MIN, whole), Math.min(SCALE_DRONE * 0.8, whole * 0.5));
+            const least = Math.max(Math.min(SCALE_MIN, whole), Math.min(SCALE_FAR * 0.8, whole * 0.5));
             const scale = Math.min(SCALE_MAX, Math.max(least, from.scale * factor));
             const to = { x: from.x, y: from.y, scale };
             if (x !== null) { // what's under the mouse in the picture now is still there when the zoom is over
@@ -3978,7 +3981,7 @@
             goTo(keepInside({ x: from.x + x / from.scale, y: from.y + y / from.scale, scale: from.scale }), ZOOM_MS);
         }
 
-        /** The tile under the cross in the middle of drone view (or the nearest one), which the keys work on there. */
+        /** The tile under the cross in the middle of the picture (or the nearest one), which the keys work on while the player marks tiles. */
         const middleTile = (s) => nearestTile(s, ...middle);
 
         function lookAt(tile) {
@@ -4063,9 +4066,202 @@
             brush.setTransform(scale, 0, 0, scale, right, down);
         }
 
+        // ----- Far out. Zoomed out (isFar()) it's the same farm, but with thousands of tiles in the picture instead of a few hundred, so
+        // it takes shortcuts with what can't be seen from there:
+        // - What stands on the tiles is a picture of its own (field), a bit bigger than the canvas, that's moved and stretched along with the camera
+        //   as the ground is. A new one is always being drawn, some rows of tiles in each frame (FIELD_PARTS), and takes over when it's done, a few
+        //   times a second. A tile the player or a drone changes is drawn again at once (mendField())
+        // - Around the android, Niels, a crow, a mole, a golden crop and the roots there's a hole in that picture, where the tiles are drawn
+        //   in every frame as they are up close, so those still stand between the crops. Sprinklers' arms and turbines' blades turn on top of it
+        // - Tiles that are only small pictures are copied after each other without moving the pen to the world and back for each (goFlat())
+        // - All the sprinklers of a kind turn alike, so their water is drawn once in each frame and then copied to them (drawAllWater())
+        // - Ripe crops don't hop, no water drips from the hoses in the greenhouses, and no rain runs down their glass: that's less than a pixel
+
+        let isFlat = false; // whether the pen of ctx is on the canvas' own pixels now, and not in the world
+
+        const FIELD_PARTS = 16; // a new picture of the field is drawn over this many frames,
+        const FIELD_MS = 1000; // or fewer when they're slow, so it takes at most about this long
+        const FIELD_MARGIN = 0.15; // as MARGIN
+        const FIELD_UP = 270; // world pixels: nothing on a tile is higher (that's the heart), and nothing goes
+        const FIELD_DOWN = 90; // further down than this
+
+        let field = null; // the picture that's shown: {canvas, brush, pen, lens, sees, key, row, later, ...LISTS}, see startField()
+        let next = null; // and the one that's being drawn
+        let fieldDrawn = 0; // when it was worked on last
+        let watched = new Map(); // the tiles the player and the drones are at => how they were in the last frame
+
+        /** An empty picture of the field for where the camera is now. sees: the part of the world in it. row: the row across the farm (column + row) to go on from. turning: [RIG, SPRINKLER or TURBINE, x, y, tile] of what turns on top. */
+        function startField(ratio, key) {
+            const picture = field?.canvas === fields[0] ? fields[1] : fields[0];
+            Object.assign(picture, { width: Math.ceil(view.width * (1 + 2 * FIELD_MARGIN) * ratio), height: Math.ceil(view.height * (1 + 2 * FIELD_MARGIN) * ratio) }); // which also clears it
+            const brush = picture.getContext('2d');
+            const own = wholeLens(lensOf(centred(), ratio, picture));
+            const [scale, right, down] = own;
+            const sees = [-right / scale, -down / scale, (picture.width - right) / scale, (picture.height - down) / scale];
+            Object.assign(brush, { lineCap: 'round', lineJoin: 'round' });
+            return { canvas: picture, brush, pen: pen(brush), lens: own, sees, key, row: rowsIn(sees)[0], later: new Map(), stars: [], glows: [], embers: [], titans: new Set(), turning: [] };
+        }
+
+        const fields = [document.createElement('canvas'), document.createElement('canvas')]; // the one that's shown and the one that's being drawn
+
+        /** The first and the last row across the farm with something in that part of the world. */
+        const rowsIn = ([, top, , bottom]) => [Math.max(0, Math.floor((top - FIELD_DOWN) / TILE_H * 2)), Math.min(patch[0] + patch[1] - 2, Math.ceil((bottom + FIELD_UP) / TILE_H * 2))];
+
+        /** Does that with everything that's drawn going to that picture of the field, where only what's in the part sees of the world is needed. */
+        function onField(one, sees, paint) {
+            const screen = [ctx, p, lens, sight, stars, glows, embers, titans];
+            [ctx, p, lens, sight, stars, glows, embers, titans] = [one.brush, one.pen, one.lens, sees, one.stars, one.glows, one.embers, one.titans];
+            lookThrough(ctx, lens);
+            paint();
+            [ctx, p, lens, sight, stars, glows, embers, titans] = screen;
+        }
+
+        /** Draws that part (up to 1) of the field's picture, from where it was, and gives back whether it's done. drawTiles: draw()'s. */
+        function paintField(one, part, drawTiles) {
+            const [first, last] = rowsIn(one.sees);
+            const across = (one.sees[2] - one.sees[0]) / TILE_W + 1;
+            const tilesIn = (row) => Math.max(1, Math.min(across, row + 1, patch[0] + patch[1] - 1 - row));
+            let all = 0;
+            for (let row = first; row <= last; row++) all += tilesIn(row);
+            const from = one.row;
+            for (let left = all * part; one.row <= last && left > 0; one.row++) left -= tilesIn(one.row);
+            const isDone = one.row > last;
+            onField(one, one.sees, () => {
+                drawTiles([], { from, to: one.row - 1, later: one.later, turning: one.turning, isField: true });
+                if (isDone) drawStars();
+            });
+            return isDone;
+        }
+
+        /** Tile i has changed: draws what's around it again in the picture of the field that's shown, and in the next one as far as that has come. */
+        function mendField(i, drawTiles) {
+            const [x, y] = placeOf(i);
+            for (const one of [field, next]) {
+                if (!one) continue;
+                const [scale, right, down] = one.lens;
+                const [left, top] = [Math.floor((x - 60) * scale + right), Math.floor((y - 120) * scale + down)];
+                const [width, height] = [Math.ceil(120 * scale) + 1, Math.ceil(160 * scale) + 1];
+                const sees = [(left - right) / scale, (top - down) / scale, (left + width - right) / scale, (top + height - down) / scale];
+                const [from, to] = rowsIn(sees);
+                const turning = [];
+                onField({ ...one, stars: [], glows: [], embers: [] }, sees, () => {
+                    ctx.save();
+                    ctx.setTransform(1, 0, 0, 1, 0, 0);
+                    ctx.beginPath();
+                    ctx.rect(left, top, width, height);
+                    ctx.clip();
+                    ctx.clearRect(left, top, width, height);
+                    lookThrough(ctx, lens);
+                    drawTiles([], { from, to: one === next ? Math.min(to, next.row - 1) : to, turning, isField: true });
+                    drawStars();
+                    ctx.restore();
+                });
+                one.turning = [...one.turning.filter(([, , , tile]) => tile !== i), ...turning.filter(([, , , tile]) => tile === i && (one !== next || i % STRIDE + Math.floor(i / STRIDE) < next.row))];
+            }
+        }
+
+        /**
+         * The holes in the field's picture, in the canvas' own pixels: [left, top, right, bottom] each. Those that touch are one, so nothing is drawn twice.
+         * live: how much of the world each thing that's drawn in every frame can cover, the same way.
+         */
+        function holesFor(live) {
+            const [scale, right, down] = lens;
+            const holes = [];
+            for (const box of live) {
+                let hole = [Math.floor(box[0] * scale + right), Math.floor(box[1] * scale + down), Math.ceil(box[2] * scale + right), Math.ceil(box[3] * scale + down)]
+                    .map((at, side) => Math.min([canvas.width, canvas.height][side % 2], Math.max(0, at)));
+                if (hole[0] >= hole[2] || hole[1] >= hole[3]) continue; // outside the picture
+                for (let n = 0; n < holes.length; n++) {
+                    const other = holes[n];
+                    if (other[0] > hole[2] || other[2] < hole[0] || other[1] > hole[3] || other[3] < hole[1]) continue;
+                    hole = [Math.min(hole[0], other[0]), Math.min(hole[1], other[1]), Math.max(hole[2], other[2]), Math.max(hole[3], other[3])];
+                    holes.splice(n, 1);
+                    n = -1; // it's bigger now, so it can touch one it didn't before
+                }
+                holes.push(hole);
+            }
+            return holes;
+        }
+
+        /** What's on the tiles, far out. live: see holesFor(). near: the tiles that are watched for changes. */
+        function drawField(s, now, still, ratio, { bars, live, near, walkers, drawTiles }) {
+            const key = [...patch, bars, ratio, isPlain(), view.width, view.height].join();
+            const [left, top, right, bottom] = [Math.max(sight[0], edge[0] - TILE_W), Math.max(sight[1], edge[1] - FIELD_UP), Math.min(sight[2], edge[2] + TILE_W), Math.min(sight[3], edge[3] + FIELD_DOWN)];
+            const isGood = field?.key === key && (left >= right || top >= bottom || (field.sees[0] <= left && field.sees[1] <= top && field.sees[2] >= right && field.sees[3] >= bottom));
+            const isNow = new Map([...near].map((i) => [i, JSON.stringify(s.tiles[i])]));
+            if (isGood) {
+                for (const [i, tile] of isNow) if (watched.has(i) && watched.get(i) !== tile) mendField(i, drawTiles);
+                if (next?.key !== key || next.lens[0] !== lens[0]) next = null;
+                if (lens[0] === pictureScale) next ??= startField(ratio, key); // and not in the middle of a zoom
+                if (next && paintField(next, Math.min(1, Math.max(1 / FIELD_PARTS, (now - fieldDrawn) / FIELD_MS)), drawTiles)) [field, next] = [next, null];
+            } else { // there's none yet, or the camera went past its edges
+                next = null;
+                field = startField(ratio, key);
+                paintField(field, 1, drawTiles);
+            }
+            watched = isNow;
+            fieldDrawn = now;
+
+            const holes = holesFor(live);
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.beginPath();
+            ctx.rect(0, 0, canvas.width, canvas.height);
+            for (const [from, high, to, low] of holes) ctx.rect(from, high, to - from, low - high);
+            ctx.clip('evenodd');
+            const stretch = lens[0] / field.lens[0];
+            const [x, y] = [1, 2].map((way) => lens[way] - field.lens[way] * stretch);
+            if (stretch === 1) ctx.drawImage(field.canvas, Math.round(x), Math.round(y));
+            else ctx.drawImage(field.canvas, x, y, field.canvas.width * stretch, field.canvas.height * stretch);
+            ctx.restore();
+            const whole = sight;
+            for (const [from, high, to, low] of holes) {
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.beginPath();
+                ctx.rect(from, high, to - from, low - high);
+                ctx.clip();
+                lookThrough(ctx, lens);
+                sight = [(from - lens[1]) / lens[0], (high - lens[2]) / lens[0], (to - lens[1]) / lens[0], (low - lens[2]) / lens[0]];
+                const [first, last] = rowsIn(sight);
+                const left = [...walkers];
+                drawTiles(left, { from: first, to: last });
+                for (const [, drawWalker] of left) drawWalker();
+                drawStars();
+                ctx.restore();
+            }
+            sight = whole;
+            [glows, embers, titans] = [field.glows, [...field.embers], field.titans];
+            const turning = field.turning.filter(([rig, , , i]) => { const tile = s.tiles[i].vine?.under ?? s.tiles[i]; return rig === SPRINKLER ? tile.sprinkler : rig === RIG ? tile.giantSprinkler === 2 : tile.turbine === 2; });
+            for (const [rig, atX, atY, i] of turning) {
+                if (rig !== TURBINE) drawArms(rig, atX, atY, whenOn(i, now), still);
+                else drawBlades(atX, atY);
+            }
+            return turning;
+        }
+
+        /** From here only pictures and bars are drawn (copyPicture() and drawBar()), until leaveFlat(). */
+        function goFlat() {
+            if (isFlat) return;
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            isFlat = true;
+        }
+
+        function leaveFlat() {
+            if (!isFlat) return;
+            isFlat = false;
+            lookThrough(ctx, lens);
+        }
+
         /** Copies a picture to that point in the world: pixel for pixel when it has the right size. */
         function copyPicture(brush, lens, { canvas: picture, scale }, box, x, y) {
             const [now, right, down] = lens;
+            if (isFlat && brush === ctx) {
+                const [left, top] = [Math.round((x + box.left) * now + right), Math.round((y + box.top) * now + down)];
+                if (scale === now) brush.drawImage(picture, left, top);
+                else brush.drawImage(picture, left, top, picture.width * now / scale, picture.height * now / scale);
+                return;
+            }
             if (scale !== now) {
                 brush.drawImage(picture, x + box.left, y + box.top, picture.width / scale, picture.height / scale);
                 return;
@@ -4091,9 +4287,8 @@
         function drawMeadow(cols, rows, bare) {
             const [left, top] = toWorld(-view.width * MARGIN, -view.height * MARGIN);
             const [right, bottom] = toWorld(view.width * (1 + MARGIN), view.height * (1 + MARGIN));
-            const drone = isDrone();
-            // Big soft patches of light and dark grass, and up close tufts, flowers and stones
-            for (const [step, least] of drone ? [[240, 300]] : [[240, 300], [58, 450]]) {
+            // Big soft patches of light and dark grass, and tufts, flowers and stones
+            for (const [step, least] of [[240, 300], [58, 450]]) {
                 for (let row = Math.floor(top * 2 / step) - 1; row * step / 2 < bottom + step / 2; row++) {
                     for (let col = Math.floor(left / step) - 1; col * step < right + step; col++) {
                         const luck = spotLuck(col, row, step);
@@ -4201,7 +4396,7 @@
             for (const dock of order) {
                 const id = s.chargers[dock];
                 const [x, y] = places[dock];
-                const n = onlyCabinets || isDrone() ? -1 : s.drones.findIndex((drone, one) => drone.plug === dock + 1 && fleet[one].landed); // -1 too when it's still on its way
+                const n = onlyCabinets ? -1 : s.drones.findIndex((drone, one) => drone.plug === dock + 1 && fleet[one].landed); // -1 too when it's still on its way
                 if (n !== -1) {
                     const [ringX, ringY, wide, long] = dockRing(DOCK.plate);
                     ctx.strokeStyle = COLOURS.golden;
@@ -4291,7 +4486,7 @@
 
         /** Smoke from a chimney with its top there. */
         function drawSmoke(x, y, now, still) {
-            const puffs = isDrone() || isPlain() ? 0 : 6;
+            const puffs = isPlain() ? 0 : 6;
             for (let n = 0; n < puffs; n++) {
                 const part = still ? (n + 0.5) / puffs : (now / 4200 + n / puffs) % 1;
                 ctx.globalAlpha = Math.min(1, part * 6) * (1 - part);
@@ -4456,7 +4651,6 @@
                 strokeWay(way, COLOURS.roadRut, half * 1.3);
                 strokeWay(way, COLOURS.road, half * 0.6);
             });
-            if (isDrone()) return;
             let far = 0;
             for (let n = 1; n < way.length; n++) {
                 const [[fromCol, fromRow], [col, row]] = [way[n - 1], way[n]];
@@ -4862,12 +5056,11 @@
         }
 
         /** A tile around 0, 0. kind: grass, dry or wet. other: every second tile is a bit darker. variant: where its tufts are. */
-        function paintSoil(brush, kind, other, variant, isSimple) {
+        function paintSoil(brush, kind, other, variant) {
             const b = pen(brush);
             const tile = (y, size, colour) => b.shape(colour, [0, y - TILE_H / 2 * size], [TILE_W / 2 * size, y], [0, y + TILE_H / 2 * size], [-TILE_W / 2 * size, y]);
             tile(0, 1.01, other ? COLOURS.grass : COLOURS.grassOther);
             if (kind === 'grass') {
-                if (isSimple) return;
                 for (const [n, [x, y]] of [[-20, 1], [4, -11], [17, 5], [-4, 10]].entries()) {
                     if (n === variant) continue;
                     for (const side of [-1, 0, 1]) b.line(COLOURS.grassBlade, 1.5, [x + side * 1.5, y], [x + side * 3.5, y - 5]);
@@ -4877,7 +5070,6 @@
             const [soil, row, light] = kind === 'wet' ? [COLOURS.wet, COLOURS.wetRow, COLOURS.wetLight] : [COLOURS.dry, COLOURS.dryRow, COLOURS.dryLight];
             tile(0, 0.97, row);
             tile(1, 0.91, soil);
-            if (isSimple) return;
             for (const n of [-1.5, -0.5, 0.5, 1.5]) { // the furrows, along the rows
                 b.line(row, 3.4, corner(n * 0.22, -0.37, -1), corner(n * 0.22, 0.37, -1));
                 b.line(light, 1.5, corner(n * 0.22, -0.37, 2), corner(n * 0.22, 0.37, 2));
@@ -4891,7 +5083,7 @@
             const [x, y] = place(col, row);
             const other = (row + col) % 2 === 1;
             const variant = kind === 'grass' ? spotLuck(col, row, 3) % 5 : 0;
-            const picture = pictureOf(`${kind} ${other} ${variant} ${isDrone()}`, SOIL_BOX, (brush) => paintSoil(brush, kind, other, variant, isDrone()));
+            const picture = pictureOf(`${kind} ${other} ${variant}`, SOIL_BOX, (brush) => paintSoil(brush, kind, other, variant));
             copyPicture(ground, groundAt.lens, picture, SOIL_BOX, x, y);
         }
 
@@ -4908,7 +5100,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s), isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s)].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -4993,12 +5185,8 @@
             copyPicture(ctx, lens, picture, SOIL_BOX, x, y);
         }
 
-        /** The weeds around a crop, that big: jagged dark leaves, one with a dandelion. In drone view only a dark patch on each corner. */
+        /** The weeds around a crop, that big: jagged dark leaves, one with a dandelion. */
         function drawWeeds(x, y, size = 1) {
-            if (isDrone()) {
-                for (const [dx, dy] of WEEDS) p.blob(x + dx * 0.8, y + dy * 0.8, 7, 4, COLOURS.weed);
-                return;
-            }
             const picture = pictureOf('weeds', BOX, (brush) => {
                 const b = pen(brush);
                 WEEDS.forEach(([dx, dy, size], n) => {
@@ -5016,12 +5204,22 @@
             else stretchPicture(picture, BOX, x, y, { wide: size, high: size });
         }
 
+        const BAR_STEPS = 17;
+        const BAR_BOX = { left: 0, top: 0, width: 36, height: 5 };
+
         /** The bar for how far something is, from 0 to 1. Those on tile i start at barAt(). */
         function drawBar(x, y, part, colour) {
-            ctx.fillStyle = COLOURS.bar;
-            ctx.fillRect(x - 18, y, 36, 5);
-            ctx.fillStyle = colour;
-            ctx.fillRect(x - 17, y + 1, 34 * Math.min(1, Math.max(0, part)), 3);
+            const full = Math.min(1, Math.max(0, part));
+            const paint = (brush, left, top, long) => {
+                brush.fillStyle = COLOURS.bar;
+                brush.fillRect(left, top, 36, 5);
+                brush.fillStyle = colour;
+                brush.fillRect(left + 1, top + 1, long, 3);
+            };
+            if (isFlat) { // a picture for each step, which is about a pixel from there
+                const step = Math.round(full * BAR_STEPS);
+                copyPicture(ctx, lens, pictureOf(`bar ${colour} ${step}`, BAR_BOX, (brush) => paint(brush, 0, 0, 34 * step / BAR_STEPS)), BAR_BOX, x - 18, y);
+            } else paint(ctx, x - 18, y, 34 * full);
         }
 
         const BAR_UP = 22; // how much higher it is by the front wall of a greenhouse
@@ -5057,17 +5255,23 @@
         const goldenPart = (golden, now) => (golden.until - now) / (R.isDay(golden.until - CONFIG.goldenNightMs) ? CONFIG.goldenMs : CONFIG.goldenNightMs);
 
         let glows = []; // [x, y, how far it reaches] of the crops that glow in the dark, drawn over the night in drawNight()
-        let stars = []; // [x, y, size] of the ripe crops' sparkles, all drawn at once on top of the crops
+        let stars = []; // [x, y, size] of the ripe crops' sparkles, all drawn together on top of the crops
+
+        const STARS_AT_ONCE = 50; // one path with thousands of them takes the browser many times as long as short ones
 
         function drawStars() {
+            ctx.fillStyle = COLOURS.sparkle;
             ctx.beginPath();
-            for (const [x, y, size] of stars) {
+            for (const [n, [x, y, size]] of stars.entries()) {
+                if (n && n % STARS_AT_ONCE === 0) {
+                    ctx.fill();
+                    ctx.beginPath();
+                }
                 const thin = size * 0.24;
                 ctx.moveTo(x, y - size);
                 for (const [dx, dy] of [[thin, -thin], [size, 0], [thin, thin], [0, size], [-thin, thin], [-size, 0], [-thin, -thin]]) ctx.lineTo(x + dx, y + dy);
                 ctx.closePath();
             }
-            ctx.fillStyle = COLOURS.sparkle;
             ctx.fill();
             stars = [];
         }
@@ -5091,11 +5295,6 @@
         function drawGiant(s, corner, x, y, now, { still, giants }) {
             const golden = s.golden !== null && giants[s.golden.tile] === corner;
             const square = [0, 1, 2].flatMap((row) => [0, 1, 2].map((col) => corner + row * STRIDE + col));
-            if (isDrone()) {
-                fillDiamond(x, y, 2.9, golden ? COLOURS.golden : COLOURS.leafLight, golden && !still ? 0.75 + 0.25 * Math.sin(now / 120) : 1);
-                fillDiamond(x, y, 1.7, golden ? COLOURS.goldenDark : FRUIT.pumpkin[0]);
-                return;
-            }
             if (golden) fillDiamond(x, y, 2.9, COLOURS.golden, still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120));
             const weedy = square.filter((n) => R.hasWeeds(s, n, now));
             const isBehind = (n) => n === corner + STRIDE + 1 || placeOf(n)[1] < y - 1; // or under it
@@ -5120,16 +5319,11 @@
 
         /**
          * A sick tile (see "Sickness" in farmRules.js): purple mould on the soil and on the crop, when there is one, which has
-         * gone dark, and spores rising from it. In drone view a purple tile that beats, so it's found on a big farm.
+         * gone dark, and spores rising from it.
          */
         function drawSick(s, i, x, y, now, { still }) {
             const tile = s.tiles[i];
             const pulse = still ? 0.5 : 0.5 + 0.5 * Math.sin(now / 300);
-            if (isDrone()) {
-                fillDiamond(x, y, 0.95, COLOURS.sick, 0.75 + 0.25 * pulse);
-                fillDiamond(x, y, 0.45, COLOURS.sickDark);
-                return;
-            }
             fillDiamond(x, y, 0.94, COLOURS.sick, 0.3 + 0.15 * pulse);
             const stage = tile.crop === null ? -1 : Math.min(STAGES, Math.floor(tile.grown / R.needs(tile) * STAGES));
             const [paint, box, size] = plantsOn(tile);
@@ -5157,16 +5351,10 @@
 
         /**
          * A tile Purge Powder is working on (see "Sickness" in farmRules.js): the powder on the soil and yellow dust rising from
-         * it, with a bar for how long is left, while the crop there wilts little by little. In drone view the tile goes from
-         * yellow to brown.
+         * it, with a bar for how long is left, while the crop there wilts little by little.
          */
         function drawDying(s, i, x, y, now, { still, bars }) {
             const left = Math.min(1, (s.tiles[i].dying - now) / CONFIG.purgeMs);
-            if (isDrone()) {
-                if (s.tiles[i].crop !== null) drawWilted(s, i, x, y);
-                fillDiamond(x, y, 0.95, FERTILISER.purge, 0.25 + 0.65 * left);
-                return;
-            }
             fillDiamond(x, y, 0.94, FERTILISER.purge, 0.15 + 0.3 * left);
             drawFertiliser(CONFIG.purge, x, y);
             if (s.tiles[i].crop !== null) drawWilted(s, i, x, y, Math.floor((1 - left) * WILTING) / WILTING);
@@ -5179,16 +5367,11 @@
         }
 
         /**
-         * A crop that has wilted, as a modified one that failed or after Purge Powder: brown and hanging. In drone view a brown
-         * tile. part: how far it is with that, from 0 to 1.
+         * A crop that has wilted, as a modified one that failed or after Purge Powder: brown and hanging.
+         * part: how far it is with that, from 0 to 1.
          */
         function drawWilted(s, i, x, y, part = 1) {
             const tile = s.tiles[i];
-            if (isDrone()) {
-                fillDiamond(x, y, 0.8, COLOURS.wilted);
-                fillDiamond(x, y, 0.4, COLOURS.wiltedDark);
-                return;
-            }
             const grown = tile.grown / R.needs(tile);
             const stage = grown >= 1 ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES) + 1); // big enough to see that it's hanging
             const [paint, box, size] = plantsOn(tile);
@@ -5234,17 +5417,6 @@
             const grown = corner === -1 ? R.grownAt(s, i, now) / R.needs(tile) : giantParts[corner];
             const ripe = grown >= 1;
             const pulse = still ? 0.6 : 0.5 + 0.25 * Math.sin(now / 120);
-            if (isDrone()) {
-                if (golden) {
-                    fillDiamond(x, y, 1.05 + (still ? 0 : 0.2 * Math.sin(now / 120)), COLOURS.golden, 0.5);
-                    fillDiamond(x, y, 0.85, COLOURS.golden);
-                    return;
-                }
-                fillDiamond(x, y, 0.4 + 0.4 * grown, ripe ? COLOURS.leafLight : COLOURS.leafDark);
-                if (ripe) fillDiamond(x, y, isTitan ? 1.05 : 0.56, FRUIT[tile.crop][0]); // a giant covers its tile, and a bit more
-                if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
-                return;
-            }
             if (golden) {
                 fillDiamond(x, y, 0.97, COLOURS.golden, pulse);
                 if (!still) {
@@ -5254,7 +5426,7 @@
                     }
                 }
             }
-            const bob = ripe && !still ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
+            const bob = ripe && !still && !isFar() ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
             const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
             const asleep = R.isAsleep(tile.crop, now) || R.stillBy(s, i) === 'lamps'; // it's never dark under the lamps of a greenhouse
@@ -5303,8 +5475,7 @@
         // ----- The vines (chapter 9, see "The vines" in farmRules.js). What a vine is on stands still under it, and is drawn as it was
         // then, with the stems and leaves over it. A new one creeps in from the tile it grew from, and when they're cut they dry up one after
         // the other. A root's bulb is open, and glows, when it can be hit, and has its husk folded over it while it can't. The
-        // heart is a big one. When it falls that takes a moment, and then a picnic table stands by Niels' house for good. In
-        // drone view a covered tile is dark, with a line along the stems, and a root beats in the crop's colour
+        // heart is a big one. When it falls that takes a moment, and then a picnic table stands by Niels' house for good
 
         let covers = new Map(); // each covered tile => when it was covered, in this frame
         let vines = new Map(); // each covered tile => {kind, root, sides: the numbers in VINE_SIDES it goes on to, isThick}, in this frame
@@ -5399,25 +5570,11 @@
             p.bend(COLOURS.vineTip, 3, [headX, headY], [headX + 2, headY - high], [headX + 6 * Math.cos(now / 170), headY - high - 3]);
         }
 
-        /** The dark line along the stems of a covered tile, for drone view. */
-        function drawVineLines(sides, x, y, colour, width) {
-            for (const side of sides) p.line(colour, width, [x, y], [x + vineEdge(side)[0], y + vineEdge(side)[1]]);
-        }
-
         /** What's on a covered tile, over what stands there: a vine, or the root or heart it is a part of. */
         function drawVine(s, i, x, y, now, { still }) {
             const one = vines.get(i);
             const { crop } = s.vines.plant;
             const { hits, at, from } = s.tiles[i].vine;
-            if (isDrone()) {
-                fillDiamond(x, y, 1.01, COLOURS.vineTile, 0.94);
-                drawVineLines(one.sides, x, y, COLOURS.vineLight, one.isThick ? 13 : 9);
-                if (one.kind === 'vine') {
-                    p.blob(x, y, one.isThick ? 10 : 13, one.isThick ? 7 : 9, one.isThick ? COLOURS.vineLight : COLOURS.vineTip);
-                    if (!one.isThick) embers.push([x, y, 7]);
-                }
-                return;
-            }
             const variant = (i * 7 + Math.floor(i / STRIDE)) % 2;
             const part = still ? 1 : Math.min(1, (now - at) / VINE_CREEP_MS);
             fillDiamond(x, y, 0.98, COLOURS.vineTile, 0.34 * part);
@@ -5539,13 +5696,6 @@
             const { vine } = s.tiles[r];
             const isOpen = isOpenAt(s, r, now);
             const beating = beat(now, still, 1 + vine.hits / vine.needs); // quicker as it gets weak
-            if (isDrone()) {
-                p.blob(x, y, 66, 42, COLOURS.vineDark);
-                p.blob(x, y - 6, 50 + 7 * beating, 34 + 5 * beating, FRUIT[crop][1]);
-                p.blob(x, y - 9, 38 + 6 * beating, 25 + 4 * beating, isOpen ? COLOURS.golden : FRUIT[crop][0]);
-                drawFenceLine(vine, 2, x, y);
-                return;
-            }
             const up = still ? 1 : Math.min(1, (now - vine.at) / HEART_UP_MS);
             const rise = up * up * (3 - 2 * up);
             const shake = up < 1 ? Math.sin(now / 28) * 3 * (1 - up) : shakeOf(vine, CONFIG.vineHeartShutMs, now, still) * 1.6;
@@ -5566,12 +5716,6 @@
             if (kind === 'heart') return;
             const part = Math.min(1, Math.max(0, (now - from) / VINE_GONE_MS));
             const variant = (i * 7 + Math.floor(i / STRIDE)) % 2;
-            if (isDrone()) {
-                ctx.globalAlpha = 1 - part;
-                drawVineLines(one.sides, x, y, COLOURS.dried, 11);
-                ctx.globalAlpha = 1;
-                return;
-            }
             const isRoot = kind === 'root';
             const box = isRoot ? ROOT_BOX : VINE_BOX;
             const paint = (brush) => {
@@ -5596,7 +5740,6 @@
             const { tile, crop, from } = heartFall;
             const part = Math.min(1, (now - from) / HEART_FALL_MS);
             const [torn, down] = [0.36, 0.78]; // when it bursts, and when it's down
-            if (isDrone()) return;
             if (part < torn) {
                 const rage = part / torn;
                 const swell = beat(now, false, 2 + rage * 3) + rage * 1.6;
@@ -5660,15 +5803,6 @@
             copyPicture(ctx, lens, pictureOf(`stakes ${fence} ${wide} ${isFront}`, box, (brush) => paintStakes(brush, fence, CONFIG.vineFenceHolds, isFront, wide)), box, x, y);
         }
 
-        /** The same fence in drone view: a line around it, thicker the more it still holds back. */
-        function drawFenceLine({ fence }, wide, x, y) {
-            if (fence === 0) return;
-            diamond(x, y, wide - 0.14);
-            ctx.strokeStyle = COLOURS.woodLight;
-            ctx.lineWidth = 3 + fence * 1.6;
-            ctx.stroke();
-        }
-
         /**
          * Over the tiles: beads of light that run from the stem that feeds an armoured root to that root, so it can be found, and where
          * a linked root that was pulled out is on its way back, with a bar that runs out until it's there.
@@ -5684,7 +5818,7 @@
                 for (let n = 0; n < count; n++) {
                     const part = ((still ? 0.5 : now / 2400) * (still ? 1 : 3 / count) + n / count) % 1;
                     const [x, y] = [fromX + (toX - fromX) * part, fromY + (toY - fromY) * part - 5];
-                    const size = (isDrone() ? 1.7 : 1) * Math.min(1, 6 * part, 6 * (1 - part));
+                    const size = Math.min(1, 6 * part, 6 * (1 - part));
                     p.blob(x, y, 7.6 * size, 6.2 * size, COLOURS.vineDark);
                     p.blob(x, y, 5.6 * size, 4.5 * size, fruit);
                     p.blob(x - 1.4 * size, y - 1.4 * size, 2 * size, 1.5 * size, COLOURS.sparkle);
@@ -5708,7 +5842,7 @@
 
         function drawRootFlies(s, now, still) {
             if (R.vineTrick(s) !== 'night' || R.isDay(now)) return;
-            const size = isDrone() ? Math.max(1.6, 0.6 / camera.scale) : 1;
+            const size = Math.max(1, 0.6 / camera.scale); // far out they're no smaller on the screen
             coldLight ??= makeLamp('120, 205, 255');
             for (const r of R.vineHeads(s)) {
                 if (!isOpenAt(s, r, now)) continue;
@@ -5738,7 +5872,7 @@
             if (!isPlain()) {
                 if (emberLight?.colour !== fruit) emberLight = { colour: fruit, picture: makeLamp([1, 3, 5].map((at) => parseInt(fruit.slice(at, at + 2), 16)).join(', ')) };
                 for (const [x, y, size] of embers) {
-                    if (size < 3 && !isDrone()) continue;
+                    if (size < 3) continue;
                     const far = size * (9 + 3 * beat(now + x, still));
                     ctx.globalAlpha = 0.5 * how;
                     ctx.drawImage(emberLight.picture, x - far, y - far, far * 2, far * 2);
@@ -5747,7 +5881,7 @@
             ctx.globalAlpha = how * 0.9;
             ctx.beginPath();
             for (const [x, y, size] of embers) {
-                const now = Math.min(size, isDrone() ? 9 : 4);
+                const now = Math.min(size, 4);
                 ctx.moveTo(x + now, y);
                 ctx.arc(x, y, now, 0, Math.PI * 2);
             }
@@ -5757,29 +5891,18 @@
         }
 
         /**
-         * The roots and the heart where they have to be found: a beating mark on each in drone view, and at the edge of the
-         * picture an arrow towards each one that's outside it. Over the dark, so they're seen at night.
+         * An arrow at the edge of the picture towards each root (or the heart) that's outside it. Over the dark, so they're seen at night.
          */
         function drawHeads(s, now, still, ratio) {
             const heads = R.vineHeads(s);
             if (!heads.length) return;
             const { crop } = s.vines.plant;
             const fed = s.vines.on.filter((i) => s.tiles[i].vine.feeds); // each stands in for its armoured root, as that's where to go
-            const spots = [...fed, ...heads.filter((r) => isDrone() || !R.isArmoured(s, r))].map((r) => {
+            const spots = [...fed, ...heads.filter((r) => !R.isArmoured(s, r))].map((r) => {
                 const isHeart = s.tiles[r].vine.kind === 'heart';
                 const [col, row] = [r % STRIDE, Math.floor(r / STRIDE)];
-                return { r, isHeart, at: isHeart ? place(col + 0.5, row + 0.5) : place(col, row) };
+                return { isHeart, at: isHeart ? place(col + 0.5, row + 0.5) : place(col, row) };
             });
-            if (isDrone()) {
-                for (const { r, isHeart, at: [x, y] } of spots) {
-                    if (isHeart) continue; // it's big enough
-                    const size = Math.max(1, 0.32 / camera.scale) * (1 + 0.12 * beat(now + r * 137, still));
-                    p.blob(x, y, 30 * size, 21 * size, COLOURS.vineDark);
-                    p.blob(x, y, 24 * size, 16 * size, FRUIT[crop][1]);
-                    p.blob(x, y, 16 * size, 10.5 * size, fed.includes(r) ? COLOURS.thorn : isOpenAt(s, r, now) ? COLOURS.golden : FRUIT[crop][0]);
-                    drawFenceLine(s.tiles[r].vine, 1, x, y);
-                }
-            }
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const { left, top, width, height } = open;
             const gap = 26;
@@ -5840,55 +5963,33 @@
             else p.blob(x, y - up - 4, 2.4, 2, COLOURS.brass);
         }
 
-        /** A sprinkler on its tile: paintStand(), and the arms that turn on top. Its water is drawn on its own (drawWater()), over the crops around it. */
-        function drawSprinkler(x, y, now, still) {
-            if (isDrone()) {
-                const [arms, at] = armsAt(SPRINKLER, x, y, now, still);
-                p.blob(x, y, 20, 10, COLOURS.woodDark);
-                for (const angle of arms) {
-                    p.line(COLOURS.metal, 7, at(angle, 0, 6), at(angle, 32, 6));
-                    p.blob(...at(angle, 33, 6), 5.5, 5, COLOURS.brass);
-                }
-                p.blob(x, y - 6, 9, 7, COLOURS.barn);
-                return;
-            }
+        /** A sprinkler on its tile: paintStand(), and the arms that turn on top. Its water is drawn on its own (drawAllWater()), over the crops around it. */
+        function drawSprinkler(x, y, now, still, hasArms = true) {
             copyPicture(ctx, lens, pictureOf('stand', STAND_BOX, paintStand), STAND_BOX, x, y);
-            drawArms(SPRINKLER, x, y, now, still);
+            if (hasArms) drawArms(SPRINKLER, x, y, now, still);
         }
 
         /**
          * A giant sprinkler, on its 2x2 tiles, with x, y in the middle of them: paintRig(), and the three pipes that turn on top.
-         * The water they throw is drawn on its own (drawWater()), as that's over the crops around it.
+         * The water they throw is drawn on its own (drawAllWater()), as that's over the crops around it.
          */
-        function drawGiantSprinkler(x, y, now, still) {
-            if (isDrone()) {
-                const [arms, at] = armsAt(RIG, x, y, now, still);
-                p.blob(x, y, 48, 25, COLOURS.barnDark);
-                p.blob(x, y - 12, 44, 23, COLOURS.roofLight);
-                for (const angle of arms) {
-                    p.line(COLOURS.metal, 10, [x, y - 20], at(angle, 74, 20));
-                    p.blob(...at(angle, 76, 20), 9, 8, COLOURS.brass);
-                }
-                p.blob(x, y - 20, 14, 11, COLOURS.barn);
-                return;
-            }
+        function drawGiantSprinkler(x, y, now, still, hasArms = true) {
             copyPicture(ctx, lens, pictureOf('rig', RIG_BOX, paintRig), RIG_BOX, x, y);
-            drawArms(RIG, x, y, now, still);
+            if (hasArms) drawArms(RIG, x, y, now, still);
         }
 
-        /** Adds drop number k of some falling water to the path, when it's that part of the way down. thick: 1 for the giant sprinkler's, less for smaller drops. */
-        function addDrop(x, y, k, part, thick) {
+        /** Adds drop number k of some falling water to that path, when it's that part of the way down. thick: 1 for the giant sprinkler's, less for smaller drops. */
+        function addDrop(brush, x, y, k, part, thick) {
             const size = (1.5 + 1.9 * Math.min(1, part * 2.5)) * (0.6 + 0.4 * ((k * 0.43) % 1)) * Math.min(1, (1 - part) * 8) * (0.4 + 0.6 * thick); // gone as it lands
-            ctx.moveTo(x + size, y);
-            ctx.arc(x, y, size, 0, Math.PI * 2);
+            brush.moveTo(x + size, y);
+            brush.arc(x, y, size, 0, Math.PI * 2);
         }
 
         /**
          * The water from a sprinkler's arms (RIG or SPRINKLER): drops all the way from the nozzle, close together there and further
          * apart as they fall. They land anywhere from halfway out to as far as it reaches, and trail behind as the arms turn.
          */
-        function drawWater(rig, x, y, now, still) {
-            if (isDrone() || isRaining) return;
+        function drawWater(brush, rig, x, y, now, still) {
             const { arms: up, long, thick, reach, hump, turnMs, fallMs, drops } = rig;
             /** Where the water that's thrown that far is when it's that part of the way down, and that far to the side. */
             const fall = (angle, land, part, aside) => {
@@ -5896,30 +5997,49 @@
                 const out = long + 2 + (land - long - 2) * part;
                 return [x + Math.cos(way) * out, y + Math.sin(way) * out * 0.5 - (up + 13 * thick) * (1 - part * part) - hump * part * (1 - part)];
             };
-            ctx.fillStyle = COLOURS.water;
-            ctx.globalAlpha = 0.85;
-            ctx.beginPath(); // the drops, all in one go
+            brush.fillStyle = COLOURS.water;
+            brush.globalAlpha = 0.85;
+            brush.beginPath(); // the drops, all in one go
             for (const [n, angle] of armsOf(rig, turnOf(rig, now, still)).entries()) {
                 for (let k = 0; k < drops; k++) {
                     const luck = (k * 0.618 + n * 0.37) % 1; // the same for a drop all the way, and spread out evenly
                     const other = (k * 0.755 + n * 0.21) % 1;
                     const part = still ? (k + 0.5) / drops : (now / fallMs + k / drops + n * 0.21) % 1;
-                    addDrop(...fall(angle, reach * (1 - 0.45 * luck * luck), part, (other - 0.5) * 0.5), k, part, thick);
+                    addDrop(brush, ...fall(angle, reach * (1 - 0.45 * luck * luck), part, (other - 0.5) * 0.5), k, part, thick);
                 }
             }
-            ctx.fill();
-            ctx.globalAlpha = 1;
+            brush.fill();
+            brush.globalAlpha = 1;
+        }
+
+        const waters = new Map(); // RIG and SPRINKLER => the canvas with its water in this frame
+
+        /** The water of all the sprinklers in turning (see startField()). None while it rains. */
+        function drawAllWater(turning, now, still) {
+            if (isRaining) return;
+            for (const rig of [RIG, SPRINKLER]) {
+                const all = turning.filter(([one]) => one === rig);
+                if (!isFar() || all.length < 3) {
+                    for (const [, x, y] of all) drawWater(ctx, rig, x, y, now, still);
+                    continue;
+                }
+                const high = rig.arms + 13 * rig.thick + rig.hump; // the drops never get higher than that over the ground they're thrown from
+                const box = { left: -rig.reach - 8, top: -rig.reach / 2 - high - 8, width: 2 * rig.reach + 16, height: rig.reach + high + 16 };
+                const [scale] = lens;
+                const picture = waters.get(rig) ?? document.createElement('canvas');
+                waters.set(rig, picture);
+                Object.assign(picture, { width: Math.ceil(box.width * scale), height: Math.ceil(box.height * scale) }); // which also clears it
+                const brush = picture.getContext('2d');
+                brush.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
+                drawWater(brush, rig, 0, 0, now, still);
+                goFlat();
+                for (const [, x, y] of all) copyPicture(ctx, lens, { canvas: picture, scale }, box, x, y);
+                leaveFlat();
+            }
         }
 
         /** A solar panel on its tile. A bit of light goes over it now and then while the sun is out. */
         function drawPanel(x, y, now, still) {
-            if (isDrone()) {
-                fillDiamond(x, y, 0.86, COLOURS.metal);
-                fillDiamond(x, y, 0.74, COLOURS.cell);
-                p.line(COLOURS.cellLine, 2, [x - TILE_W * 0.18, y - TILE_H * 0.18], [x + TILE_W * 0.18, y + TILE_H * 0.18]);
-                p.line(COLOURS.cellLine, 2, [x + TILE_W * 0.18, y - TILE_H * 0.18], [x - TILE_W * 0.18, y + TILE_H * 0.18]);
-                return;
-            }
             copyPicture(ctx, lens, pictureOf('panel', PANEL_BOX, paintPanel), PANEL_BOX, x, y);
             if (still || !isSunny) return;
             const part = (now / 5200 - (x + y * 2) / 900) % 1; // from one to the next, as a cloud's shadow goes
@@ -5946,19 +6066,12 @@
         }
 
         /** A wind turbine on its 2x2 tiles, with x, y in the middle of them. */
-        function drawTurbine(x, y) {
-            if (isDrone()) {
-                p.blob(x, y, 34, 18, COLOURS.brickDark);
-                p.blob(x, y - 2, 26, 13.5, COLOURS.concrete);
-                for (let n = 0; n < 3; n++) {
-                    const angle = bladeTurn + n * Math.PI * 2 / 3;
-                    p.line(COLOURS.android, 9, [x, y - 6], [x + Math.cos(angle) * 60, y - 6 + Math.sin(angle) * 30]);
-                    p.line(COLOURS.band, 9, [x + Math.cos(angle) * 50, y - 6 + Math.sin(angle) * 25], [x + Math.cos(angle) * 60, y - 6 + Math.sin(angle) * 30]);
-                }
-                p.blob(x, y - 6, 11, 8, COLOURS.light);
-                return;
-            }
+        function drawTurbine(x, y, hasBlades = true) {
             copyPicture(ctx, lens, pictureOf('tower', TURBINE_BOX, paintTower), TURBINE_BOX, x, y);
+            if (hasBlades) drawBlades(x, y);
+        }
+
+        function drawBlades(x, y) {
             ctx.save();
             ctx.translate(x, y);
             paintBlades(p, bladeTurn);
@@ -5970,7 +6083,7 @@
         // It's drawn a tile at a time by draw(): its back walls before the tiles they're behind, and the roof and the front walls after the ones
         // under them. A hose hangs from its roof over every tile, and waters it while there's power (drawDrips()).
         // With power its lamps are on, and at night all of it glows, over the dark and out on the field (drawHouseLights()).
-        // In drone view it's only a frame around its tiles with its number (drawHousesAbove())
+        // In the drone plan it's only a frame around its tiles with its number (drawHousesAbove())
 
         const SIZE = CONFIG.greenhouseSize;
         const glassSee = new Map(); // the top left tile of each => how much of its glass is seen now, from GLASS_LEAST to 1
@@ -5994,10 +6107,10 @@
                 const [col, row] = [at % STRIDE, Math.floor(at / STRIDE)];
                 const look = shape && lookOf(shape);
                 const near = 1.1;
-                const isBy = !isDrone() && (look ? isBeside(look, androidCol - col, androidRow - row)
-                    : androidCol > col - near && androidCol < col + SIZE - 1 + near && androidRow > row - near - 1 && androidRow < row + SIZE - 1 + near);
+                const isBy = look ? isBeside(look, androidCol - col, androidRow - row)
+                    : androidCol > col - near && androidCol < col + SIZE - 1 + near && androidRow > row - near - 1 && androidRow < row + SIZE - 1 + near;
                 const before = glassSee.get(at) ?? 1;
-                const see = before + ((isBy || over === n ? GLASS_LEAST : 1) - before) * part;
+                const see = before + ((!isFar() && (isBy || over === n) ? GLASS_LEAST : 1) - before) * part;
                 glassSee.set(at, see);
                 return { n, at, col, row, lit, on, see, look };
             }).filter(({ n }) => n !== moves);
@@ -6051,7 +6164,7 @@
          * sprinkler's (drawWater()), but one at a time, each a bit to its own side. Only with power, as nothing is watered in there without.
          */
         function drawDrips(house, col, row, i, x, y, now, still) {
-            if (!house.lit || isPlain()) return;
+            if (!house.lit || isFar() || isPlain()) return;
             const { spot, long, spread, fallMs, thick } = HOSES;
             const high = roofOver(house, col, row, ...spot) - long - 1;
             const time = (still ? 0 : now / fallMs) + i * 0.618; // each hose has its own
@@ -6062,7 +6175,7 @@
             ctx.fillStyle = COLOURS.water;
             ctx.globalAlpha = 0.85;
             ctx.beginPath();
-            addDrop(x + aside, y + down - high * (1 - part * part), k, part, thick);
+            addDrop(ctx, x + aside, y + down - high * (1 - part * part), k, part, thick);
             ctx.fill();
             ctx.globalAlpha = 1;
         }
@@ -6095,6 +6208,7 @@
         /** A lamp on its wire under the ridge, over that point of the ground. top: how high up the roof is there. */
         function drawHouseLamp({ lit, see }, x, y, top = HOUSE.wall + HOUSE.roof) {
             const up = Math.min(HOUSE.wall + 12, top - 10);
+            leaveFlat();
             ctx.globalAlpha = Math.min(1, see + 0.3);
             p.line(COLOURS.visor, 1.2, [x, y - top + 2], [x, y - up]);
             p.shape(COLOURS.doorGreen, [x - 3, y - up - 3], [x + 3, y - up - 3], [x + 11, y - up + 4], [x - 11, y - up + 4]);
@@ -6105,7 +6219,7 @@
 
         /** The rain that runs down the glass: drops that go from the ridge to the gutter, and on down the wall. */
         function drawTrickles(house, now, still) {
-            if (!isRaining || isDrone() || isPlain()) return;
+            if (!isRaining || isFar() || isPlain()) return;
             const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
             const half = SIZE / 2 - HOUSE.inside;
             const long = half + 0.9; // tiles down the roof, and as if the wall was as many more
@@ -6130,7 +6244,7 @@
 
         /** The rain on a custom one: down the edge of the roof over that tile and on down the wall under it, where there is one. */
         function drawShapeTrickles(house, tile, x, y, now, still) {
-            if (!isRaining || isDrone() || isPlain()) return;
+            if (!isRaining || isFar() || isPlain()) return;
             const { corners, walls } = tile;
             ctx.strokeStyle = COLOURS.trickle;
             ctx.lineWidth = 2;
@@ -6167,11 +6281,11 @@
         /** The corners of what the greenhouse with that middle stands over, as wide as that part of it. */
         const houseCorners = ({ col, row }, part = 1) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([c, r]) => corner(col + (SIZE - 1) / 2 + c * SIZE / 2 * part, row + (SIZE - 1) / 2 + r * SIZE / 2 * part));
 
-        /** The greenhouses from drone view and in the drone plan: a cream frame with the ridge, and the number in the front corner. */
-        function drawHousesAbove(isDark) {
+        /** The greenhouses in the drone plan: a cream frame with the ridge, and the number in the front corner. */
+        function drawHousesAbove() {
             for (const house of housesHere) {
                 const thick = Math.max(4, 1.8 / camera.scale);
-                const floor = isDark ? 'rgba(222, 241, 244, 0.06)' : house.lit ? 'rgba(255, 214, 120, 0.16)' : 'rgba(150, 190, 214, 0.24)';
+                const floor = 'rgba(222, 241, 244, 0.06)';
                 if (house.look) {
                     const { ground, outline, front } = house.look;
                     fromHouse(house, () => {
@@ -6225,11 +6339,9 @@
                     ctx.fill(look.ground);
                 });
                 for (const i of bad) fillDiamond(...placeOf(i), 0.97, COLOURS.zone);
-                if (!isDrone()) {
-                    const seen = look.inOrder.map(({ c, r }) => [c, r, ...place(col + c, row + r)]).filter(([, , x, y]) => isSeen(x, y));
-                    for (const tile of seen) drawHouseBack(ghost, ...tile, 'ghost');
-                    for (const tile of seen) drawHouseFront(ghost, ...tile, 'ghost');
-                }
+                const seen = look.inOrder.map(({ c, r }) => [c, r, ...place(col + c, row + r)]).filter(([, , x, y]) => isSeen(x, y));
+                for (const tile of seen) drawHouseBack(ghost, ...tile, 'ghost');
+                for (const tile of seen) drawHouseFront(ghost, ...tile, 'ghost');
                 fromHouse(ghost, () => {
                     Object.assign(ctx, { strokeStyle: isOk ? COLOURS.outline : COLOURS.zone, lineWidth: Math.max(3, 2 / camera.scale) });
                     ctx.setLineDash(isOk ? [] : [12, 9]);
@@ -6240,11 +6352,9 @@
             const ghost = { col, row, see: 0.75, lit: false };
             const corners = houseCorners(ghost, 0.985);
             p.shape(isOk ? COLOURS.allowed : COLOURS.refused, ...corners);
-            if (!isDrone()) {
-                const each = (paint) => { for (let n = 0; n < SIZE * SIZE; n++) { const [c, r] = [n % SIZE, Math.floor(n / SIZE)]; paint(c, r, ...place(col + c, row + r)); } };
-                each((c, r, x, y) => drawHouseBack(ghost, c, r, x, y, 'ghost'));
-                each((c, r, x, y) => drawHouseFront(ghost, c, r, x, y, 'ghost'));
-            }
+            const each = (paint) => { for (let n = 0; n < SIZE * SIZE; n++) { const [c, r] = [n % SIZE, Math.floor(n / SIZE)]; paint(c, r, ...place(col + c, row + r)); } };
+            each((c, r, x, y) => drawHouseBack(ghost, c, r, x, y, 'ghost'));
+            each((c, r, x, y) => drawHouseFront(ghost, c, r, x, y, 'ghost'));
             ctx.setLineDash(isOk ? [] : [12, 9]);
             p.line(isOk ? COLOURS.outline : COLOURS.zone, Math.max(3, 2 / camera.scale), ...corners, corners[0]);
             ctx.setLineDash([]);
@@ -6268,7 +6378,7 @@
                 const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
                 const at = (c, r, up) => { const [aside, down] = beside(c, r, up); return [x + aside, y + down]; };
                 if (!house.lit) {
-                    if (house.on && !isDrone()) p.blob(...at(0.13, half, HOUSE_PLATE + 0.2), 2.9, 2.9, COLOURS.isOut);
+                    if (house.on) p.blob(...at(0.13, half, HOUSE_PLATE + 0.2), 2.9, 2.9, COLOURS.isOut);
                     continue;
                 }
                 if (isPlain()) {
@@ -6281,27 +6391,25 @@
                 ctx.globalCompositeOperation = 'screen'; // brighter, but never so bright that the crops can't be seen
                 ctx.globalAlpha = 0.2 * how;
                 ctx.drawImage(warmLight, x - 400, y - 250, 800, 480); // out on the field
-                if (!isDrone()) {
-                    const { wall, roof, foot, knee, part } = HOUSE;
-                    const bend = wall + roof * part;
-                    const warm = (see, ...points) => { // brightest by the lamps at the ridge, and warmer down the wall
-                        const light = ctx.createLinearGradient(0, y - wall - roof - TILE_H, 0, y + TILE_H * half);
-                        light.addColorStop(0, `rgba(255, 184, 84, ${see * how})`);
-                        light.addColorStop(1, `rgba(255, 128, 34, ${see * how * 0.6})`);
-                        ctx.fillStyle = light;
-                        ctx.beginPath();
-                        points.forEach(([pointX, pointY], n) => (n ? ctx.lineTo(pointX, pointY) : ctx.moveTo(pointX, pointY)));
-                        ctx.fill();
-                    };
-                    const see = 0.35 + 0.65 * house.see;
-                    ctx.globalAlpha = see;
-                    warm(0.1, at(-half, -half, wall), at(-knee, -half, bend), at(0, -half, wall + roof), at(0, half, wall + roof), at(-knee, half, bend), at(-half, half, wall));
-                    warm(0.17, at(half, -half, wall), at(knee, -half, bend), at(0, -half, wall + roof), at(0, half, wall + roof), at(knee, half, bend), at(half, half, wall));
-                    warm(0.16, at(-half, half, foot), at(half, half, foot), at(half, half, wall), at(knee, half, bend), at(0, half, wall + roof), at(-knee, half, bend), at(-half, half, wall));
-                    warm(0.1, at(half, -half, foot), at(half, half, foot), at(half, half, wall), at(half, -half, wall));
-                }
+                const { wall, roof, foot, knee, part } = HOUSE;
+                const bend = wall + roof * part;
+                const warm = (see, ...points) => { // brightest by the lamps at the ridge, and warmer down the wall
+                    const light = ctx.createLinearGradient(0, y - wall - roof - TILE_H, 0, y + TILE_H * half);
+                    light.addColorStop(0, `rgba(255, 184, 84, ${see * how})`);
+                    light.addColorStop(1, `rgba(255, 128, 34, ${see * how * 0.6})`);
+                    ctx.fillStyle = light;
+                    ctx.beginPath();
+                    points.forEach(([pointX, pointY], n) => (n ? ctx.lineTo(pointX, pointY) : ctx.moveTo(pointX, pointY)));
+                    ctx.fill();
+                };
+                const see = 0.35 + 0.65 * house.see;
+                ctx.globalAlpha = see;
+                warm(0.1, at(-half, -half, wall), at(-knee, -half, bend), at(0, -half, wall + roof), at(0, half, wall + roof), at(-knee, half, bend), at(-half, half, wall));
+                warm(0.17, at(half, -half, wall), at(knee, -half, bend), at(0, -half, wall + roof), at(0, half, wall + roof), at(knee, half, bend), at(half, half, wall));
+                warm(0.16, at(-half, half, foot), at(half, half, foot), at(half, half, wall), at(knee, half, bend), at(0, half, wall + roof), at(-knee, half, bend), at(-half, half, wall));
+                warm(0.1, at(half, -half, foot), at(half, half, foot), at(half, half, wall), at(half, -half, wall));
                 for (const row of [-1, 1]) {
-                    const [lampX, lampY] = isDrone() ? at(0, row, 0) : at(0, row, HOUSE.wall + 8);
+                    const [lampX, lampY] = at(0, row, HOUSE.wall + 8);
                     ctx.globalAlpha = 0.3 * how;
                     ctx.drawImage(warmLight, lampX - 66, lampY - 54, 132, 116);
                 }
@@ -6316,7 +6424,7 @@
             if (!house.lit) {
                 const [x, y] = place(house.col + door[0], house.row + door[1]);
                 const [aside, down] = beside(0.13, 0.5 - HOUSE.inside, HOUSE_PLATE + 0.2);
-                if (house.on && !isDrone()) p.blob(x + aside, y + down, 2.9, 2.9, COLOURS.isOut);
+                if (house.on) p.blob(x + aside, y + down, 2.9, 2.9, COLOURS.isOut);
                 return;
             }
             if (isPlain()) {
@@ -6332,18 +6440,16 @@
             ctx.globalCompositeOperation = 'screen'; // as for a normal one
             ctx.globalAlpha = (fields.length > 1 ? 0.13 : 0.18) * how; // the light of the ones beside each other adds up
             for (const [x, y] of placesOf(fields, 400, 250)) ctx.drawImage(warmLight, x - 400, y - 250, 800, 480); // out on the field
-            if (!isDrone()) {
-                const [roof, walls] = glass();
-                fromHouse(house, () => {
-                    ctx.globalAlpha = (0.35 + 0.65 * house.see) * how;
-                    ctx.fillStyle = 'rgba(255, 158, 58, 0.12)';
-                    ctx.fill(roof);
-                    ctx.fillStyle = 'rgba(255, 146, 48, 0.15)';
-                    ctx.fill(walls);
-                });
-            }
+            const [roof, walls] = glass();
+            fromHouse(house, () => {
+                ctx.globalAlpha = (0.35 + 0.65 * house.see) * how;
+                ctx.fillStyle = 'rgba(255, 158, 58, 0.12)';
+                ctx.fill(roof);
+                ctx.fillStyle = 'rgba(255, 146, 48, 0.15)';
+                ctx.fill(walls);
+            });
             ctx.globalAlpha = 0.3 * how;
-            const up = isDrone() ? 0 : HOUSE.wall + 8;
+            const up = HOUSE.wall + 8;
             for (const [x, y] of placesOf(lamps, 66, 180)) ctx.drawImage(warmLight, x - 66, y - up - 54, 132, 116);
             ctx.globalCompositeOperation = 'source-over';
             ctx.globalAlpha = 1;
@@ -6351,11 +6457,6 @@
 
         /** A post with a straw head and hat, and its arms out in a patched shirt. */
         function drawScarecrow(x, y, now, still) {
-            if (isDrone()) {
-                fillDiamond(x, y, 0.5, COLOURS.band);
-                p.blob(x, y, 8, 8, COLOURS.straw);
-                return;
-            }
             const sway = still ? 0 : Math.sin(now / 900) * 1.5;
             const top = (up) => [x + sway * up / 60, y - up]; // the higher, the more it sways
             p.blob(x, y + 2, 18, 6, COLOURS.shadow);
@@ -6384,15 +6485,6 @@
 
         function drawAndroid(s, now, { still, tool }) {
             const { x, y } = android;
-            if (isDrone()) { // seen from above: the hat, at a size that can be found
-                const size = Math.max(1, 0.45 / camera.scale);
-                p.blob(x, y, 19 * size, 12 * size, COLOURS.shadow);
-                const hat = CONFIG.androidHats[s.hat];
-                p.blob(x, y - 5, 16 * size, 10 * size, hat?.shade ?? COLOURS.straw);
-                p.blob(x, y - 8, 8 * size, 5.5 * size, hat?.band ?? CONFIG.androidSkins[s.skin]?.band ?? COLOURS.band);
-                p.blob(x, y - 10, 7.4 * size, 5 * size, hat?.body ?? COLOURS.strawDark);
-                return;
-            }
             const hasSteps = !still && isWalking();
             const boots = R.wears(s, 'boots');
             const hop = hasSteps && boots ? Math.abs(Math.sin(now / 105)) : 0; // from 0 on the ground to 1 at the top
@@ -6520,7 +6612,7 @@
             }
             const isGoing = owner.is === 'leaving';
             const tilesOff = ([x, y]) => { const [c, r] = spotOf({ x, y }); return fromAndroid([c, r]); };
-            if (!isGoing && !owner.isAtHome && !isDrone() && tilesOff(owner.to) > OWNER.far) owner.to = ownerPlace(s);
+            if (!isGoing && !owner.isAtHome && tilesOff(owner.to) > OWNER.far) owner.to = ownerPlace(s);
             if (still) owner.by = [];
             const next = owner.by[0] ?? owner.to;
             const long = ownerWay(next);
@@ -6553,28 +6645,20 @@
             const far = owner.is === 'leaving' && !owner.by.length ? ownerWay(owner.to) : owner.is === 'coming' && owner.from ? ownerWay(owner.from) + 12 : Infinity; // from his door, or from what's outside the picture
             ctx.save();
             ctx.globalAlpha = Math.min(1, far / OWNER.fade);
-            if (isDrone()) { // from above, as the android: his cap
-                const size = Math.max(1, 0.45 / camera.scale);
-                p.blob(x, y, 17 * size, 11 * size, COLOURS.shadow);
-                p.blob(x, y - 5, 14 * size, 9 * size, COLOURS.denim);
-                p.blob(x, y - 9, 9 * size, 6.4 * size, COLOURS.flatCap);
-                p.blob(x + 6 * size, y - 7.4, 5 * size, 2.8 * size, COLOURS.flatCapDark);
-            } else {
-                p.blob(x, y + 1, 17, 7, COLOURS.shadow);
-                ctx.translate(x, y);
-                if (owner.left) ctx.scale(-1, 1);
-                const step = owner.walks ? Math.sin(now / 95) * 4.6 : 0;
-                if (guest?.robot) {
-                    paintAndroid({ still, now, step, bob: 0, held: null, swing: 0, lit: still || now % 1600 > 500, away: owner.away, isLeft: owner.left, skin: guest.robot, hat: null, hatLook: null, light: isNight });
-                } else paintOwner({ away: owner.away, step, bob: owner.walks ? Math.abs(Math.sin(now / 95)) * 1.4 : still ? 0 : Math.sin(now / 900) * 0.6, blinks: !still && now % 4300 < 140, lantern: isNight });
-            }
+            p.blob(x, y + 1, 17, 7, COLOURS.shadow);
+            ctx.translate(x, y);
+            if (owner.left) ctx.scale(-1, 1);
+            const step = owner.walks ? Math.sin(now / 95) * 4.6 : 0;
+            if (guest?.robot) {
+                paintAndroid({ still, now, step, bob: 0, held: null, swing: 0, lit: still || now % 1600 > 500, away: owner.away, isLeft: owner.left, skin: guest.robot, hat: null, hatLook: null, light: isNight });
+            } else paintOwner({ away: owner.away, step, bob: owner.walks ? Math.abs(Math.sin(now / 95)) * 1.4 : still ? 0 : Math.sin(now / 900) * 0.6, blinks: !still && now % 4300 < 140, lantern: isNight });
             ctx.restore();
         }
 
         /** The small bubble over his head while he says something. */
         function drawBubble(now, still) {
-            const size = isDrone() ? Math.max(1, 0.6 / camera.scale) : 1;
-            const [x, y] = [owner.x, owner.y - (isDrone() ? 26 * size : 90)];
+            const size = Math.max(1, 0.6 / camera.scale);
+            const [x, y] = [owner.x, owner.y - 77 - 13 * size]; // its tip is always just over him
             p.shape('#ffffff', [x - 4 * size, y + 6 * size], [x + 4 * size, y + 6 * size], [x, y + 13 * size]);
             p.box('#ffffff', x - 15 * size, y - 9 * size, 30 * size, 17 * size, 8 * size);
             for (const n of [0, 1, 2]) p.blob(x + (n - 1) * 8 * size, y - (still ? 0.5 : 0.5 + Math.max(0, Math.sin(now / 150 - n * 0.9)) * 2.6) * size, 2.2 * size, 2.2 * size, COLOURS.denimDark);
@@ -6683,14 +6767,14 @@
         const isMoving = () => isWalking() || target !== null;
 
         /**
-         * Walks on from the last frame. It stays on the patch, and slides along the edge of it. In drone view its hands can't
-         * reach anything anyway, and a drag on the canvas may be drawing the drone plan, so the keys and the stick move the
-         * camera instead (see slide()), and the android stays where it is.
+         * Walks on from the last frame. It stays on the patch, and slides along the edge of it. While the player marks tiles
+         * a drag on the canvas doesn't move the picture, so the keys and the stick move the camera instead (see slide()), and the
+         * android stays where it is.
          */
         function walk(now) {
             if (!isWalking()) return;
             const time = Math.min(100, Math.max(0, now - drawn));
-            if (isDrone()) {
+            if (isMarking) {
                 slide(android.goX * PAN * time, android.goY * PAN * time);
                 return;
             }
@@ -6716,7 +6800,7 @@
             return Math.hypot(tile % STRIDE - col, Math.floor(tile / STRIDE) - row);
         }
 
-        const canReach = (tile) => isDrone() || distance(tile) <= reach;
+        const canReach = (tile) => distance(tile) <= reach;
 
         function face(tile) {
             const [x, y] = placeOf(tile);
@@ -6734,9 +6818,9 @@
         // with a red bar for the time it has left. It flies in to its tile when it lands, and away when it's shooed, eats
         // the crop or finds it harvested: that's only drawn, from what changed since the last frame. One that a drone scares
         // off (s.scared) is gone in the game when the drone sets off, but here it sits there until the drone it sees coming
-        // is close. In drone view it's a dark dot in a red ring.
-        // A few more (CROWS_ABOVE) come with it and circle over its tile for as long as it sits there, so it's easier to spot, in
-        // drone view too. They're only drawn: they don't land or eat anything, and a tap on one is a tap on the tile behind it
+        // is close.
+        // A few more (CROWS_ABOVE) come with it and circle over its tile for as long as it sits there, so it's easier to
+        // spot. They're only drawn: they don't land or eat anything, and a tap on one is a tap on the tile behind it
 
         const CROW_FLY_MS = 600; // flying in to its tile, or away from it
         const CROW_SEES = 1.4; // how many tiles away the drone is when it flies off: CONFIG.crowScare, and a bit as the drones hover beside the middle of a tile
@@ -6828,43 +6912,21 @@
             ctx.restore();
         }
 
-        /** The same from above, in drone view, with its beak towards angle. */
-        function drawCrowFromAbove(x, y, angle, size, now, still) {
-            const reach = still ? 1 : 0.92 + Math.sin(now / 75) * 0.12; // how far out its wings are
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.rotate(angle);
-            ctx.scale(size, size);
-            p.shape(COLOURS.crowDark, [-5, -2], [-15, -5], [-14, -2], [-17, 0], [-14, 2], [-15, 5], [-5, 2]);
-            for (const side of [-1, 1]) {
-                const at = (ahead, out) => [ahead, side * out * reach];
-                p.shape(COLOURS.crow, at(5, 1), at(7, 9), at(3, 17), at(-3, 22), at(-3, 18), at(-7, 19), at(-6, 14.5), at(-9.5, 14), at(-7, 9), at(-5, 1));
-                p.shape(COLOURS.crowLight, at(4, 2), at(5.4, 9), at(2, 15), at(-2, 14), at(-3.5, 8), at(-3, 2));
-            }
-            p.blob(0, 0, 9, 3.8, COLOURS.crow);
-            p.shape(COLOURS.beak, [10, -2], [16, 0], [10, 2]);
-            p.blob(8, 0, 4, 3.6, COLOURS.crow);
-            ctx.restore();
-        }
-
         /**
-         * The ones circling over tile i, whose crow came at landed (0: a while ago): [{x, y, turn, angle, size, now}]. turn is for
-         * drawCrowInAir() and angle for drawCrowFromAbove(), and now is their own, so they don't all flap at once.
+         * The ones circling over tile i, whose crow came at landed (0: a while ago): [{x, y, turn, size, now}]. turn is for
+         * drawCrowInAir(), and now is their own, so they don't all flap at once.
          */
         function crowsAbove(i, landed, now, still) {
             const [x, y] = placeOf(i);
-            const isAbove = isDrone();
-            const size = isAbove ? Math.max(1.4, 0.55 / camera.scale) : 1;
             const away = still ? 0 : (1 - Math.min(1, (now - landed) / CROWS_JOIN_MS)) ** 2; // further out and higher up while they come
             return Array.from({ length: CROWS_ABOVE }, (_, n) => {
                 const at = ((still ? 0.1 : now / CROWS_ROUND_MS) + n / CROWS_ABOVE) % 1 * Math.PI * 2;
-                const wide = (CROWS_WIDE * (n % 2 ? 0.8 : 1) + away * 300) * (isAbove ? size / 1.4 : 1);
+                const wide = CROWS_WIDE * (n % 2 ? 0.8 : 1) + away * 300;
                 return {
                     x: x + Math.cos(at) * wide,
-                    y: y + Math.sin(at) * wide / 2 - (isAbove ? 0 : CROWS_HIGH + (n % 2) * 10 + away * 160),
+                    y: y + Math.sin(at) * wide / 2 - CROWS_HIGH - (n % 2) * 10 - away * 160,
                     turn: -Math.sin(at),
-                    angle: Math.atan2(Math.cos(at) / 2, -Math.sin(at)),
-                    size: isAbove ? size : 0.9,
+                    size: 0.9,
                     now: now + n * 71,
                 };
             });
@@ -6907,22 +6969,14 @@
 
         /** The crow that sits on tile i, once it has landed, with its time left. Drawn with its tile, over the crop. */
         function drawSittingCrow(sits, now, still) {
-            if (isDrone() || landedPart(now, still) < 1) return;
+            if (landedPart(now, still) < 1) return;
             const [x, y, way] = crowSpot(sits.tile);
             drawCrow(x, y, way, now, still);
             drawBar(x - 8, y + 18, (sits.until - now) / CONFIG.crowMs, COLOURS.zone);
         }
 
-        /** In the air, after everything on the ground: the crow flying in, the ones circling over its tile and the ones flying away. In drone view the ring too. */
+        /** In the air, after everything on the ground: the crow flying in, the ones circling over its tile and the ones flying away. */
         function drawFlyingCrows(sits, now, still) {
-            if (isDrone()) {
-                crowsGone = [];
-                crowWaits = null;
-                if (!sits) return;
-                drawPestRing(sits.tile, COLOURS.crow, now, still);
-                for (const one of crowsAbove(sits.tile, crowShown.landed, now, still)) drawCrowFromAbove(one.x, one.y, one.angle, one.size, one.now, still);
-                return;
-            }
             if (still) crowsGone = [];
             for (const one of crowsGone) {
                 const part = (now - one.born) / (CROW_FLY_MS * 1.5);
@@ -6939,7 +6993,7 @@
         // ----- The moles (see "Moles" in farmRules.js), which come at night instead of the crows. One pushes up a mound at the
         // front of its tile and digs there, with a red bar for the time it has left, and goes down again when it's chased away, has
         // dug up the crop or finds it gone. As with the crow that's only drawn, from what changed since the last frame. There's a
-        // bit of light on it (lampsOf()), so it can be seen in the dark, and in drone view it has the crow's red ring
+        // bit of light on it (lampsOf()), so it can be seen in the dark
 
         const MOLE_RISE_MS = 450; // up out of its mound, or down again
         let moleShown = { moles: -1, tile: -1, since: 0 }; // the mole drawn last: which one (s.moles), and since when it's been there
@@ -6995,22 +7049,11 @@
 
         /** The mole on tile i, or one going down there. Drawn with its tile, over the crop. */
         function drawMoles(digs, i, now, still) {
-            if (isDrone()) return;
             if (!still) for (const { tile, born } of molesGone) if (tile === i) drawMole(i, 1 - (now - born) / MOLE_RISE_MS, now, still);
             if (digs?.tile !== i) return;
             drawMole(i, still ? 1 : Math.min(1, (now - moleShown.since) / MOLE_RISE_MS), now, still);
             const [x, y] = placeOf(i);
             drawBar(x + 6, y + 20, (digs.until - now) / CONFIG.moleMs, COLOURS.zone);
-        }
-
-        /** The red ring around a tile with a crow or a mole in drone view, with a dot in it. */
-        function drawPestRing(tile, colour, now, still) {
-            const [x, y] = placeOf(tile);
-            diamond(x, y, 0.75 + (still ? 0 : 0.12 * Math.sin(now / 120)));
-            ctx.strokeStyle = COLOURS.zone;
-            ctx.lineWidth = 4;
-            ctx.stroke();
-            p.blob(x, y, 9, 6, colour);
         }
 
         // ----- The fireflies. At night they drift about all over the field, more of them the bigger it is. When a crop turns golden
@@ -7081,7 +7124,7 @@
                 const isFar = Math.hypot(x - android.x, (y - android.y) * 2) > FLY_NEAR;
                 for (const [n, k] of flock) jobs.set(n, [k, x, y, isFar, since]);
             }
-            const size = isDrone() ? Math.max(1.4, 0.55 / camera.scale) : 1;
+            const size = Math.max(1, 0.6 / camera.scale); // far out they're no smaller on the screen, as they show the way
             const near = (ms) => (still ? 1 : 1 - Math.exp(-passed / ms)); // how much of the way to its place it gets in this picture
             flyLight ??= makeLamp('242, 255, 176');
             flies.at.forEach((fly, n) => {
@@ -7105,7 +7148,7 @@
                 fly[1] += (toY - fly[1]) * part;
                 const aim = k !== -1 ? 1 : n < lit ? rest : 0;
                 fly[2] = still || isPlain() ? aim : (fly[2] ?? aim) + Math.max(-passed / FLY_FADE_MS, Math.min(passed / FLY_FADE_MS, aim - (fly[2] ?? aim)));
-                if (fly[2] === 0 || !isSeen(fly[0], fly[1]) || (k === -1 && n >= FLOCK && n % 2 && isDrone())) return; // half of them from up there, where a big farm would be covered in them
+                if (fly[2] === 0 || !isSeen(fly[0], fly[1])) return;
                 if (!isPlain()) {
                     ctx.globalAlpha = 0.75 * bright * fly[2];
                     ctx.drawImage(flyLight, fly[0] - 15 * size, fly[1] - 15 * size, 30 * size, 30 * size);
@@ -7171,7 +7214,7 @@
         }
 
         function drawBits(now, still) {
-            if (still || isDrone()) bits = [];
+            if (still) bits = [];
             bits = bits.filter((one) => one.born === null || now - one.born < one.lasts);
             for (const one of bits) {
                 one.born ??= now;
@@ -7186,7 +7229,7 @@
         // the tile changes and bits fly from it. One with nothing to do hovers over its last tile (drone.tile). A drone bought while the game is
         // on the screen flies out of the barn. One whose battery is flat flies to its charger (drone.plug): it waits in the
         // air around it while others charge there, then lands on the plate with its rotors still, or goes into the barn for
-        // the barn's plug. In drone view they're dots, and with still nothing bobs or spins
+        // the barn's plug. With still nothing bobs or spins
 
         let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside, back: on the cable from the backpack}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
         let flown = 0; // when they last moved
@@ -7253,7 +7296,6 @@
 
         /** Their shadows, on the ground under them, before the crops are drawn. */
         function drawDroneShadows(now, still) {
-            if (isDrone()) return;
             fleet?.forEach((one) => {
                 if (one.inside) return;
                 const lift = still || one.landed ? 0 : Math.sin(now / 260 + one.no * 1.7);
@@ -7273,12 +7315,6 @@
             const [own, under] = DRONE[drone.kind] ?? DRONE.drone;
             const skin = CONFIG.droneSkins[drone.skin]; // undefined for its own colour
             const body = skin?.body ?? own;
-            if (isDrone()) { // seen from above: a dot at a size that can be found, like the android's hat
-                const size = Math.max(1, 0.45 / camera.scale);
-                p.blob(one.x, one.y - 6, 8 * size, 8 * size, COLOURS.android);
-                p.blob(one.x, one.y - 6, 5.5 * size, 5.5 * size, body);
-                return;
-            }
             const x = one.x;
             const y = one.landed ? one.y - 12 - DOCK.high : one.y - DRONE_LIFT + one.low * DRONE_DIP + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
             const turn = still || one.landed ? 0.5 : now / 35 + n;
@@ -7308,7 +7344,7 @@
         /** All of them but the ones charging in the barn, and the ones on a station, which drawDocks() has drawn. */
         function drawDrones(s, now, still) {
             s.drones.forEach((drone, n) => {
-                if (fleet[n].inside || (fleet[n].landed && !isDrone())) return;
+                if (fleet[n].inside || fleet[n].landed) return;
                 drawDrone(drone, n, now, still);
             });
         }
@@ -7487,7 +7523,7 @@
                 const [col, row, far] = HEAP[n];
                 const [cropX, cropY] = at(col, row, heapUp(count, far) + 2);
                 const [colour, dark] = cropColours(top[n]);
-                if (!isDrone()) p.blob(cropX, cropY + 0.8, 4.4, 3.7, dark);
+                p.blob(cropX, cropY + 0.8, 4.4, 3.7, dark);
                 p.blob(cropX - 0.4, cropY, 3.6, 2.9, colour);
             }
             ctx.restore();
@@ -7500,7 +7536,7 @@
             for (const truck of trucks.toReversed()) { // from the back to the front
                 const [x, y] = truckPlace(s, truck);
                 const isDriving = !still && truck.speed > 0;
-                if (isDriving && !isDrone() && !isPlain()) {
+                if (isDriving && !isPlain()) {
                     for (let n = 0; n < 6; n++) {
                         const part = (now / 700 + n / 6) % 1;
                         const [behindX, behindY] = place(n % 2 ? 0.3 : -0.3, -1.05 - part * 1.1);
@@ -7700,7 +7736,7 @@
                 if (id) faintly(!tile.planFed, () => drawSack(id, x, y));
                 if (tile.avoid.length < KINDS) drawZoneDots(tile.avoid, x, y);
             });
-            drawHousesAbove(true); // so it can be seen where what only grows in one can be planned
+            drawHousesAbove(); // so it can be seen where what only grows in one can be planned
         }
 
         /** An arrow over the tile to tap next. */
@@ -7708,7 +7744,7 @@
             const [x, tileY] = placeOf(tile);
             const isTall = s.tiles[tile]?.crop || (s.tiles[tile] && R.isTaken(s.tiles[tile]));
             const size = Math.max(1, 0.9 / camera.scale);
-            const isUnderAndroid = !isDrone() && Math.hypot(android.x - x, (android.y - tileY) * 2) < TILE_W * 0.4;
+            const isUnderAndroid = Math.hypot(android.x - x, (android.y - tileY) * 2) < TILE_W * 0.4;
             const y = tileY - (isUnderAndroid ? 74 : isTall ? 40 : 16) - (still ? 4 : 4 + 5 * Math.sin(now / 200)) * size;
             ctx.lineJoin = 'round';
             const points = [[0, 0], [-11, -13], [-4.5, -13], [-4.5, -27], [4.5, -27], [4.5, -13], [11, -13]].map(([dx, dy]) => [x + dx * size, y + dy * size]);
@@ -7956,7 +7992,7 @@
             ctx.stroke();
         }
 
-        /** Drone view's frame: the corners of a camera picture, around the part with no buttons over it. */
+        /** The frame while the player marks tiles: the corners of a camera picture, around the part with no buttons over it, and the cross that the keys work under. */
         function drawFrame(ratio) {
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             const { left, top, width, height } = open;
@@ -7971,6 +8007,7 @@
 
         function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, draft = false, covered = false, talks = false, ratio = hbHubEffects.canvasRatio(), plain = hbHubEffects.level === 'maxPerformance' } = {}) {
             isPlainNow = plain;
+            isMarking = plan !== null || draft;
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
             if (!width || !height) return;
@@ -7990,7 +8027,7 @@
             lens = lensOf(centred(), ratio, canvas);
             if (zoomed.at !== now) lens = wholeLens(lens); // not in the middle of a zoom, which would shake
             if (isSettled || !pictureScale) pictureScale = lens[0];
-            redraws = REDRAWS;
+            redraws = isFar() ? 4 * REDRAWS : REDRAWS; // they're small then, and there are many
             drawGround(s, now, ratio, isSettled);
             copyGround();
             lookThrough(ctx, lens);
@@ -8026,10 +8063,14 @@
                 bare = { ...s, tiles: [...s.tiles] };
                 for (const i of vines.keys()) bare.tiles[i] = s.tiles[i].vine.under;
             }
-            // Purge Powder left in the soil: a few yellow grains, until the next harvest. drawDying() has its own while it works
-            if (!isDrone()) bare.tiles.forEach((tile, i) => { if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, whenOn(i, now)) && isSeen(...placeOf(i))) drawFertiliser(CONFIG.purge, ...placeOf(i), true); });
-            if (!isDrone()) bare.tiles.forEach((tile, i) => { if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i)); });
-            if (!isDrone() && !guest) s.tiles.forEach((tile, i) => { if (tile && !draft && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
+            /** The fertilizer on tile i, or what's left of Purge Powder in its soil: a few yellow grains, until the next harvest. drawDying() has its own while it works. */
+            const drawSoiled = (i, tile) => {
+                if (tile?.residue && !R.isTaken(tile) && !R.isDying(tile, whenOn(i, now)) && isSeen(...placeOf(i))) drawFertiliser(CONFIG.purge, ...placeOf(i), true);
+                if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i));
+            };
+            const hasField = isFar() && !heartFall; // the tiles are drawn as in "Far out". Not while the heart falls: that's all over the farm
+            if (!hasField) bare.tiles.forEach((tile, i) => drawSoiled(i, tile));
+            if (!guest) s.tiles.forEach((tile, i) => { if (tile && !draft && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
             for (const tile of area) if (tile !== hover) fillDiamond(...placeOf(tile), 0.94, COLOURS.area);
             if (hover !== -1) {
                 if (area.includes(hover)) fillDiamond(...placeOf(hover), 0.94, COLOURS.area);
@@ -8048,26 +8089,23 @@
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const howUnder = { ...how, still: true, bars: false }; // for what's under a vine
-            const later = new Map(); // the vines on a ripe giant pumpkin or behind a giant sprinkler, by the tile they're drawn after
             const crow = watchCrows(s, now, still);
             const mole = watchMoles(s, now);
             glows = [];
             const roofs = new Map(); // the tiles in a greenhouse that's drawn as one: [the house, column, row in it]
             byBricks = new Map();
-            if (!isDrone()) {
-                for (const one of housesHere) {
-                    if (one.look) {
-                        for (const { c, r, walls } of one.look.inOrder) {
-                            roofs.set(one.at + r * STRIDE + c, [one, c, r]);
-                            if (walls[1] || walls[2]) byBricks.set(one.at + r * STRIDE + c, [!!walls[1], !!walls[2]]);
-                        }
-                        continue;
-                    }
-                    for (let n = 0; n < SIZE * SIZE; n++) {
-                        const [c, r] = [n % SIZE, Math.floor(n / SIZE)];
+            for (const one of housesHere) {
+                if (one.look) {
+                    for (const { c, r, walls } of one.look.inOrder) {
                         roofs.set(one.at + r * STRIDE + c, [one, c, r]);
-                        if (c === SIZE - 1 || r === SIZE - 1) byBricks.set(one.at + r * STRIDE + c, [c === SIZE - 1, r === SIZE - 1]);
+                        if (walls[1] || walls[2]) byBricks.set(one.at + r * STRIDE + c, [!!walls[1], !!walls[2]]);
                     }
+                    continue;
+                }
+                for (let n = 0; n < SIZE * SIZE; n++) {
+                    const [c, r] = [n % SIZE, Math.floor(n / SIZE)];
+                    roofs.set(one.at + r * STRIDE + c, [one, c, r]);
+                    if (c === SIZE - 1 || r === SIZE - 1) byBricks.set(one.at + r * STRIDE + c, [c === SIZE - 1, r === SIZE - 1]);
                 }
             }
             /** What's over and in front of tile i in its greenhouse. */
@@ -8079,83 +8117,133 @@
                 if (one.look) drawShapeTrickles(one, one.look.tileAt(c, r), x, y, now, still);
                 else if (c === SIZE - 1 && r === SIZE - 1) drawTrickles(one, now, still);
             };
-            let waits = -1; // the left tile of a ripe giant pumpkin, while its drawOver() waits for the giant
-            const watering = []; // [RIG or SPRINKLER, x, y] of each sprinkler, for their water
             const walkers = [[android.y, () => drawAndroid(s, now, how)]]; // the android, and Niels when he's there, by how far down they stand
             const isPastRoad = spotOf(owner)[0] > cols + ROAD.aside; // in front of the trucks
             if (owner.is !== 'gone' && !isPastRoad) walkers.push([owner.y, () => drawOwner(now, still)]);
             walkers.sort(([one], [other]) => one - other);
-            for (let depth = 0; depth <= cols + rows - 2; depth++) {
-                while (walkers.length && walkers[0][0] < depth * TILE_H / 2) walkers.shift()[1]();
-                for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
-                    const i = (depth - col) * STRIDE + col;
-                    const [x, y] = place(col, depth - col);
-                    const tile = bare.tiles[i];
-                    const vine = vines.get(i);
-                    const isGiant = tile.giantSprinkler === 2;
-                    const isTurbine = tile.turbine === 2;
-                    const roof = roofs.get(i);
-                    if (tile.dna?.titan && !vine) titans.add(i);
-                    const heart = vine?.kind === 'heart' ? vine.root : heartFall ? heartFall.tile : -1;
-                    const isHeart = heart !== -1 && i === heart + STRIDE + 1; // the last of its four tiles
-                    if (!isSeen(x, y) && !isGiant && !isHeart && !isTurbine) continue; // the giant sprinkler's water can be in the picture when it isn't itself, and the heart is tall
-                    const at = whenOn(i, now);
-                    const look = vine ? howUnder : how;
-                    if (roof) drawHouseBack(...roof, x, y);
-                    if (vine && isDrone()) ; // all you see from up there is the vine
-                    else if (tile.sprinkler) {
-                        drawSprinkler(x, y, at, look.still);
-                        if (!vine) watering.push([SPRINKLER, x, y]);
-                    } else if (isGiant) { // from its top right tile, which is as far back as its middle
-                        const isTangled = R.isTangled(s, i);
-                        drawGiantSprinkler(x - TILE_W / 2, y, now, still || isTangled);
-                        if (!isTangled) watering.push([RIG, x - TILE_W / 2, y]);
+            const busy = new Set([crow?.tile, crowWaits?.tile, mole?.tile, ...molesGone.map(({ tile }) => tile), s.golden?.tile]);
+            /** Far out: whether all that's drawn on tile i is small pictures and a bar (see goFlat()): a crop that's fine, or nothing, on a tile where nothing else goes on. */
+            const isOnlyPictures = (i, { crop, dna, spreads, sick }) => isFar() && !sick && !spreads && !dna?.titan && how.giants[i] === -1 && !busy.has(i) && !byBricks.has(i) && !vines.has(i) && !withering.has(i)
+                && !heartFall && (crop !== null || !R.isTaken(bare.tiles[i])) && !R.isDying(bare.tiles[i], whenOn(i, now));
+            /**
+             * What stands on the tiles from one row across the farm to another, from the back to the front, with the walkers in between, which are taken out of
+             * the list. later: the vines on a ripe giant pumpkin or behind a giant sprinkler, by the tile they're drawn after. turning: gets what turns, with its place (see
+             * startField()). isField: it's for the field's picture, so without what's drawn on top of that or in its holes.
+             */
+            const drawTiles = (walkers, { from = 0, to = cols + rows - 2, later = new Map(), turning = [], isField = false } = {}) => {
+                let waits = -1; // the left tile of a ripe giant pumpkin, while its drawOver() waits for the giant
+                const drawAllSoiled = () => {
+                    goFlat();
+                    for (let depth = from; depth <= to; depth++) for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) drawSoiled((depth - col) * STRIDE + col, bare.tiles[(depth - col) * STRIDE + col]);
+                    leaveFlat();
+                };
+                if (hasField && !isField) drawAllSoiled();
+                for (let depth = from; depth <= to; depth++) {
+                    if (walkers.length && walkers[0][0] < depth * TILE_H / 2) leaveFlat();
+                    while (walkers.length && walkers[0][0] < depth * TILE_H / 2) walkers.shift()[1]();
+                    for (let col = Math.max(0, depth - rows + 1); col <= Math.min(cols - 1, depth); col++) {
+                        const i = (depth - col) * STRIDE + col;
+                        const [x, y] = place(col, depth - col);
+                        const tile = bare.tiles[i];
+                        const vine = vines.get(i);
+                        const isGiant = tile.giantSprinkler === 2;
+                        const isTurbine = tile.turbine === 2;
+                        const roof = roofs.get(i);
+                        if (tile.dna?.titan && !vine) titans.add(i);
+                        const heart = vine?.kind === 'heart' ? vine.root : heartFall ? heartFall.tile : -1;
+                        const isHeart = heart !== -1 && i === heart + STRIDE + 1; // the last of its four tiles
+                        if (!isSeen(x, y) && !((isGiant || isHeart || isTurbine) && (!isFar() || isBigSeen(x, y)))) continue; // the giant sprinkler's water can be in the picture when it isn't itself, and the heart is tall
+                        const at = whenOn(i, now);
+                        const look = vine ? howUnder : how;
+                        if (isOnlyPictures(i, tile) && !later.has(i)) goFlat();
+                        else leaveFlat();
+                        if (roof) drawHouseBack(...roof, x, y);
+                        if (tile.sprinkler) {
+                            drawSprinkler(x, y, at, look.still, !isField || Boolean(vine));
+                            if (!vine) turning.push([SPRINKLER, x, y, i]);
+                        } else if (isGiant) { // from its top right tile, which is as far back as its middle
+                            const isTangled = R.isTangled(s, i);
+                            drawGiantSprinkler(x - TILE_W / 2, y, now, still || isTangled, !isField || isTangled);
+                            if (!isTangled) turning.push([RIG, x - TILE_W / 2, y, i]);
+                        }
+                        else if (tile.scarecrow) drawScarecrow(x, y, at, look.still);
+                        else if (tile.panel) drawPanel(x, y, at, look.still);
+                        else if (isTurbine) {
+                            drawTurbine(x - TILE_W / 2, y, !isField);
+                            turning.push([TURBINE, x - TILE_W / 2, y, i]);
+                        }
+                        else if (tile.sick) drawBehindBricks(i, x, y, () => drawSick(bare, i, x, y, at, look));
+                        else if (R.isDying(tile, at)) drawBehindBricks(i, x, y, () => drawDying(bare, i, x, y, at, look));
+                        else if (R.isDead(tile)) drawBehindBricks(i, x, y, () => drawWilted(bare, i, x, y));
+                        else if (tile.crop !== null) drawBehindBricks(i, x, y, () => drawCrop(bare, i, x, y, at, look));
+                        if (waits !== -1) {
+                            drawOver(waits);
+                            waits = -1;
+                        }
+                        const giant = how.giants[i];
+                        if (vine) {
+                            const last = tile.giantSprinkler === 1 ? i + 1 // over its tank, which would hide it
+                                : giant === -1 || !(how.giantParts[giant] >= 1) ? i : giant + 2 * STRIDE + 2;
+                            if (last === i) drawVine(s, i, x, y, now, how);
+                            else later.set(last, [...later.get(last) ?? [], i]);
+                        }
+                        for (const n of later.get(i) ?? []) drawVine(s, n, ...placeOf(n), now, how);
+                        later.delete(i);
+                        if (withering.has(i)) drawWithering(i, x, y, now);
+                        if (isHeart) {
+                            const spot = [x, y - TILE_H / 2]; // the middle of the four
+                            if (vine) drawHeart(s, heart, ...spot, now, still);
+                            else drawFalling(...spot, now);
+                        }
+                        if (!isField) {
+                            if (crow?.tile === i) drawSittingCrow(crow, now, still);
+                            if (crowWaits?.tile === i) drawCrow(...crowSpot(i), now, still);
+                            drawMoles(mole, i, now, still);
+                        }
+                        if (!roof) continue;
+                        // A giant pumpkin is drawn on its middle tile, which is the next one after its left tile, and would cover the bricks and glass there
+                        if (giant !== -1 && i === giant + 2 * STRIDE && how.giantParts[giant] >= 1 && isSeen(x + TILE_W, y)) waits = i;
+                        else drawOver(i);
                     }
-                    else if (tile.scarecrow) drawScarecrow(x, y, at, look.still);
-                    else if (tile.panel) drawPanel(x, y, at, look.still);
-                    else if (isTurbine) drawTurbine(x - TILE_W / 2, y);
-                    else if (tile.sick) drawBehindBricks(i, x, y, () => drawSick(bare, i, x, y, at, look));
-                    else if (R.isDying(tile, at)) drawBehindBricks(i, x, y, () => drawDying(bare, i, x, y, at, look));
-                    else if (R.isDead(tile)) drawBehindBricks(i, x, y, () => drawWilted(bare, i, x, y));
-                    else if (tile.crop !== null) drawBehindBricks(i, x, y, () => drawCrop(bare, i, x, y, at, look));
-                    if (waits !== -1) {
-                        drawOver(waits);
-                        waits = -1;
-                    }
-                    const giant = how.giants[i];
-                    if (vine) {
-                        const last = tile.giantSprinkler === 1 ? i + 1 // over its tank, which would hide it
-                            : giant === -1 || !(how.giantParts[giant] >= 1) ? i : giant + 2 * STRIDE + 2;
-                        if (last === i) drawVine(s, i, x, y, now, how);
-                        else later.set(last, [...later.get(last) ?? [], i]);
-                    }
-                    for (const n of later.get(i) ?? []) drawVine(s, n, ...placeOf(n), now, how);
-                    later.delete(i);
-                    if (withering.has(i)) drawWithering(i, x, y, now);
-                    if (isHeart) {
-                        const spot = [x, y - TILE_H / 2]; // the middle of the four
-                        if (vine) drawHeart(s, heart, ...spot, now, still);
-                        else drawFalling(...spot, now);
-                    }
-                    if (crow?.tile === i) drawSittingCrow(crow, now, still);
-                    if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
-                    drawMoles(mole, i, now, still);
-                    if (!roof) continue;
-                    // A giant pumpkin is drawn on its middle tile, which is the next one after its left tile, and would cover the bricks and glass there
-                    if (giant !== -1 && i === giant + 2 * STRIDE && how.giantParts[giant] >= 1 && isSeen(x + TILE_W, y)) waits = i;
-                    else drawOver(i);
                 }
+                leaveFlat();
+                if (to === cols + rows - 2) for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
+                if (!isField) return;
+                ctx.globalCompositeOperation = 'destination-over'; // under all that stands there, also on the rows that were drawn before
+                drawAllSoiled();
+                ctx.globalCompositeOperation = 'source-over';
+            };
+            let turning = [];
+            if (hasField) {
+                const around = (x, y, aside, up, down) => [x - aside, y - up, x + aside, y + down];
+                const live = walkers.map((_, n) => (n === 0 ? android : owner)).map(({ x, y }) => around(x, y, 66, 130, 16));
+                for (const { tile } of [crow, crowWaits, mole, ...molesGone].filter(Boolean)) live.push(around(...placeOf(tile), 64, 70, 36));
+                if (s.golden) {
+                    const giant = how.giants[s.golden.tile];
+                    live.push(giant === -1 ? around(...placeOf(s.golden.tile), 100, 130, 40) : around(...placeOf(giant + STRIDE + 1), 165, 130, 90));
+                }
+                for (const r of R.vineHeads(s)) {
+                    const [x, y] = placeOf(r);
+                    live.push(s.tiles[r].vine.kind === 'heart' ? around(x, y + TILE_H / 2, 130, 268, 72) : around(x, y, 66, 112, 36));
+                }
+                const near = new Set(s.drones.map(({ tile }) => tile));
+                const [col, row] = spotOf(android).map(Math.round);
+                for (let n = 0; n < 49; n++) near.add(R.beside(s, row * STRIDE + col, n % 7 - 3, Math.floor(n / 7) - 3));
+                near.delete(-1);
+                turning = drawField(s, now, still, ratio, { bars, live, near, walkers, drawTiles });
+                walkers.length = 0;
+            } else {
+                [field, next] = [null, null];
+                drawTiles(walkers, { turning });
             }
-            for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
             drawTricks(s, now, still);
             for (const [, drawWalker] of walkers) drawWalker();
             if (draft) p.shape(COLOURS.plan, corner(-0.5, -0.5), corner(cols - 0.5, -0.5), corner(cols - 0.5, rows - 0.5), corner(-0.5, rows - 0.5)); // so the drawing stands out from the crops
-            if (isDrone()) drawHousesAbove(false);
             if (house && house.at !== -1) drawHouseGhost(house);
             drawStation(s, now, still); // the road is in front of the patch
             drawHomeLife(s, now, still); // and Niels' house in front of that
             if (owner.is !== 'gone' && isPastRoad) drawOwner(now, still);
-            for (const [rig, x, y] of watering) drawWater(rig, x, y, now, still);
+            drawAllWater(turning, now, still);
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
             drawStars();
@@ -8167,12 +8255,11 @@
             drawFireflies(s, mole, now, still);
             drawRootFlies(s, now, still);
             drawHeads(s, now, still, ratio);
-            if (mole && isDrone()) drawPestRing(mole.tile, COLOURS.moleLight, now, still); // over the dark, so it's seen
             if (point !== -1) drawArrow(s, point, now, still);
             if (talks && owner.is === 'here') drawBubble(now, still);
             drawFloats(now, still);
             drawWeather(s, now, still, ratio);
-            if (isDrone()) drawFrame(ratio);
+            if (draft) drawFrame(ratio);
         }
 
         const isFalling = () => heartFall !== null;
@@ -8187,13 +8274,14 @@
             if (owner.is === 'leaving') owner.is = 'gone';
             else if (owner.is === 'coming' && !owner.isNew) Object.assign(owner, { x: owner.to[0], y: owner.to[1], by: [] });
             [crowWaits, crowsGone, molesGone] = [null, [], []];
+            field = null;
             const sits = s.crow && R.hasCrow(s, s.crow.tile, now);
             crowShown = sits ? { crows: s.crows, tile: s.crow.tile, landed: 0, scared: s.scared } : { crows: -1, tile: -1, landed: 0, scared: 0 };
             const digs = s.mole && R.hasMole(s, s.mole.tile, now);
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, isDrone, stand, steer, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture });
 })();

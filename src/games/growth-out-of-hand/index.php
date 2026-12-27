@@ -134,8 +134,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-clear" data-farm-clear>
                 <!-- Walks the android. Only on touch screens (farm.css), as a computer has the keys -->
                 <div class="farm-stick" aria-hidden="true" data-farm-stick data-farm-waits inert><div class="farm-stick-knob" data-farm-stick-knob></div></div>
-                <!-- Only for screen readers: the picture itself shows which view it is, as drone view has a frame -->
-                <span class="games-visually-hidden" aria-live="polite" data-farm-view>Android view</span>
+                <!-- Only for screen readers: what the picture shows (renderView() in farm.js). The Drone controller and drawing a greenhouse have a frame -->
+                <span class="games-visually-hidden" aria-live="polite" data-farm-view>Your farm</span>
                 <!-- Only about loading and saving, and empty when all is well -->
                 <p class="farm-status" role="status" data-farm-status>Loading your farm…</p>
             </div>
