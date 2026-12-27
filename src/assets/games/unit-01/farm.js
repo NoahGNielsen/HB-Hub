@@ -114,15 +114,20 @@
     let message = { text: '', until: 0 };
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
-    // player's number in the key, so the next one on a school computer gets the tips too. story: whether Niels comes by. seen: the tips that are done
-    // (see "Tips"). stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. music and
+    // player's number in the key, so the next one on a school computer gets the tips too. story: Story mode, whether Niels comes by. seen: the tips that are done
+    // (see "Tips"). performance, sharpness, frames, details, motion and fps: see "Graphics". stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. music and
     // volume (0 to 100): see "The music"
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
-    const settings = { tips: true, bars: true, story: true, music: true, volume: 50, seen: [], stickers: null };
+    const settings = {
+        tips: true, bars: true, story: true, music: true, volume: 50, seen: [], stickers: null,
+        performance: false, sharpness: 'normal', frames: 'highest', details: true, motion: true, fps: false,
+    };
+    const CHOICES = { sharpness: ['low', 'normal', 'high'], frames: ['30', '60', 'highest'] }; // the settings that aren't on or off
     try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
-        for (const key of ['tips', 'bars', 'story', 'music']) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
+        for (const key of Object.keys(settings)) if (typeof settings[key] === 'boolean' && typeof saved[key] === 'boolean') settings[key] = saved[key];
+        for (const [key, all] of Object.entries(CHOICES)) if (all.includes(saved[key])) settings[key] = saved[key];
         if (saved.volume >= 0 && saved.volume <= 100) settings.volume = Number(saved.volume);
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
         if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
@@ -136,6 +141,25 @@
         } catch {
             // no storage: they're back to the start the next time
         }
+    }
+
+    // ----- Graphics: how the farm is drawn, from the settings and the site's Effects choice (hbHubEffects), which can only take more away. What it
+    // costs without a graphics card is mostly the number of pixels, and what's drawn over the whole picture (the light of the sun and the moon).
+    // Performance mode is the lowest sharpness without the details, whatever those two are set to
+
+    const LOW_SHARPNESS = 0.6; // of the screen's own pixels, each way
+
+    /** Nothing sways or flies about, and the camera doesn't glide. */
+    const isStill = () => hbHubEffects.reducedMotion.matches || !settings.motion;
+
+    /** Without what's only there to look at: the grass, the sunlight, every light in the dark but the android's own, the rain and the fireflies. */
+    const isPlain = () => hbHubEffects.level === 'maxPerformance' || settings.performance || !settings.details;
+
+    /** How many of the canvas's pixels there are to a CSS pixel. */
+    function sharpness() {
+        const own = hbHubEffects.canvasRatio();
+        const how = settings.performance ? 'low' : settings.sharpness;
+        return how === 'low' ? own * LOW_SHARPNESS : how === 'high' ? Math.max(own * 1.5, 2) : own;
     }
 
     const number = (value) => value.toLocaleString('en-US');
@@ -5959,7 +5983,7 @@
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
     // the task they're on, which has his answer (help), and a tap on his house has him come out and say so. He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
-    // around it (CONFIG.weedyTalk), which aren't in the save. And he talks them into more than the chapters ask for: see "More than the list" below. He can be turned off under Settings: what he would have said meanwhile isn't said later
+    // around it (CONFIG.weedyTalk), which aren't in the save. And he talks them into more than the chapters ask for: see "More than the list" below. He can be turned off under Settings (Story mode): what he would have said meanwhile isn't said later
 
     const STORY = CONFIG.story;
     const talkBox = find('talk');
@@ -6638,7 +6662,7 @@
     /** Opens that popup. tab: which of the Shop's to show, or the one the tips sent them there for, or else the one it had open. */
     function openPopup(name, tab = step.press === 'shop' ? step.tab : undefined) {
         if (name === 'stats') renderStats();
-        if (name === 'settings') drawPanes();
+        if (name === 'settings') renderSettings();
         if (name === 'contracts' && state.outbreak && lookedAt !== state.outbreaks.made) showContractsTab('help'); // the first time it's there
         if (name === 'shop' && tab) showShopTab(tab);
         if (name === 'goods') {
@@ -6671,9 +6695,34 @@
         });
     }
 
-    for (const box of root.querySelectorAll('[data-farm-setting]')) {
+    const switches = [...root.querySelectorAll('[data-farm-setting]')];
+    const choices = [...root.querySelectorAll('[data-farm-choice]')];
+
+    /** Shows the settings as they work now: Performance mode and the site's Effects choice hold some of them down, and those can't be changed meanwhile. */
+    function renderSettings() {
+        const { matches: isCalm } = hbHubEffects.reducedMotion;
+        const isBare = hbHubEffects.level === 'maxPerformance';
+        const held = { details: settings.performance || isBare, motion: isCalm };
+        for (const box of switches) {
+            const name = box.dataset.farmSetting;
+            box.checked = settings[name] && !held[name];
+            box.disabled = Boolean(held[name]);
+        }
+        for (const one of choices) {
+            const name = one.dataset.farmChoice;
+            const isLow = name === 'sharpness' && settings.performance;
+            one.checked = one.value === (isLow ? 'low' : settings[name]);
+            one.disabled = isLow;
+        }
+        find('effects-note').hidden = !isCalm && !isBare;
+        find('fps').hidden = !settings.fps;
+        root.classList.toggle('is-plain', isPlain());
+        isDirty = true;
+    }
+    renderSettings();
+
+    for (const box of switches) {
         const name = box.dataset.farmSetting;
-        box.checked = settings[name];
         box.addEventListener('change', () => {
             settings[name] = box.checked;
             if (name === 'tips' && box.checked) settings.seen = settings.seen.filter((what) => what.startsWith('vines')); // turned on again: all of them, from the start. The story isn't told twice
@@ -6683,17 +6732,19 @@
                 isWeedy = false;
                 if (talk) endTalk();
             }
+            renderSettings();
             playMusic();
             if (isPlaying) render();
         });
     }
-
-    /** What's outside the window in Settings (each pane's own thing comes and goes in farm.css): Niels, and day or night as on the farm. */
-    function drawPanes() {
-        const isNight = !R.isDay(clock());
-        find('panes').classList.toggle('is-night', isNight);
-        hbHubFarmScene.ownerPicture(find('settings-face'), { isNight });
+    for (const one of choices) {
+        one.addEventListener('change', () => {
+            settings[one.dataset.farmChoice] = one.value;
+            saveSettings();
+            renderSettings();
+        });
     }
+    document.addEventListener('effects:lowered', renderSettings);
 
     const volume = find('volume');
     volume.value = settings.volume;
@@ -6720,6 +6771,7 @@
     function playMusic() {
         volume.disabled = !settings.music;
         find('volume-text').textContent = `${settings.volume}%`;
+        volume.style.setProperty('--farm-volume', `${settings.volume}%`); // how far the groove is filled
         if (isPlaying || (isAtStart && state)) music.update(musicMood(), settings.music, settings.volume);
         else music.update(null, false, settings.volume);
     }
@@ -7150,6 +7202,8 @@
 
     const BACK_MS = 1000; // no frame for longer than this: the page was in the background
     let framed = 0;
+    let frameDue = 0; // when the next one may be drawn, with a frame rate chosen in the settings
+    const frames = { since: 0, count: 0 }; // for the frame rate on the screen
     let rendered = 0;
     let painted = 0;
 
@@ -7171,8 +7225,25 @@
         pestSeen = { pecked: state.pecked, dug: state.dugUp, tile, crop: tile === -1 ? null : state.tiles[tile].crop };
     }
 
+    /** Counts a frame, and writes how many there are a second, twice a second. */
+    function countFrame(time) {
+        frames.count++;
+        const passed = time - frames.since;
+        if (passed < 500) return;
+        if (settings.fps) put('fps', `${Math.round(frames.count * 1000 / passed)} FPS`);
+        Object.assign(frames, { since: time, count: 0 });
+    }
+
     function frame(time) {
         if (!isPlaying && !isAtStart) return;
+        if (settings.frames !== 'highest') { // no more of them a second than that, also when the screen's own number doesn't fit in it
+            if (time < frameDue - 1) {
+                requestAnimationFrame(frame);
+                return;
+            }
+            frameDue = Math.max(frameDue + 1000 / Number(settings.frames), time);
+        }
+        countFrame(time);
         const now = clock();
         R.advance(state, now);
         if (time - framed > BACK_MS) { // everything is shown as it is now, and doesn't move there from where it was
@@ -7193,7 +7264,7 @@
             watchNotes();
             watchPower();
         }
-        const still = hbHubEffects.reducedMotion.matches;
+        const still = isStill();
         countCoins(time, still);
         if (visit?.scene.isMoving()) isDirty = true;
         if (scene.isMoving()) {
@@ -7221,8 +7292,9 @@
             canvas.classList.toggle('is-dragged', [...fingers.values()].some((finger) => finger.moved && !finger.does));
             canvas.classList.toggle('is-on-building', Boolean(mouse) && !visit && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
-            if (visit) visit.draw(state, now, { still, bars: settings.bars, covered: isCovered, talks: time < visit.talksUntil });
-            else scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, still, bars: settings.bars, plan, draft: isDrafting, covered: isCovered, talks: talk !== null && !talkBox.hidden });
+            const looks = { still, bars: settings.bars, ratio: sharpness(), plain: isPlain() };
+            if (visit) visit.draw(state, now, { ...looks, covered: isCovered, talks: time < visit.talksUntil });
+            else scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, ...looks, plan, draft: isDrafting, covered: isCovered, talks: talk !== null && !talkBox.hidden });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;

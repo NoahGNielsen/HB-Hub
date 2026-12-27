@@ -3,7 +3,7 @@
 //
 // window.hbHubFarmScene(canvas, R, CONFIG, guest) gives back (R is the rules). guest is only there for one of the other farms, when the player visits it
 // (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. Each farm shown has a scene of its own:
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered, talks}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, covered, talks, ratio, plain}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away,
 //     with a few more circling over it (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
@@ -17,6 +17,7 @@
 //     point: a tile with an arrow over it
 //     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine or fertiliser). still: nothing moves by itself
 //     bars: whether growing crops have their bar
+//     ratio: how many of the canvas's pixels there are to a CSS pixel. plain: without the grass, the glow, the rain and other things that are only there to look at
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
 //     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn())
@@ -71,7 +72,7 @@
 // than the canvas, that's moved and stretched along with the camera and only drawn again now and then (see "The ground").
 // Each crop at each stage, and each kind of soil, is drawn once and then copied to every tile (see "Small pictures"). Drone
 // view has simpler drawings. The site's Effects setting comes in as still (no movement and no bits flying),
-// hbHubEffects.canvasRatio() (how sharp) and hbHubEffects.level: maxPerformance has a plain meadow.
+// and the game's own settings as ratio (how sharp) and plain (a plain meadow, and no glow or rain), which farm.js makes out of both.
 (() => {
     const TILE_W = 96;
     const TILE_H = 48;
@@ -3807,7 +3808,8 @@
 
         /** Whether what stands on the tile with its middle there can be in the picture: a plant reaches up from its tile. */
         const isSeen = (x, y) => x > sight[0] - TILE_W && x < sight[2] + TILE_W && y > sight[1] - TILE_H && y < sight[3] + TILE_W * 1.5;
-        const isPlain = () => hbHubEffects.level === 'maxPerformance';
+        let isPlainNow = false; // draw()'s plain, for the frame being drawn
+        const isPlain = () => isPlainNow;
 
         // ----- The camera
 
@@ -4881,7 +4883,7 @@
         function drawGround(s, now, ratio, isSettled) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
-            const key = [view.width, view.height, ratio, cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s), isDrone(), isPlain()].join();
+            const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s), isDrone(), isPlain()].join();
             if (isGroundGood(key, isSettled)) {
                 soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
                 groundAt.soil = soil;
@@ -7667,10 +7669,13 @@
             return picture;
         }
 
+        /** The android's own light, as in lampsOf(), or undefined when the player has turned it off. */
+        const ownLamp = (s) => (R.wears(s, 'light') ? [android.x, android.y - 20, 170, 0.8] : undefined);
+
         /** What gives light in the dark: [x, y, how far it reaches, how bright from 0 to 1], in the world. */
         function lampsOf(s) {
             const [cols, rows] = R.size(s);
-            const lamps = R.wears(s, 'light') ? [[android.x, android.y - 20, 170, 0.8]] : [];
+            const lamps = [ownLamp(s)].filter(Boolean);
             if (owner.is !== 'gone') lamps.push([owner.x, owner.y - 24, 150, 0.8]); // his lantern
             if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
             const stage = homeStage(s);
@@ -7741,10 +7746,31 @@
             if (!how) return;
             const { width, height } = view;
             ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            if (isPlain()) {
+            if (isPlain()) { // only the android's own light, as covering the whole picture with the shade is slow without a graphics card
+                const lamp = ownLamp(s);
                 ctx.globalAlpha = how;
                 ctx.fillStyle = COLOURS.night;
-                ctx.fillRect(0, 0, width, height);
+                ctx.beginPath();
+                ctx.rect(0, 0, width, height);
+                if (lamp) {
+                    const from = centred();
+                    const cells = Math.ceil(lamp[2] * camera.scale / SHADE_SIZE) + 1; // from its middle to the edge of its square, which is all dark
+                    const long = 2 * cells * SHADE_SIZE;
+                    const [x, y] = [(lamp[0] - from.x) * camera.scale + width / 2, (lamp[1] - from.y) * camera.scale + height / 2].map((middle) => Math.round((middle - long / 2) * ratio) / ratio); // on whole pixels, so there's no line around it
+                    const side = Math.round(long * ratio) / ratio;
+                    ctx.rect(x, y, side, side);
+                    ctx.fill('evenodd');
+                    Object.assign(shade, { width: 2 * cells, height: 2 * cells });
+                    dark.fillStyle = COLOURS.night;
+                    dark.fillRect(0, 0, shade.width, shade.height);
+                    lampLight ??= makeLamp();
+                    for (const [way, strength] of [['destination-out', 1], ['source-over', 0.2]]) { // as below
+                        dark.globalCompositeOperation = way;
+                        dark.globalAlpha = lamp[3] * strength;
+                        dark.drawImage(lampLight, 1, 1, 2 * cells - 2, 2 * cells - 2);
+                    }
+                    ctx.drawImage(shade, x, y, side, side);
+                } else ctx.fill();
             } else {
                 // The low sun's light, most when it's on the edge of the sky. Clouds take half of it, and rain all of it
                 const low = Math.max(0, 1 - Math.abs(sunUp(now)) / DUSK[0]) * ({ rain: 0, clear: 0.5, cloudyNight: 0.5 }[R.weatherFor(s, now)] ?? 1);
@@ -7785,7 +7811,7 @@
 
         // ----- The weather, drawn on the screen over everything else. Rain is RAIN_DENSITY streaks to each CSS pixel, each
         // falling RAIN_FALL CSS pixels a ms (faster or slower by up to a third), and standing still with still. With the
-        // plain meadow (maxPerformance) there's only the tint. The sun's light goes out on its way down, the moon's comes when it's dark
+        // plain meadow (draw()'s plain) there's only the tint. The sun's light goes out on its way down, the moon's comes when it's dark
 
         const RAIN_DENSITY = 1 / 4500;
         const RAIN_FALL = 0.9;
@@ -7802,12 +7828,14 @@
                 ctx.fillRect(0, 0, width, height);
             };
             const glow = (colour, x, y) => {
+                if (isPlain()) return; // it's the slowest thing in the picture on a computer without a graphics card
                 const light = ctx.createRadialGradient(x, y, 0, x, y, Math.hypot(width, height) * 0.7);
                 light.addColorStop(0, colour);
                 light.addColorStop(1, COLOURS.glowEnd);
                 tint(light);
             };
             if (kind !== 'rain') {
+                if (isPlain() && kind === 'clearNight') return;
                 ctx.globalAlpha = kind === 'clearNight' ? how : Math.min(1, Math.max(0, sunUp(now) / DUSK[0]));
                 if (kind === 'clearNight') {
                     glow(COLOURS.moonGlow, 0, 0);
@@ -7854,8 +7882,8 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, draft = false, covered = false, talks = false } = {}) {
-            const ratio = hbHubEffects.canvasRatio();
+        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, draft = false, covered = false, talks = false, ratio = hbHubEffects.canvasRatio(), plain = hbHubEffects.level === 'maxPerformance' } = {}) {
+            isPlainNow = plain;
             const width = Math.round(view.width * ratio);
             const height = Math.round(view.height * ratio);
             if (!width || !height) return;

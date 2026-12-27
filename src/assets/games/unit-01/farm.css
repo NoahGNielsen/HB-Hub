@@ -77,7 +77,8 @@
   pointer-events: none;
 }
 
-:root[data-effects="maxPerformance"] .farm-view::after {
+:root[data-effects="maxPerformance"] .farm-view::after,
+.farm.is-plain .farm-view::after {
   display: none;
 }
 
@@ -488,6 +489,26 @@
   .farm-zoom-btn + .farm-zoom-btn {
     border-top: none;
     border-left: var(--farm-line);
+  }
+}
+
+/* The frame rate, when it's turned on in Settings: beside the zoom buttons, where nothing else is */
+.farm-fps {
+  grid-area: right;
+  align-self: end;
+  justify-self: end;
+  margin: 0 calc(var(--farm-zoom-size) + var(--farm-gap)) 0 0;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--farm-panel);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 700px) {
+  .farm-fps {
+    margin-right: calc(2 * var(--farm-zoom-size) + var(--farm-gap));
   }
 }
 
@@ -4336,7 +4357,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* A switch */
-:is(.farm-trader, .farm-sill) input[type="checkbox"] {
+:is(.farm-trader, .farm-settings) input[type="checkbox"] {
   width: 46px;
   height: 26px;
   margin: 0;
@@ -4347,11 +4368,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   cursor: var(--farm-point);
 }
 
-:is(.farm-trader, .farm-sill) input[type="checkbox"]:checked {
+:is(.farm-trader, .farm-settings) input[type="checkbox"]:checked {
   background: radial-gradient(circle at 33px 50%, #fff 9px, transparent 10px) #2c7429;
 }
 
-:is(.farm-trader, .farm-sill) input[type="checkbox"]:focus-visible {
+:is(.farm-trader, .farm-settings) input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -7222,369 +7243,249 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* Settings: the window in Niels' kitchen, on a wall of blue boards with a checked curtain on a rod over it. Each pane shows what its switch does on the farm, and
-   what's turned off isn't out there. On the shelf is his radio, with a lamp behind its dial while there's music */
-.farm-sill {
-  --farm-frame: #f6f1e4;
-  --farm-ink: #2b1d14;
-  --farm-bar-size: 12px; /* the wood between and around the panes */
-  --farm-side: 32px;
-  --text: #fffaf0;
-  --secondary: #38607d;
-  width: min(800px, calc(100vw - 48px));
+/* Settings: the big board of the menu's sign, like Save and Load, with a lighter board on it for each part. The switches are in the list with the trader's further up */
+.farm-settings {
+  --farm-wood: #ecd0a4;
+  --farm-ink: #2e1b0e;
+  --farm-on: #2c6a26;
+  --farm-off: #86643f;
+  --text: var(--farm-ink);
+  --secondary: #b98451;
+  width: min(860px, calc(100vw - 48px));
+  min-height: 0;
 }
 
-/* The curtain, with its hem in waves */
-.farm-curtain {
-  height: var(--farm-awning-height, 64px);
-  margin: 0 calc(-1 * var(--farm-awning-out)) -12px;
-  position: relative;
-  z-index: 1;
+/* The two posts it hangs on */
+.farm-settings::before {
+  content: "";
+  height: 28px;
+  margin-bottom: -4px;
   flex: none;
+  background:
+    linear-gradient(90deg, #8a6240, #6b4a30 55%, #4d3421) 12% 0 / 26px 100% no-repeat,
+    linear-gradient(90deg, #8a6240, #6b4a30 55%, #4d3421) 88% 0 / 26px 100% no-repeat;
 }
 
-.farm-curtain::before {
-  content: "";
-  position: absolute;
-  inset: 7px var(--farm-awning-out) 0;
+.farm-settings .farm-window-body {
+  border-radius: 10px;
   background:
-    linear-gradient(rgba(43, 29, 20, 0.35), transparent 14px),
-    repeating-linear-gradient(90deg, rgba(43, 29, 20, 0.16) 0, transparent 12px 28px, rgba(43, 29, 20, 0.16) 40px),
-    repeating-linear-gradient(90deg, rgba(232, 168, 32, 0.6) 0 10px, transparent 0 20px),
-    repeating-linear-gradient(rgba(232, 168, 32, 0.6) 0 10px, transparent 0 20px),
-    #fff6dc;
-  mask:
-    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 9px) no-repeat,
-    radial-gradient(50% 100% at 50% 0, #000 97%, transparent) 0 100% / 40px 10px repeat-x;
-}
-
-/* The rod, with a knob at each end */
-.farm-curtain::after {
-  content: "";
-  height: 16px;
-  position: absolute;
-  inset: 0 0 auto;
-  background:
-    radial-gradient(circle at 40% 35%, #d99a63, #7a4524 75%) 0 0 / 16px 16px no-repeat,
-    radial-gradient(circle at 40% 35%, #d99a63, #7a4524 75%) 100% 0 / 16px 16px no-repeat,
-    linear-gradient(#c98a55, #7a4524) 50% 50% / calc(100% - 24px) 8px no-repeat;
-  mask:
-    radial-gradient(circle closest-side, #000 95%, transparent) 0 0 / 16px 16px no-repeat,
-    radial-gradient(circle closest-side, #000 95%, transparent) 100% 0 / 16px 16px no-repeat,
-    linear-gradient(#000 0 0) 50% 50% / calc(100% - 24px) 8px no-repeat;
-}
-
-.farm-sill .farm-window-body {
-  background:
-    linear-gradient(rgba(16, 32, 45, 0.4), transparent 40px),
-    repeating-linear-gradient(90deg, rgba(16, 32, 45, 0.24) 0 2px, transparent 0 66px),
+    linear-gradient(rgba(255, 255, 255, 0.25) 4px, transparent 4px calc(100% - 5px), rgba(46, 27, 14, 0.3) calc(100% - 5px)),
+    repeating-linear-gradient(transparent 0 94px, rgba(46, 27, 14, 0.28) 94px 97px),
+    repeating-linear-gradient(178deg, transparent 0 13px, rgba(107, 74, 48, 0.16) 13px 14px, transparent 14px 23px, rgba(107, 74, 48, 0.1) 23px 24px),
     var(--secondary);
 }
 
-.farm-sill .farm-window-head {
-  padding: 26px 20px 4px var(--farm-side);
+.farm-settings .farm-window-head {
+  padding: 18px 16px 8px 24px;
 }
 
-.farm-sill .farm-window-scroll {
-  padding: 12px var(--farm-side) 20px;
+.farm-settings .farm-window-scroll {
+  padding: 4px 24px 20px;
   border-top: none;
 }
 
-.farm-panes {
-  --farm-sky: #a9d8ef;
-  --farm-far: #79b863;
-  --farm-near: #57984c;
-  padding: var(--farm-bar-size);
+/* The graphics are the longest, so they have the right side, with the game and the sound beside them */
+.farm-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--farm-bar-size);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px;
 }
 
-.farm-panes.is-night {
-  --farm-sky: #22335c;
-  --farm-far: #1d3b2c;
-  --farm-near: #18332a;
+.farm-options-part {
+  padding: 14px 18px 8px;
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.35) 2px, transparent 2px),
+    repeating-linear-gradient(179deg, transparent 0 12px, rgba(107, 74, 48, 0.09) 12px 13px),
+    var(--farm-wood);
+  box-shadow: 0 3px 0 rgba(46, 27, 14, 0.35);
 }
 
-.farm .farm-pane {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: start;
-  align-items: center;
-  gap: 0 10px;
-  cursor: var(--farm-point);
+.farm-options-graphics {
+  grid-area: 1 / 2 / 3;
 }
 
-/* The frame is each pane's own shadow, so they meet in the middle of the wood between them */
-.farm-pane-view {
-  aspect-ratio: 6 / 5; /* as Niels' picture */
-  margin-bottom: calc(var(--farm-bar-size) + 14px);
-  position: relative;
-  grid-column: 1 / -1;
-  overflow: hidden;
-  outline: var(--farm-bar-size) solid var(--farm-frame);
-  background: var(--farm-sky);
-}
-
-.farm-pane-view::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 5px 0 rgba(43, 29, 20, 0.22), inset 3px 0 0 rgba(43, 29, 20, 0.12);
-}
-
-.farm-pane-view > * {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-}
-
-.farm-pane-far {
-  fill: var(--farm-far);
-}
-
-.farm-pane-near {
-  fill: var(--farm-near);
-}
-
-.farm-pane-arrow {
-  fill: #f0701f;
-  stroke: #fff;
-  stroke-width: 4;
-  stroke-linejoin: round;
-  paint-order: stroke;
-}
-
-.farm-pane-bar {
-  fill: rgba(0, 0, 0, 0.75);
-}
-
-.farm-pane-grown {
-  fill: #c8f08f;
-}
-
-.farm-pane-on {
-  transition: opacity 0.2s, translate 0.2s;
-}
-
-.farm-pane:not(:has(:checked)) .farm-pane-on {
-  opacity: 0;
-}
-
-.farm-pane:not(:has(:checked)) .farm-pane-arrow {
-  translate: 0 -14px;
-}
-
-.farm-pane-name {
-  font-size: 1.1rem;
+.farm-settings .farm-options-part h3 {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
   font-weight: 800;
 }
 
-.farm-pane-text {
-  margin-top: 8px;
-  padding-right: 8px;
-  grid-column: 1 / -1;
-  font-size: 0.92rem;
-  line-height: 1.4;
-}
-
-.farm-sill input[type="checkbox"] {
-  border: 2px solid #fffaf0;
-  background-origin: border-box;
-  background-color: #22394b;
-}
-
-.farm-sill input[type="checkbox"]:checked {
-  background-origin: border-box;
-}
-
-/* The shelf the radio stands on */
-.farm-ledge {
-  margin: 20px 0 0;
-  padding: 0 20px;
-}
-
-.farm-ledge::after {
-  content: "";
-  height: 14px;
-  margin: 0 -20px;
-  display: block;
-  border-radius: 3px;
-  background: linear-gradient(#8f5f36 3px, #c08d5a 0);
-  box-shadow: 0 8px 10px -2px rgba(16, 32, 45, 0.55);
-}
-
-.farm-radio {
-  padding: 14px 20px 14px 14px;
+/* One setting: its name with what it does under it, and the switch or the choice at the end */
+.farm .farm-option {
+  min-height: 34px;
+  padding: 8px 0;
   display: grid;
-  grid-template-columns: 120px auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
-  gap: 24px;
-  border-radius: 16px 16px 6px 6px;
-  background: linear-gradient(rgba(255, 255, 255, 0.18), transparent 12px, transparent calc(100% - 10px), rgba(0, 0, 0, 0.25)), #a83a2a;
+  gap: 2px 16px;
 }
 
-.farm-radio-speaker {
-  height: 64px;
-  border-radius: 10px;
-  background: repeating-linear-gradient(#e8d6b0 0 5px, #5d2318 0 9px);
-  box-shadow: 0 0 0 3px #7d281c;
-}
-
-.farm-radio-music {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-
-.farm .farm-radio :is(.farm-radio-music, input[type="range"]:not(:disabled)) {
-  cursor: var(--farm-point);
-}
-
-/* The dial: paper behind glass, dark when there's no lamp on behind it */
-.farm-radio-dial {
-  padding: 8px 14px 6px;
-  border-radius: 8px;
-  background: #ffe9ac;
-  box-shadow: inset 0 0 0 2px rgba(43, 29, 20, 0.35), 0 0 18px rgba(255, 220, 130, 0.45);
-  color: var(--farm-ink);
-  font-size: 0.92rem;
+.farm-option-name {
   font-weight: 700;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
 
-.farm-radio:not(:has([data-farm-setting]:checked)) .farm-radio-dial {
-  background: #4c2a20;
-  box-shadow: inset 0 0 0 2px rgba(20, 10, 6, 0.6);
-  color: #e6d3bd;
+.farm-option-text {
+  grid-column: 1;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-/* The scale has a line for each 10%, between the middle of the needle at either end */
-.farm-radio-dial input {
-  --farm-needle: 8px;
+.farm-option > :is(input, .farm-choice) {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.farm-option:has(.farm-option-text) > input {
+  grid-row: 1 / 3;
+}
+
+/* What Performance mode or the site's Effects setting holds down */
+.farm-option:has(> :disabled, > .farm-choice :disabled) {
+  opacity: 0.55;
+}
+
+.farm .farm-settings :is(label:not(:has(:disabled)), label:not(:has(:disabled)) input) {
+  cursor: var(--farm-point);
+}
+
+.farm .farm-settings :is(label:has(:disabled), :disabled) {
+  cursor: var(--farm-arrow);
+}
+
+.farm-settings input[type="checkbox"] {
+  background-color: var(--farm-off);
+}
+
+.farm-settings input[type="checkbox"]:checked {
+  background-color: var(--farm-on);
+}
+
+/* One of a few, beside each other. The radio button itself is there, but not to be seen */
+.farm-choice {
+  display: flex;
+  border-radius: 8px;
+  background: rgba(46, 27, 14, 0.16);
+}
+
+.farm-choice label {
+  position: relative;
+}
+
+.farm-choice input {
   width: 100%;
-  height: 28px;
+  height: 100%;
   margin: 0;
-  display: block;
-  appearance: none;
-  border-radius: 4px;
-  background:
-    repeating-linear-gradient(90deg, currentColor 0 2px, transparent 0 calc((100% - 2px) / 10)) 50% 100% / calc(100% - var(--farm-needle) + 2px) 9px no-repeat,
-    linear-gradient(currentColor 0 0) 50% 100% / calc(100% - var(--farm-needle) + 2px) 2px no-repeat;
-  color: inherit;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
 }
 
-.farm-radio-dial input::-webkit-slider-thumb {
-  width: var(--farm-needle);
-  height: 28px;
-  appearance: none;
-  border: none;
-  border-radius: 4px;
-  background: #d8420f;
-}
-
-.farm-radio-dial input::-moz-range-thumb {
-  width: var(--farm-needle);
-  height: 28px;
-  border: none;
-  border-radius: 4px;
-  background: #d8420f;
-}
-
-.farm-radio-dial input:disabled::-webkit-slider-thumb {
-  background: #a08773;
-}
-
-.farm-radio-dial input:disabled::-moz-range-thumb {
-  background: #a08773;
-}
-
-.farm-radio-dial input:focus-visible {
-  outline: none; /* it's around the whole dial, as it would cut through the text over it */
-}
-
-.farm-radio-dial:has(:focus-visible) {
-  outline: 3px solid var(--text);
-  outline-offset: 2px;
-}
-
-.farm-window-scroll .farm-sill-note {
-  max-width: none;
-  margin: 24px 0 0;
+.farm-choice span {
+  min-width: 44px;
+  min-height: 34px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
   font-size: 0.92rem;
-}
-
-.farm-sill-note a {
-  color: inherit;
   font-weight: 700;
 }
 
-.farm-sill-note a:focus-visible {
-  outline: 2px solid var(--text);
+.farm-choice label:hover input:enabled:not(:checked) + span {
+  background: rgba(46, 27, 14, 0.14);
+}
+
+.farm-choice input:checked + span {
+  background: var(--farm-on);
+  color: #fff;
+}
+
+.farm-choice input:focus-visible + span {
+  outline: 2px solid var(--farm-ink);
   outline-offset: 2px;
 }
 
-:root[data-effects="maxPerformance"] .farm-pane-on {
-  transition: none;
+/* The volume: a groove in the wood, filled up to the knob */
+.farm-settings input[type="range"] {
+  --farm-groove: 8px;
+  width: 170px;
+  height: 26px;
+  margin: 0;
+  appearance: none;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, var(--farm-on) var(--farm-volume, 50%), var(--farm-off) 0) 50% / 100% var(--farm-groove) no-repeat;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .farm-pane-on {
-    transition: none;
-  }
+.farm-settings input[type="range"]::-webkit-slider-thumb {
+  width: 22px;
+  height: 22px;
+  appearance: none;
+  border: 3px solid var(--farm-on);
+  border-radius: 50%;
+  background: #fff;
 }
 
-/* Too narrow for three panes beside each other: one on each row, with its text beside it */
-@media (max-width: 640px) {
-  .farm-sill {
-    --farm-side: 16px;
-    --farm-bar-size: 8px;
-  }
+.farm-settings input[type="range"]::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 3px solid var(--farm-on);
+  border-radius: 50%;
+  background: #fff;
+}
 
-  .farm-panes {
+.farm-window.farm-settings :is(button, a, input[type="range"]):focus-visible {
+  outline: 2px solid var(--farm-ink);
+  outline-offset: 2px;
+}
+
+.farm-window-scroll .farm-options-note {
+  max-width: none;
+  margin: 14px 0 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.farm-options-note a {
+  color: inherit;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .farm-options {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
   }
 
-  .farm .farm-pane {
-    grid-template-columns: 128px auto minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+  .farm-options-graphics {
+    grid-area: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .farm-settings .farm-window-scroll {
+    padding-inline: 12px;
   }
 
-  .farm-pane-view {
-    margin: 0 10px 0 0;
-    grid-column: 1;
-    grid-row: 1 / 3;
+  .farm-options-part {
+    padding-inline: 12px;
   }
 
-  .farm-pane-text {
-    grid-column: 2 / -1;
-    align-self: start;
+  .farm-choice span {
+    min-width: 38px;
+    padding: 0 9px;
   }
 
-  .farm-ledge {
-    padding: 0 8px;
-  }
-
-  .farm-ledge::after {
-    margin: 0 -8px;
-  }
-
-  .farm-radio {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .farm-radio-speaker {
-    height: 40px;
-    order: 1;
-  }
-
-  .farm-radio-dial {
-    grid-column: 1 / -1;
-    order: 2;
+  .farm-settings input[type="range"] {
+    width: 130px;
   }
 }
 
