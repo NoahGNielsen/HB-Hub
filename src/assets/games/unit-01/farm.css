@@ -86,8 +86,9 @@
   outline-offset: -2px; /* inside, as it goes to the edge of the page */
 }
 
-/* Not with the mouse on it: someone who walks with the keys and points with the mouse can see where they are */
-.farm-view:focus-visible:hover {
+/* Not with the mouse anywhere on the page, so not on a button or a panel over the farm either: someone who walks with the keys
+   and points with the mouse can see where they are */
+:root:hover .farm-view:focus-visible {
   outline: none;
 }
 
