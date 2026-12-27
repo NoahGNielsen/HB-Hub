@@ -83,14 +83,14 @@
 }
 
 .farm-view:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px; /* inside, as it goes to the edge of the page */
+  outline: none; /* the browser also counts walking with the keys, a popup that closes and coming back to the window */
 }
 
-/* Not with the mouse anywhere on the page, so not on a button or a panel over the farm either: someone who walks with the keys
-   and points with the mouse can see where they are */
-:root:hover .farm-view:focus-visible {
-  outline: none;
+/* Only when Tab was what led here (farm.js), until another key, a click, or the mouse is on the page. The tile the android stands
+   on has the outline when it's walked with the keys */
+:root:not(:hover) .farm-view.is-tabbed-to:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px; /* inside, as it goes to the edge of the page */
 }
 
 .farm-canvas {

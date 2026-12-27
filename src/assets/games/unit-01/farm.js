@@ -1086,6 +1086,21 @@
         isDirty = true;
     });
 
+    // The ring around the farm is only for someone who gets here with Tab, see .farm-view in farm.css
+    let isTabbing = false; // Tab was pressed just now, and the browser is about to move the focus
+    const noRing = () => keys.classList.remove('is-tabbed-to');
+    document.addEventListener('keydown', (event) => {
+        noRing();
+        if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey) return;
+        isTabbing = true;
+        setTimeout(() => {
+            isTabbing = false;
+        });
+    }, true);
+    document.addEventListener('pointerdown', noRing, true);
+    keys.addEventListener('focus', () => keys.classList.toggle('is-tabbed-to', isTabbing));
+    keys.addEventListener('blur', noRing);
+
     const stick = find('stick');
     const STICK_REST = 0.15; // pushed less than this part of the way, it's still
 
