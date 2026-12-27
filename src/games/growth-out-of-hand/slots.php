@@ -1,7 +1,7 @@
 <?php
 // The JSON of the menu in Growth out of hand, for farm.js: the save slots, and a new game (what they do is in assets/php/games/farm/slots.php):
 // - GET is what's in the slots: {"slots": [...]} (hbHubFarmSlots()).
-// - POST action=save puts the game in a slot. It's a save too (save.php): it takes the same tab, from and moves, and at, when the player pressed the
+// - POST action=save puts the game in a slot, which is the one it saves itself in from then on. It's a save too (save.php): it takes the same tab, from and moves, and at, when the player pressed the
 //   button (Unix ms), and does the moves first. Answers as a save does.
 // - POST action=load (slot) and action=new, with tab, put the slot's game or a new one in place of the one the player has. Answers with {"ok": true},
 //   and the page has to be loaded again to get it.
@@ -43,6 +43,7 @@ if (!$isRight || !is_string($tab) || !preg_match(HBHUB_FARM_TAB_PATTERN, $tab)) 
 
 if ($action === 'save') {
     hbHubFarmSaveJson($db, $userId, (int) $at, static function (array &$state) use ($db, $userId, $slot): ?string {
+        $state['slot'] = $slot;
         hbHubFarmSlotSave($db, $userId, $state, $slot);
         return null;
     });

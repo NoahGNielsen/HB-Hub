@@ -105,7 +105,8 @@
 // - owned: the other farms the player has bought, in the order they were: {farm, paid, got, avoids}, its number in CONFIG.farms,
 //   what it cost, the coins its commission has paid so far and the crops the player asked it to stay out of (see "Buying farms")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}. loadedAt: when the player last started over or
-//   loaded it from a save slot, or 0. Only the server uses it: moves from before that were done on another farm (hbHubFarmSync() in farm.php)
+//   loaded it from a save slot, or 0. Only the server uses it: moves from before that were done on another farm (hbHubFarmSync() in farm.php).
+//   slot: the number of the save slot it saves itself in, which is the last one it was saved in or loaded from, or 0 (slots.php). Only the server changes it
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
 // when it's allowed. The same rules are in farm.php, function for function, where the server plays the moves again when
@@ -4033,7 +4034,7 @@
                 offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 outbreak: null, outbreakAt: 0, outbreaks: { made: 0, jobs: 0, whole: 0, got: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
-                tapTime: 0, played: 0, lastAction: now, milestones: {}, loadedAt: 0,
+                tapTime: 0, played: 0, lastAction: now, milestones: {}, loadedAt: 0, slot: 0,
             };
             openTiles(s);
             openMarket(s);

@@ -304,7 +304,8 @@ function termsNumber(int $number): string
                             </li>
                             <li>
                                 <strong>Growth out of hand:</strong> Spillet kører i én fane ad gangen: åbner du det et nyt sted, stopper det det
-                                gamle. Du kan gemme op til 5 kopier af din gård på spillets pladser. Henter du en af dem, eller starter du et nyt spil,
+                                gamle. Du kan gemme op til 5 kopier af din gård på spillets pladser. Den plads, du sidst har gemt på eller hentet fra,
+                                bliver overskrevet med din gård, mens du spiller. Henter du en af dem, eller starter du et nyt spil,
                                 erstatter det den gård, du har, og det kan ikke fortrydes, hvis du ikke har gemt den på en plads. Dine byttetilbud og det, der er i
                                 dem, forsvinder med den. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
                                 Droner, du har købt i spillet, arbejder af sig selv, også når spillet er lukket, men højst 2 timer efter

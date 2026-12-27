@@ -6782,7 +6782,8 @@
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
     //
     // Save and Load open the save slots, which are copies of the farm on the server (assets/php/games/farm/slots.php). The farm they play is saved by itself
-    // (see "Saving"), and is what Continue goes on with. Loading a slot or starting over puts another farm in its place there, and then the page loads
+    // (see "Saving"), and is what Continue goes on with. About once a minute the server also puts it in the slot it was last saved in or loaded
+    // from (state.slot). Loading a slot or starting over puts another farm in its place there, and then the page loads
     // again, with #play in the address so it goes straight to the farm: nothing here has to forget the old one
 
     const menu = find('menu');
@@ -6845,6 +6846,7 @@
         setStatus('');
         try {
             if (!await sendRest()) throw new Error('a save is on its way');
+            if (state.slot && pending.length && !await saveWith(SAVE_URL, {})) throw new Error('not saved'); // its slot gets it with all that was done
             isSending = true; // no save from now on, as it would be of the old farm
             const response = await fetch(SLOTS_URL, { method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ ...fields, tab: TAB }) });
             const data = await response.json().catch(() => ({}));
@@ -6869,20 +6871,31 @@
         }
     }
 
-    /** Asks before the farm they have now is gone for good. */
-    const mayReplace = (question) => isUntouched() || confirm(`${question} It replaces the farm you have now. To keep that one, ${isAtStart ? 'press Continue and save it' : 'save it'} in a slot first.`);
+    /** Asks before the farm they have now is gone for good, which it isn't when it's in a slot of its own. */
+    const mayReplace = (question) => isUntouched() || state.slot > 0 || confirm(`${question} It replaces the farm you have now. To keep that one, ${isAtStart ? 'press Continue and save it' : 'save it'} in a slot first.`);
+
+    /** What the slots say at the top: where the farm saves itself. */
+    function aboutSlots() {
+        const own = state?.slot;
+        if (slotsFor === 'load') return `The farm in a slot has gone on since it was saved, as when the game is closed.${own ? ` The one you have now is saved in slot ${own} first.` : ''}`;
+        if (own) return `Your farm saves itself in slot ${own} while you play. Save it in another slot to go on in that one, and slot ${own} stays as it is.`;
+        return 'Choose a slot for your farm. It saves itself there from then on, while you play.';
+    }
 
     function renderSlots() {
+        put('slots-about', aboutSlots());
         for (const [n, row] of slotRows.entries()) {
             const one = slots?.[n + 1];
             const chapter = one && CHAPTERS[one.chapter - 1];
             const button = row.querySelector('button');
+            const isOwn = Boolean(one) && state?.slot === n + 1;
             row.classList.toggle('is-empty', !one);
+            row.querySelector('.farm-slot-now').hidden = !isOwn;
             row.querySelector('h3').textContent = slots === null ? '…' : !one ? 'Empty' : chapter ? `Chapter ${one.chapter}: ${chapter.name}` : 'Every chapter done';
             row.querySelector('p').textContent = one ? `${plural(one.coins, 'coin')} · played ${duration(Math.floor(one.played / 60000) * 60000)} · saved ${SAVED_AT.format(new Date(one.saved))}` : '';
-            button.textContent = slotsFor === 'load' ? 'Load' : one ? 'Save over' : 'Save here';
+            button.textContent = slotsFor === 'load' ? 'Load' : isOwn ? 'Save now' : one ? 'Save over' : 'Save here';
             button.setAttribute('aria-label', `${button.textContent}: slot ${n + 1}`);
-            button.hidden = slotsFor === 'load' && !one;
+            button.hidden = slotsFor === 'load' && (!one || isOwn);
             button.disabled = slots === null || isBusy;
         }
     }
@@ -6901,8 +6914,6 @@
     function openSlots(what) {
         slotsFor = what;
         put('slots-title', what === 'load' ? 'Load' : 'Save');
-        put('slots-about', what === 'load' ? 'The farm in a slot has gone on since you saved it, as when the game is closed.'
-            : 'Your farm is saved by itself while you play. A slot keeps it as it is now, so you can go back to it.');
         put('slots-status', '');
         renderSlots();
         slotsPopup.showModal();
@@ -6910,13 +6921,14 @@
     }
 
     async function saveInSlot(slot) {
-        if (slots[slot] && !confirm(`Save over slot ${slot}? The farm that's in it now is gone then.`)) return;
+        const isOwn = state.slot === slot;
+        if (slots[slot] && !isOwn && !confirm(`Save over slot ${slot}? The farm that's in it now is gone then.`)) return;
         isBusy = true;
         put('slots-status', 'Saving…');
         renderSlots();
         const answer = await saveWith(SLOTS_URL, { action: 'save', slot });
         isBusy = false;
-        put('slots-status', answer ? `Saved in slot ${slot}.` : 'Couldn\'t save. Please try again.');
+        put('slots-status', answer ? `Saved in slot ${slot}.${isOwn ? '' : ' Your farm saves itself there from now on.'}` : 'Couldn\'t save. Please try again.');
         if (answer) await readSlots();
         else renderSlots();
         slotRows[slot - 1].querySelector('button').focus(); // it was off for a moment, which takes the focus from it

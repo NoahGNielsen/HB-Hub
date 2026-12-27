@@ -1,11 +1,14 @@
 <?php
-// The save slots of Growth out of hand (HBHub-FarmSlots): up to HBHUB_FARM_SLOTS copies of the farm that the player makes themselves with Save
+// The save slots of Growth out of hand (HBHub-FarmSlots): up to HBHUB_FARM_SLOTS copies of the farm that the player makes with Save
 // in the menu, and goes back to with Load. games/growth-out-of-hand/slots.php is its JSON.
 //
 // The farm that's being played is still the one row in HBHub-FarmSaves, which saves itself (hbHubFarmSync()). A slot is only a copy of it: Save
-// puts one there, Load puts the slot's in place of the farm, and New game puts a new farm there (hbHubFarmReplace()). What the player
-// does after that never changes the slot, until they save in it again. A loaded farm has been away since it was saved, as if the game had been
-// closed: the crops have grown, and the drones worked for as long as they do without the player.
+// puts one there, Load puts the slot's in place of the farm, and New game puts a new farm there (hbHubFarmReplace()). A loaded farm has been
+// away since it was saved, as if the game had been closed: the crops have grown, and the drones worked for as long as they do without the player.
+//
+// Autosave: the slot the player last saved in or loaded is the farm's own ("slot" in the game, 0 for none, as a new game has). The farm's saves
+// put a new copy there once the last one is HBHUB_FARM_AUTOSAVE_SECONDS old (hbHubFarmAutosave()), and so does leaving the farm for another slot or a new
+// game. The other slots never change by themselves, so saving in another one leaves the old one as it was.
 //
 // Trades: what's in an offer has left the farm and is kept in the offer's row (trade.php). If a slot just had the farm as it is, someone could save, load
 // and take the offer down, and have it all twice. So a slot also gets what the player has in their offers, and Load and New game delete them.
@@ -16,6 +19,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/farm.php';
 
 const HBHUB_FARM_SLOTS = 5; // also in legal/privacy.php, and the JS makes as many as there are on the page
+const HBHUB_FARM_AUTOSAVE_SECONDS = 60; // not with every save, as those come every 15 seconds and a big farm is a lot to write twice. Also in legal/privacy.php and rules.php
 
 /**
  * The number of the slot in the request, or null when there's no such slot.
@@ -56,7 +60,24 @@ function hbHubFarmSlotSave(PDO $db, int $userId, array $state, int $slot): void
 }
 
 /**
- * Puts the game in the slot in place of the one the player has now, or a new one when $slot is null. Their offers are taken down, and what's in
+ * Puts a copy of the game in its own slot, when it has one and the last copy is old enough. Every save with moves in it does this (hbHubFarmSync()).
+ */
+function hbHubFarmAutosave(PDO $db, int $userId, array $state): void
+{
+    if ($state['slot'] === 0) {
+        return;
+    }
+    $statement = $db->prepare('SELECT 1 FROM `HBHub-FarmSlots` WHERE userId = ? AND slotIsTest = ? AND slotNumber = ?
+        AND slotSavedTimestamp <= UTC_TIMESTAMP() - INTERVAL ' . HBHUB_FARM_AUTOSAVE_SECONDS . ' SECOND');
+    $statement->execute([$userId, (int) hbHubIsDevSite(), $state['slot']]);
+    if ($statement->fetchColumn() !== false) {
+        hbHubFarmSlotSave($db, $userId, $state, $state['slot']);
+    }
+}
+
+/**
+ * Puts the game in the slot in place of the one the player has now, or a new one when $slot is null. The old farm is put in its own slot first, if it has
+ * one (not when that's the one to load). Their offers are taken down, and what's in
  * them goes with the old farm. No tab has the game afterwards, so nothing the old farm's page still sends is done on this one: the
  * page has to load again. Gives back null, or 'otherTab' as hbHubFarmSync() does, or 'emptySlot', and then nothing has changed.
  */
@@ -66,9 +87,10 @@ function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot): ?strin
     $isTest = (int) hbHubIsDevSite();
     $db->beginTransaction();
     try {
-        $statement = $db->prepare('SELECT saveTab FROM ' . $table . ' WHERE userId = ? FOR UPDATE');
+        $statement = $db->prepare('SELECT saveTab, saveState FROM ' . $table . ' WHERE userId = ? FOR UPDATE');
         $statement->execute([$userId]);
-        if ($statement->fetchColumn() !== $tab) {
+        $row = $statement->fetch();
+        if (!$row || $row['saveTab'] !== $tab) {
             $db->rollBack();
             return 'otherTab';
         }
@@ -86,6 +108,11 @@ function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot): ?strin
             $state = hbHubFarmNormalize(json_decode($saved, true, 16, JSON_THROW_ON_ERROR));
         }
         $state['loadedAt'] = $now;
+        $state['slot'] = $slot ?? 0;
+        $old = hbHubFarmNormalize(json_decode($row['saveState'], true, 16, JSON_THROW_ON_ERROR));
+        if ($old['slot'] !== 0 && $old['slot'] !== $slot) {
+            hbHubFarmSlotSave($db, $userId, $old, $old['slot']); // before the offers are gone, as what's in them goes in the copy
+        }
         $db->prepare('DELETE FROM `HBHub-FarmTrades` WHERE userId = ? AND tradeIsTest = ?')->execute([$userId, $isTest]);
         $db->prepare('UPDATE ' . $table . ' SET saveState = ?, saveTab = \'\', saveCoinsAllTime = ?, saveUpdatedTimestamp = UTC_TIMESTAMP() WHERE userId = ?')
             ->execute([json_encode(hbHubFarmView($state), JSON_THROW_ON_ERROR), $state['earned'], $userId]);

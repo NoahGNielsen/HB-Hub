@@ -1368,6 +1368,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <div class="farm-slot-main">
                                     <h3 class="farm-slot-name"></h3>
                                     <p class="farm-slot-text"></p>
+                                    <p class="farm-slot-now" hidden>Playing now</p>
                                 </div>
                                 <button type="button" class="casino-btn casino-btn-primary" disabled></button>
                             </li>

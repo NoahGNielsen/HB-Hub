@@ -12,11 +12,12 @@
 // 3. Saving: each user has one save, a row in HBHub-FarmSaves with the whole game as JSON in saveState. dev and dev2 have
 //    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/growth-out-of-hand/save.php, and
 //    by trade.php there when the player trades with another one (trade.php here), and slots.php there when they save in a slot. The slots are
-//    copies of the game that the player makes themselves, in HBHub-FarmSlots (slots.php here).
+//    copies of the game in HBHub-FarmSlots (slots.php here), and the one the player is playing in gets a new copy about once a minute.
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../devSite.php';
 require_once __DIR__ . '/trade.php'; // every save looks for trades that are done
+require_once __DIR__ . '/slots.php'; // and keeps the farm's own slot up to date
 
 const HBHUB_FARM_VERSION = 2; // of the save's shape (version in it). 2: tiles numbered with a stride of 60, not 10 (hbHubFarmRenumber())
 
@@ -7623,7 +7624,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'outbreak' => null, 'outbreakAt' => 0, 'outbreaks' => ['made' => 0, 'jobs' => 0, 'whole' => 0, 'got' => 0],
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
-        'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [], 'loadedAt' => 0,
+        'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [], 'loadedAt' => 0, 'slot' => 0,
     ];
     hbHubFarmOpenTiles($state);
     hbHubFarmOpenMarket($state);
@@ -8059,7 +8060,8 @@ function hbHubFarmSavesTable(): string
  *
  * $trade is something to do with another player after the moves (trade.php), or to put the game in a slot (slots.php), at the time $tradeAt. It takes the game by reference, and gives
  * back null or why it couldn't be done, which is then in 'error'. Without one the save looks for the player's own offers that are over,
- * puts what came of them in the game and has them in 'trades' (hbHubFarmTradesDone()).
+ * puts what came of them in the game and has them in 'trades' (hbHubFarmTradesDone()), and with moves it also keeps the farm's own slot up to
+ * date (hbHubFarmAutosave()).
  *
  * @param ?callable(array): ?string $trade
  */
@@ -8101,6 +8103,9 @@ function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from
         $more = [];
         if ($trade === null) {
             $more['trades'] = hbHubFarmTradesDone($db, $userId, $state);
+            if ($moves !== []) {
+                hbHubFarmAutosave($db, $userId, $state);
+            }
         } else {
             hbHubFarmAdvance($state, max($state['time'], min($tradeAt, hbHubFarmNow()))); // to what the player saw when they pressed the button
             $error = $trade($state);

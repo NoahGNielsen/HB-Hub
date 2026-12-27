@@ -298,9 +298,10 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 du er nævnt i en ny besked, men de giver ingen notifikation.
                             </li>
                             <li>
-                                Gemte pladser i Growth out of hand (Save i spillets menu): op til 5 kopier af dit spil, som du selv gemmer, og hvornår du
-                                gemte dem. En kopi har det samme i sig som dit gemte spil ovenfor og det, du havde i dine byttetilbud. Andre brugere kan ikke
-                                se dem. En kopi bliver liggende, til du gemmer noget andet på pladsen, dit spil nulstilles, eller din konto slettes. Henter du en
+                                Gemte pladser i Growth out of hand (Save i spillets menu): op til 5 kopier af dit spil, og hvornår de blev
+                                gemt. Du laver dem selv, og den plads, du sidst har gemt på eller hentet fra, opdateres derefter automatisk cirka hvert minut, mens du
+                                spiller, og når du henter et andet spil eller starter et nyt. Dit spil husker, hvilken plads det er. En kopi har det samme i sig som dit gemte spil ovenfor og det, du havde i dine byttetilbud. Andre brugere kan ikke
+                                se dem. En kopi bliver liggende, til noget andet gemmes på pladsen, dit spil nulstilles, eller din konto slettes. Henter du en
                                 kopi eller starter et nyt spil, erstattes dit nuværende spil, og dine byttetilbud slettes. Vores testsider har deres egne pladser.
                             </li>
                             <li>
