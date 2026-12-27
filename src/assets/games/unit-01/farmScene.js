@@ -133,7 +133,7 @@
         sick: '#8e44ad', sickDark: '#5b2a73', sickLight: '#c9a2dc', sickTint: 'rgba(74, 44, 62, 0.62)',
         wilted: '#8a6a45', wiltedDark: '#5b4329', wiltedTint: 'rgba(112, 80, 46, 0.78)', label: '#f1f4f8', labelMark: '#2f9fd0', // a wilted crop (and one that's dying of Purge Powder, more and more), and the label on a stick by a modified one
         road: '#8a7c68', roadEdge: '#5f5747', roadRut: '#75684f', dust: 'rgba(196, 180, 150, 0.5)', concrete: '#9aa1a8', concreteEdge: '#747b83',
-        gravel: '#a3967d', gravelEdge: '#776c57', gravelLight: '#b8ac93', asphalt: '#4d5561', asphaltEdge: '#383f49', lawn: '#4a8a47', lawnEdge: '#3b7439', // the yards the buildings stand on
+        gravelEdge: '#776c57', // between the cobblestones
         plaster: '#e6e2d6', plasterDark: '#c5c0b0', plasterEdge: '#b3ad9b', barnLight: '#cf6350', brick: '#c9694a', brickDark: '#a5492f', brickEdge: 'rgba(90, 34, 20, 0.4)', doorGreen: '#3f6b4a', smoke: 'rgba(236, 238, 240, 0.6)', // the mill, the press and the kitchen
         home: '#e8b84f', homeDark: '#c18f34', homeOld: '#c4b68f', homeOldDark: '#9d9170', tile: '#c4553a', tileLight: '#d66d4f', tileShade: '#a84430', tileDark: '#74301f', // Niels' house, and then the old roof and what's over it
         tileOld: '#8f6150', tileOldLight: '#a07261', tileOldDark: '#754c3e', moss: '#6c8240', tarp: '#4a86b8', tarpDark: '#356a96',
@@ -251,10 +251,10 @@
     const BARN_ROOF = { knee: 0.34, part: 0.66, out: 0.11 };
     const BARN_STAGES = 4; // how many chapters Niels is about fixing the first barn (barnStage()). A bigger one is new when it's bought
     // The DNA Lab: the column and row of its middle, half as wide and as high as its round house, and its glass tower with the DNA
-    // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is. yard: half the width and the height of
-    // the round paving it stands on, in world pixels
-    const LAB = { at: [-3.5, -3.5], yard: [96, 48], wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
-    // The player's own machines (HBHUB_FARM_MACHINES), side by side in the goods yard past the fence on the patch's left side (YARDS), where they can stay when it
+    // strand: where on the roof it stands, half its width, and how high up its glass starts and ends and its top is. paving: how far
+    // from its middle the cobblestones around it go, in tiles
+    const LAB = { at: [-3.5, -3.5], paving: 1.5, wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
+    // The player's own machines (HBHUB_FARM_MACHINES), side by side along the street past the fence on the patch's left side (TOWN), where they can stay when it
     // grows: the column and row of the middle of each. None of them, the lab, the power house, the silos and the barn cover each other, also on a 10x10 farm, the
     // smallest one that can have them all, and there isn't much to spare there, so look at that one, with every silo and power house level, after moving something. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
     // and how long its sails are. How high the press' barrel, its plate (down and up) and its beam are. In tiles: half the kitchen's
@@ -282,12 +282,25 @@
     const DOCK = { half: 0.44, high: 6, plate: 0.25, cols: [-0.07, 0.29], rows: [-0.42, -0.3], tall: { charger: 34, fastCharger: 40 }, glass: [-0.02, 0.24], cells: 4, apart: [1.1, 1.52], first: [0.2, 1.2], line: 4 };
     const DOCK_BOX = { left: -6, top: -66, width: 50, height: 82 }; // what the picture of its cabinet covers, with the cable
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
-    // What the buildings stand on, in tiles (yardsOf()). track: the track around the farm, which column and row its middle is in outside the fence, and half its width. goods: how far
-    // the goods yard goes past the machines at each end, and its first and last row. power: how far the power house's slab goes past its walls, and drones:
-    // how far the charging stations' yard goes past the middle of the outer ones
-    const YARDS = { track: [-1.8, 0.27], goods: [0.95, -0.3, 1.95], power: 0.24, drones: 0.64 };
-    // The picnic table: its middle in columns from the middle of the road, as HOME, and in rows, half the width and the height of the lawn around it in world pixels, and the tree beside it
-    const PICNIC = { at: [2.75, 5.05], lawn: [112, 56], tree: [1.3, -0.35] };
+    // The two dirt roads (roadsOf()), in tiles. half: half as wide as they are, fence: the column and row outside the fence where they go along it, behind: the row the back
+    // one is in behind the silos, far enough up the big road to come out past the loading station. lines: how many rows past the patch the front one is, with one line of charging stations,
+    // with the power house, and with two lines. join: and where it comes to the big road. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass
+    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72' };
+    // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
+    // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]
+    const TOWN = {
+        row: 2, half: 0.42, square: [-8.35, 2.05], stones: ['#a3967d', '#b0a48b', '#978b74', '#a99f8b', '#9c9484'],
+        lamps: [[-7.35, 2.85], [-5.75, 2.75], [-4.15, 2.75], [-2.6, 2.75], [-2.85, -1.5], [-1.5, -2.85]],
+        bunting: [[0, 1], [1, 2], [2, 3], [4, 5]],
+        things: [
+            ['cart', -6.15, 1.2, 'mill'], ['bench', -6.5, 2.85], ['crates', -5.35, 2.9], ['bush', -7.95, 0.75],
+            ['barrels', -4.12, 1.52, 'press'], ['bench', -4.62, 2.85], ['bush', -3.7, 2.85],
+            ['flowerBox', -3.36, 1.5, 'kitchen'], ['flowerBox', -3.2, 2.8], ['sign', -1.35, 2.7],
+            ['bush', -1.2, -3.35], ['bush', -3.5, -1.55],
+        ],
+    };
+    // The picnic table: its middle in columns from the middle of the road, as HOME, and in rows, how many tiles the lawn around it reaches before it's the meadow again, and the tree beside it
+    const PICNIC = { at: [2.75, 5.05], lawn: 2, tree: [1.3, -0.35] };
     // A greenhouse: how far inside the edge of its tiles its walls are, in tiles, and in pixels how high its brick foot, its walls and its roof over them
     // are. The roof is bent as the barn's: that many tiles from the ridge, where two tiles meet, it has come down to that part of its height. It's
     // drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses")
@@ -3867,10 +3880,10 @@
             if (still || isThere) goTo(target);
         }
 
-        /** How far down the power house's slab and the picnic table's lawn go, for the ones that are there: on a 10x10 farm that's a bit past its front corner. */
+        /** How far down the power house and the picnic table's lawn go, for the ones that are there: on a 10x10 farm that's a bit past its front corner. */
         const frontsOf = (s) => [
-            R.has(s, 'powerHouse') ? place(...powerSpot(s).map((at, n) => at + [powerWide(R.has(s, 'powerHouse')), POWER_HOUSE.half[1]][n] + YARDS.power))[1] - TILE_H / 2 : -Infinity,
-            s.vines.won > 0 ? place(patch[0] + ROAD.aside + PICNIC.at[0], PICNIC.at[1])[1] + PICNIC.lawn[1] - TILE_H / 2 : -Infinity,
+            R.has(s, 'powerHouse') ? place(...powerSpot(s).map((at, n) => at + [powerWide(R.has(s, 'powerHouse')), POWER_HOUSE.half[1]][n] + 0.24))[1] - TILE_H / 2 : -Infinity,
+            s.vines.won > 0 ? place(patch[0] + ROAD.aside + PICNIC.at[0], PICNIC.at[1])[1] + PICNIC.lawn * TILE_H / 2 - TILE_H / 2 : -Infinity,
         ];
 
         function fit(s, isGliding = false, isWhole = false) {
@@ -4048,7 +4061,7 @@
         /** A whole number from 0 to 999 that's always the same for that spot, so the meadow looks the same every time. */
         const spotLuck = (x, y, salt) => Math.floor(R.random(x * 7919 + y, salt, 77) * 1000);
 
-        function drawMeadow(cols, rows, paved) {
+        function drawMeadow(cols, rows, bare) {
             const [left, top] = toWorld(-view.width * MARGIN, -view.height * MARGIN);
             const [right, bottom] = toWorld(view.width * (1 + MARGIN), view.height * (1 + MARGIN));
             const drone = isDrone();
@@ -4066,7 +4079,7 @@
                         }
                         const [tileCol, tileRow] = [x / TILE_W + y / TILE_H, y / TILE_H - x / TILE_W];
                         if (tileCol > -0.8 && tileRow > -0.8 && tileCol < cols && tileRow < rows) continue; // under the patch
-                        if (paved.some(([from, to, back, front]) => tileCol > from - 0.15 && tileCol < to + 0.15 && tileRow > back - 0.15 && tileRow < front + 0.2)) continue; // or half under a yard
+                        if (bare.has(bareKey(tileCol, tileRow))) continue; // on a road or half under a building
                         if (luck > 955) {
                             g.blob(x, y + 1, 6, 3.4, COLOURS.meadowDark);
                             g.blob(x, y, 5, 3.4, COLOURS.stone);
@@ -4293,96 +4306,372 @@
             copyPicture(ctx, lens, picture, POWER_BOX, x, y);
         }
 
-        // ----- The yards: what the buildings stand on, and the track between them (YARDS)
+        // ----- The roads and the town: two dirt roads that start at the big one. One goes behind the silos and along the fence to the DNA Lab, where it becomes the
+        // cobbled street in front of the mill, the press and the kitchen. The other goes past the power house and the charging stations to the barn's door.
+        // Nothing here has a straight edge: it's worn into the grass, more and more towards the middle
 
-        /**
-         * The ground that's paved in that game, each as [from column, to column, from row, to row], or null when there's nothing on it yet: {goods, power, drones, door
-         * and lane (from the barn's door, and round the corner to the drones' yard and the power house), left and back (the track along those two sides of the fence)}.
-         */
-        function yardsOf(s) {
-            const [, rows] = R.size(s);
-            const yards = { goods: null, power: null, drones: null, door: null, lane: null, left: null, back: null };
-            const [middle, half] = YARDS.track;
-            const machines = guest?.mill ? [] : Object.keys(MACHINES).filter((id) => R.has(s, id)).map((id) => MACHINES[id][0].at[0]); // the Old Mill's stands by itself
-            const level = R.has(s, 'powerHouse');
-            if (machines.length) {
-                const [past, first, last] = YARDS.goods;
-                yards.goods = [Math.min(...machines) - past, middle - half, first, last];
-            }
-            if (level) {
-                const [col, row] = powerSpot(s);
-                const [wide, long] = [powerWide(level) + YARDS.power, POWER_HOUSE.half[1] + YARDS.power];
-                yards.power = [col - wide, col + wide, row - long, row + long];
-            }
-            if (machines.length || R.has(s, 'lab')) {
-                const { long } = barnOf(s);
-                const silo = silosOf(s).pop(); // the one furthest back. The track ends beside it, and the other end is behind the barn
-                yards.left = [middle - half, middle + half, middle - half, rows + BARN_ROW - long / 2];
-                yards.back = [middle - half, Math.max(middle + half, spotOf(silo)[0] - silo.room / 2 - 0.1), middle - half, middle + half];
-            }
-            if (s.chargers.length) {
-                const spots = chargerSpots(s);
-                const past = YARDS.drones;
-                const [col, row] = spots[0];
-                yards.drones = [col - past, Math.max(...spots.map(([c]) => c)) + past, row - past, spots.at(-1)[1] + past];
-            }
-            if (yards.drones || yards.power) {
-                const { side, wide } = barnOf(s);
-                const door = side - wide / 2;
-                const row = rows + DOCK.first[1];
-                yards.door = [door - half, door + half, rows + BARN_ROW, row + half];
-                yards.lane = [door - half, (yards.power ?? yards.drones)[0], row - half, row + half];
-            }
-            return yards;
+        /** Draws in columns and rows instead of world pixels, for what lies flat: a line as wide as 1 is as wide as a tile, whichever way it goes. */
+        function onGround(paint) {
+            ground.save();
+            ground.transform(TILE_W / 2, TILE_H / 2, -TILE_W / 2, TILE_H / 2, 0, 0);
+            paint();
+            ground.restore();
         }
 
-        function drawYards(s, { goods, power, drones, door, lane, left, back }) {
-            const strip = (colour, [from, to, first, last], past = 0) => g.shape(colour, corner(from - past, first - past), corner(to + past, first - past), corner(to + past, last + past), corner(from - past, last + past));
-            const [labX, labY] = place(...LAB.at);
-            const hasLab = R.has(s, 'lab');
-            const tracks = [left, back, door, lane].filter(Boolean);
-            const toLab = (colour, half) => g.shape(colour, [labX - half, labY], [labX + half, labY], [labX + half, corner(YARDS.track[0], YARDS.track[0])[1]], [labX - half, corner(YARDS.track[0], YARDS.track[0])[1]]);
-            // The edges of all of them first, so there are none where one goes over into the next
-            for (const track of tracks) strip(COLOURS.roadEdge, track, 0.05);
-            if (hasLab) {
-                toLab(COLOURS.roadEdge, 21);
-                g.blob(labX, labY + 2, LAB.yard[0] + 3, LAB.yard[1] + 2, COLOURS.concreteEdge);
+        /** A round spot on the ground that fades out into the grass: how far it reaches in columns and in rows, and how much of it there is in the middle, 0 to 1. At Max performance it's the same all over, as fading is slow. */
+        function drawWorn(col, row, across, along, colour, most) {
+            onGround(() => {
+                ground.translate(col, row);
+                ground.scale(across, along);
+                if (isPlain()) {
+                    ground.beginPath();
+                    ground.arc(0, 0, 0.75, 0, Math.PI * 2);
+                    ground.fillStyle = `rgba(${colour}, ${most * 0.7})`;
+                    ground.fill();
+                    return;
+                }
+                const worn = ground.createRadialGradient(0, 0, 0, 0, 0, 1);
+                [[0, 1], [0.45, 0.85], [0.75, 0.35], [1, 0]].forEach(([at, part]) => worn.addColorStop(at, `rgba(${colour}, ${most * part})`));
+                ground.fillStyle = worn;
+                ground.fillRect(-1, -1, 2, 2);
+            });
+        }
+
+        /** A way through those points, [column, row], with round corners and not quite straight in between, as a lot of points. */
+        function wander(points) {
+            let way = [points[0]];
+            points.slice(1).forEach(([col, row], n) => {
+                const [fromCol, fromRow] = points[n];
+                const long = Math.hypot(col - fromCol, row - fromRow);
+                const parts = Math.max(1, Math.round(long / 1.5));
+                for (let k = 1; k <= parts; k++) {
+                    const aside = k < parts ? (spotLuck(k, n, 11) / 1000 - 0.5) * ROADS.sway : 0;
+                    way.push([fromCol + (col - fromCol) * k / parts - (row - fromRow) / long * aside, fromRow + (row - fromRow) * k / parts + (col - fromCol) / long * aside]);
+                }
+            });
+            for (let round = 0; round < 3; round++) { // each round cuts off the corners
+                way = [way[0], ...way.slice(1).flatMap((to, n) => [0.25, 0.75].map((part) => way[n].map((at, axis) => at + (to[axis] - at) * part))), way.at(-1)];
             }
-            if (goods) strip(COLOURS.gravelEdge, goods, 0.06);
-            if (power) strip(COLOURS.concreteEdge, power, 0.05);
-            if (drones) strip(COLOURS.asphaltEdge, drones, 0.06);
-            for (const track of tracks) strip(COLOURS.road, track);
-            if (hasLab) toLab(COLOURS.road, 18);
-            const [middle] = YARDS.track;
-            const rut = 0.11;
-            for (const side of [-rut, rut]) {
-                if (left) g.line(COLOURS.roadRut, 5, corner(middle + side, left[3]), corner(middle + side, middle + side), corner(back[1] - 0.15, middle + side));
-                if (door) g.line(COLOURS.roadRut, 5, corner(door[0] + YARDS.track[1] + side, door[2]), corner(door[0] + YARDS.track[1] + side, door[3] - YARDS.track[1] - side), corner(lane[1], door[3] - YARDS.track[1] - side));
+            return way;
+        }
+
+        /**
+         * The roads in that game, as wander() gives them, or null for those that lead to nothing yet: {back: from the big road to the lab, street: on from there to the
+         * mill, front: from the big road to the barn's door, door: from that one to the power house's}.
+         */
+        function roadsOf(s) {
+            const [cols, rows] = R.size(s);
+            const road = cols + ROAD.aside;
+            const roads = { back: null, street: null, front: null, door: null };
+            const isTown = hasTown(s);
+            const { fence, behind, join, lines } = ROADS;
+            if (isTown || R.has(s, 'lab')) {
+                const silo = silosOf(s).pop(); // the one furthest back: the road turns out behind them before it
+                const turn = Math.max(fence + 1, spotOf(silo)[0] - silo.room / 2 - 1.7);
+                roads.back = wander([[road, behind], [turn + 1.3, behind], [turn, fence], [fence, fence]]);
             }
-            if (goods) {
-                strip(COLOURS.gravel, goods);
-                const [from, to, first, last] = goods;
-                for (let n = 0; n < (to - from) * (last - first) * 9; n++) { // small stones in it
-                    const [x, y] = corner(from + 0.08 + (to - from - 0.16) * spotLuck(n, 1, 7) / 1000, first + 0.08 + (last - first - 0.16) * spotLuck(n, 2, 7) / 1000);
-                    g.blob(x, y, 2.4, 1.3, n % 3 ? COLOURS.gravelLight : COLOURS.gravelEdge);
+            if (isTown) roads.street = wander([[fence, fence], [fence, TOWN.row], [TOWN.square[0], TOWN.row]]);
+            const level = R.has(s, 'powerHouse');
+            if (level || s.chargers.length) {
+                const { side, wide } = barnOf(s);
+                const door = side - wide / 2;
+                const [powerCol, powerRow] = powerSpot(s);
+                const past = level ? powerCol + powerWide(level) : DOCK.first[0] + (Math.min(s.chargers.length, DOCK.line) - 1) * DOCK.apart[0] + DOCK.half;
+                const row = rows + lines[s.chargers.length > DOCK.line ? 2 : level ? 1 : 0];
+                roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [past, row], ...(past + 1.7 < cols ? [[past + 1.05, rows + join]] : []), [road, past + 1.7 < cols ? rows + join : row]]);
+                if (level) roads.door = wander([[powerCol + powerWide(level) - 0.3, powerRow + POWER_HOUSE.half[1]], [powerCol + powerWide(level) - 0.4, row]]);
+            }
+            return roads;
+        }
+
+        /** Whether the player has any of the machines the street is for. A visited farm with a mill of its own has it somewhere else. */
+        const hasTown = (s) => !guest?.mill && Object.keys(MACHINES).some((id) => R.has(s, id));
+
+        /** The quarter of a tile (each way) that point is in, as a key in bareSpots(). */
+        const bareKey = (col, row) => Math.round(col * 4) * 100000 + Math.round(row * 4);
+
+        /** Where nothing grows, for drawMeadow(): the bareKey() of every quarter of a tile that's on a road or by a building. It looks up every tuft, so it's a Set. */
+        function bareSpots(s, roads) {
+            const spots = Object.values(roads).flatMap((way) => (way ?? []).map((at) => [...at, 0.42])); // [column, row, how far around it]
+            for (const at of chargerSpots(s)) spots.push([...at, 0.9]);
+            if (R.has(s, 'powerHouse')) for (const aside of [-0.5, 0.5]) spots.push([powerSpot(s)[0] + aside, powerSpot(s)[1], 0.9]);
+            if (R.has(s, 'lab')) spots.push([...LAB.at, 1.75]);
+            if (roads.street) spots.push([...TOWN.square, 1.1], [-7.1, 1.9, 0.9], [-5, 1.9, 0.9], [-3, 1.9, 0.9], ...Object.values(MACHINES).map(([{ at }]) => [...at, 1.05]));
+            const bare = new Set();
+            for (const [col, row, far] of spots) {
+                for (let c = Math.ceil((col - far) * 4); c <= (col + far) * 4; c++) {
+                    for (let r = Math.ceil((row - far) * 4); r <= (row + far) * 4; r++) {
+                        if (Math.hypot(c / 4 - col, r / 4 - row) < far) bare.add(bareKey(c / 4, r / 4));
+                    }
                 }
             }
-            if (power) strip(COLOURS.concrete, power);
-            if (hasLab) {
-                const [wide, high] = LAB.yard;
-                g.blob(labX, labY, wide, high, COLOURS.concrete);
-                g.blob(labX, labY, wide - 9, high - 4.5, COLOURS.plaster);
-                g.blob(labX, labY, wide - 12, high - 6, COLOURS.concrete);
-            }
-            if (drones) {
-                strip(COLOURS.asphalt, drones);
-                const [from, to, first, last] = drones;
-                const [near, long] = [0.09, 0.3];
-                for (const [col, row, right, down] of [[from, first, 1, 1], [to, first, -1, 1], [to, last, -1, -1], [from, last, 1, -1]]) { // a yellow mark in each corner
-                    const [c, w] = [col + right * near, row + down * near];
-                    g.line(COLOURS.golden, 2.6, corner(c + right * long, w), corner(c, w), corner(c, w + down * long));
+            return bare;
+        }
+
+        function strokeWay(way, colour, wide) {
+            ground.beginPath();
+            way.forEach(([col, row], n) => (n ? ground.lineTo(col, row) : ground.moveTo(col, row)));
+            ground.strokeStyle = colour;
+            ground.lineWidth = wide;
+            ground.stroke();
+        }
+
+        function drawTuft(x, y, size = 1) {
+            for (const side of [-1, 0, 1]) g.line(COLOURS.blade, 1.6, [x + side * 2, y], [x + side * 4.5 * size, y - (7 - Math.abs(side) * 2) * size]);
+        }
+
+        /** A dirt road: worn grass at its sides, two ruts, and tufts and small stones along the edges. */
+        function drawWay(way, half, hasRuts = true) {
+            onGround(() => {
+                for (const [more, see] of isPlain() ? [] : [[0.36, 0.22], [0.16, 0.45]]) strokeWay(way, `rgba(${ROADS.earth}, ${see})`, half * 2 + more);
+                strokeWay(way, COLOURS.road, half * 2);
+                if (!hasRuts) return;
+                strokeWay(way, COLOURS.roadRut, half * 1.3);
+                strokeWay(way, COLOURS.road, half * 0.6);
+            });
+            if (isDrone()) return;
+            let far = 0;
+            for (let n = 1; n < way.length; n++) {
+                const [[fromCol, fromRow], [col, row]] = [way[n - 1], way[n]];
+                const long = Math.hypot(col - fromCol, row - fromRow);
+                far += long;
+                if (far < 0.3 || !long) continue;
+                far = 0;
+                const luck = spotLuck(n, Math.round(way.length), 12);
+                const aside = (luck % 2 ? 1 : -1) * (half + 0.03 + luck % 100 / 1100);
+                const [x, y] = corner(col - (row - fromRow) / long * aside, row + (col - fromCol) / long * aside);
+                if (luck < 560) drawTuft(x, y, 0.8 + luck / 1500);
+                else if (luck < 760) {
+                    g.blob(x, y + 0.8, 3.2, 1.9, COLOURS.roadEdge);
+                    g.blob(x, y, 3, 1.8, COLOURS.stone);
                 }
             }
+        }
+
+        /** Where a dirt road comes to the big one on its left side: it gets wider and goes over into it. After the big road, as it's over its edge. */
+        function drawMouth(edge, row) {
+            const half = ROADS.half;
+            onGround(() => {
+                for (const [colour, more] of [[COLOURS.roadEdge, 0.05], [COLOURS.road, 0]]) {
+                    ground.beginPath();
+                    ground.moveTo(edge - 0.6, row - half);
+                    ground.quadraticCurveTo(edge - 0.1, row - half - more, edge + (more ? -0.04 : 0.03), row - half - 0.38 - more);
+                    ground.lineTo(edge + (more ? -0.04 : 0.03), row + half + 0.38 + more);
+                    ground.quadraticCurveTo(edge - 0.1, row + half + more, edge - 0.6, row + half);
+                    ground.fillStyle = colour;
+                    ground.fill();
+                }
+            });
+        }
+
+        /** Cobblestones, [column, row, how far they're turned, a random number] each. All of one colour at once, as that's a lot faster. In columns and rows, so only in onGround(). */
+        function drawCobbles(cobbles) {
+            TOWN.stones.forEach((colour, n) => {
+                ground.beginPath();
+                for (const [col, row, turn, luck] of cobbles) {
+                    if (luck % TOWN.stones.length !== n) continue;
+                    ground.save();
+                    ground.translate(col, row);
+                    ground.rotate(turn + (luck % 7 - 3) * 0.02);
+                    ground.roundRect(-0.088, -0.078, 0.176, 0.156, 0.045);
+                    ground.restore();
+                }
+                ground.fillStyle = colour;
+                ground.fill();
+            });
+        }
+
+        /** A cobbled street. Some of the stones along its edges are gone, so it has no straight sides. */
+        function drawStreet(way, half) {
+            const most = Math.round(half / 0.18);
+            const cobbles = [];
+            onGround(() => {
+                for (const [more, see] of isPlain() ? [] : [[0.5, 0.26], [0.2, 0.5]]) strokeWay(way, `rgba(${ROADS.earth}, ${see})`, half * 2 + more);
+                strokeWay(way, COLOURS.gravelEdge, half * 2 - 0.12);
+                let [left, count] = [0, 0];
+                for (let n = 1; n < way.length; n++) {
+                    const [[fromCol, fromRow], [col, row]] = [way[n - 1], way[n]];
+                    const long = Math.hypot(col - fromCol, row - fromRow);
+                    const [goCol, goRow] = [(col - fromCol) / long, (row - fromRow) / long];
+                    for (; left < long; left += 0.2, count++) {
+                        for (let k = -most; k <= most; k++) {
+                            const luck = spotLuck(count, k + 20, 13);
+                            if (Math.abs(k) === most && luck < 420) continue;
+                            const aside = (k + (count % 2 ? 0.25 : -0.25)) * 0.18;
+                            cobbles.push([fromCol + goCol * left - goRow * aside, fromRow + goRow * left + goCol * aside, Math.atan2(goRow, goCol), luck]);
+                        }
+                    }
+                    left -= long;
+                }
+                drawCobbles(cobbles);
+            });
+        }
+
+        /** Rings of cobblestones around a point, from one radius to another, in tiles. */
+        function drawRings([col, row], from, to) {
+            drawWorn(col, row, to + 0.75, to + 0.75, ROADS.earth, 0.75);
+            onGround(() => {
+                ground.beginPath();
+                ground.arc(col, row, to - 0.06, 0, Math.PI * 2);
+                ground.fillStyle = COLOURS.gravelEdge;
+                ground.fill();
+                const cobbles = [];
+                for (let far = from; far < to + 0.09; far += 0.18) {
+                    const count = Math.max(1, Math.round(far * Math.PI * 2 / 0.2));
+                    for (let n = 0; n < count; n++) {
+                        const luck = spotLuck(n, Math.round(far * 100), 14);
+                        if (far + 0.18 >= to + 0.09 && luck < 330) continue;
+                        const angle = n / count * Math.PI * 2;
+                        cobbles.push([col + Math.cos(angle) * far, row + Math.sin(angle) * far, angle + Math.PI / 2, luck]);
+                    }
+                }
+                drawCobbles(cobbles);
+            });
+        }
+
+        /** What lies flat: the roads, the street, and the worn ground around what stands beside them. */
+        function drawRoads(s, { back, street, front, door }) {
+            for (const [n, [col, row]] of chargerSpots(s).entries()) drawWorn(col, row + 0.05, 1.05 + spotLuck(n, 1, 15) / 5000, 0.95 + spotLuck(n, 2, 15) / 5000, ROADS.earth, 0.62);
+            const level = R.has(s, 'powerHouse');
+            if (level) drawWorn(powerSpot(s)[0], powerSpot(s)[1] + 0.1, powerWide(level) + 0.75, POWER_HOUSE.half[1] + 0.7, ROADS.earth, 0.9);
+            if (door) drawWay(door, 0.15, false);
+            if (front) drawWay(front, ROADS.half);
+            if (back) drawWay(back, ROADS.half);
+            if (street) {
+                for (const [id, [{ at: [col, row] }]] of Object.entries(MACHINES)) if (R.has(s, id)) drawWorn(col, row + 0.15, 1.35, 1.3, ROADS.earth, 0.85);
+                drawStreet(street, TOWN.half);
+                drawRings(TOWN.square, 0.36, 0.9);
+            }
+            if (R.has(s, 'lab')) {
+                drawStreet([[ROADS.fence - 0.05, ROADS.fence - 0.05], [LAB.at[0] + 0.8, LAB.at[1] + 0.8]], 0.36);
+                drawRings(LAB.at, 1, LAB.paving);
+            }
+        }
+
+        // What stands along the street. Each at a column and row, drawn from the back to the front
+
+        const LAMP_UP = 47; // how high up the light of a street lamp is
+        const lampPosts = (s) => (hasTown(s) ? TOWN.lamps : []);
+
+        const TOWN_THINGS = {
+            lamp(x, y) {
+                g.blob(x + 2, y + 1, 7, 3.2, COLOURS.shadow);
+                g.blob(x, y, 4.4, 2.3, COLOURS.visor);
+                g.line(COLOURS.visor, 2.8, [x, y], [x, y - LAMP_UP + 6]);
+                g.shape(COLOURS.golden, [x - 4.4, y - LAMP_UP - 6], [x + 4.4, y - LAMP_UP - 6], [x + 3, y - LAMP_UP + 5], [x - 3, y - LAMP_UP + 5]);
+                g.line(COLOURS.visor, 1, [x, y - LAMP_UP - 6], [x, y - LAMP_UP + 5]);
+                g.shape(COLOURS.visor, [x - 6, y - LAMP_UP - 6], [x, y - LAMP_UP - 12], [x + 6, y - LAMP_UP - 6]);
+                g.line(COLOURS.visor, 2.2, [x - 3.4, y - LAMP_UP + 5.4], [x + 3.4, y - LAMP_UP + 5.4]);
+            },
+            bush(x, y) {
+                g.blob(x + 2, y + 1, 14, 6, COLOURS.shadow);
+                g.blob(x, y - 6, 13, 9, COLOURS.treeDark);
+                g.blob(x - 1.5, y - 8, 11, 7.5, COLOURS.tree);
+                g.blob(x - 4, y - 11, 5.5, 3.6, COLOURS.treeLight);
+                [[-7, -5], [-1, -3], [5, -7], [1, -11], [8, -3]].forEach(([dx, dy], n) => g.blob(x + dx, y + dy, 1.8, 1.6, FLOWERS[(n + Math.round(x)) % 2 ? 0 : 2]));
+            },
+            bench(x, y) {
+                standing(x, y, (b) => {
+                    b.shape(COLOURS.shadow, beside(-0.3, -0.1), beside(0.36, -0.1), beside(0.36, 0.16), beside(-0.3, 0.16));
+                    for (const col of [-0.25, 0.19]) paintBlock(b, [col, col + 0.05], [-0.09, 0.09], [0, 8], [COLOURS.metalDark, COLOURS.visor, COLOURS.visor]);
+                    paintBlock(b, [-0.3, 0.3], [-0.1, 0.1], [8, 10.4], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+                });
+            },
+            barrels(x, y) {
+                for (const [dx, dy] of [[-6, -3], [7, -1], [0, 4]]) {
+                    const [left, foot] = [x + dx, y + dy];
+                    g.blob(left + 1.5, foot + 1, 7.5, 3.6, COLOURS.shadow);
+                    g.box(COLOURS.wood, left - 6, foot - 15, 12, 16.5, 4);
+                    g.box(COLOURS.woodLight, left - 4.6, foot - 14, 4, 14.5, 2);
+                    for (const up of [4, 11]) g.line(COLOURS.metalDark, 1.5, [left - 6, foot - up], [left + 6, foot - up]);
+                    g.blob(left, foot - 14.5, 5.4, 2.5, COLOURS.woodDark);
+                }
+            },
+            crates(x, y) {
+                standing(x, y, (b) => {
+                    b.shape(COLOURS.shadow, beside(-0.26, -0.2), beside(0.34, -0.2), beside(0.34, 0.26), beside(-0.26, 0.26));
+                    for (const [col, row, low, fruit] of [[-0.24, -0.2, 0, null], [0.04, -0.12, 0, 'tomato'], [-0.2, -0.16, 12, 'corn']]) {
+                        paintBlock(b, [col, col + 0.25], [row, row + 0.25], [low, low + 11], [COLOURS.woodDark, COLOURS.woodLight, COLOURS.wood]);
+                        b.line(COLOURS.woodDark, 1, beside(col, row + 0.25, low + 5.5), beside(col + 0.25, row + 0.25, low + 5.5));
+                        if (fruit) for (const [c, w] of [[0.07, 0.07], [0.18, 0.07], [0.12, 0.12], [0.07, 0.18], [0.18, 0.18]]) b.blob(...beside(col + c, row + w, low + 12), 3.4, 2.8, FRUIT[fruit][c > 0.1 ? 0 : 1]);
+                    }
+                });
+            },
+            cart(x, y) { // a handcart with sacks of flour on it
+                standing(x, y, (b) => {
+                    b.shape(COLOURS.shadow, beside(-0.34, -0.18), beside(0.5, -0.18), beside(0.5, 0.24), beside(-0.34, 0.24));
+                    b.line(COLOURS.woodDark, 2.4, beside(0.28, 0.17, 9), beside(0.62, 0.17, 3));
+                    paintBlock(b, [-0.32, 0.3], [-0.18, 0.18], [8, 13], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+                    for (const [col, row, up] of [[-0.2, -0.06, 13], [0.02, -0.06, 13], [-0.18, 0.09, 13], [0.06, 0.09, 13], [-0.07, 0.02, 20]]) {
+                        const [sackX, sackY] = beside(col, row, up);
+                        b.box(COLOURS.plasterDark, sackX - 5.5, sackY - 9, 11, 11, 4);
+                        b.box(COLOURS.plaster, sackX - 5.5, sackY - 9, 8, 10, 4);
+                        b.line(COLOURS.woodDark, 1.2, [sackX - 2.5, sackY - 8], [sackX + 2.5, sackY - 8]);
+                    }
+                    const [wheelX, wheelY] = beside(-0.04, 0.2, 7);
+                    b.blob(wheelX, wheelY, 6, 7, COLOURS.woodDark);
+                    b.blob(wheelX, wheelY, 4, 5, COLOURS.wood);
+                    b.blob(wheelX, wheelY, 1.4, 1.7, COLOURS.visor);
+                });
+            },
+            flowerBox(x, y) {
+                standing(x, y, (b) => {
+                    paintBlock(b, [-0.24, 0.24], [-0.08, 0.08], [0, 7], [COLOURS.side, COLOURS.woodLight, COLOURS.wood]);
+                    for (let n = 0; n < 7; n++) {
+                        const [flowerX, flowerY] = beside(-0.2 + n * 0.066, n % 2 ? 0.03 : -0.04, 7);
+                        b.blob(flowerX, flowerY - 2, 3.4, 3, n % 2 ? COLOURS.leafDark : COLOURS.leaf);
+                        b.blob(flowerX, flowerY - 5, 2.3, 2, [COLOURS.number, COLOURS.flower, FLOWERS[1], FLOWERS[2]][n % 4] ?? FLOWERS[0]);
+                    }
+                });
+            },
+            sign(x, y) { // it points to the mill and to the lab
+                g.blob(x + 2, y + 1, 5, 2.4, COLOURS.shadow);
+                g.line(COLOURS.woodDark, 3.4, [x, y], [x, y - 36]);
+                g.shape(COLOURS.woodLight, [x + 5, y - 25], [x + 5, y - 34], [x - 13, y - 34], [x - 18, y - 29.5], [x - 13, y - 25]);
+                g.shape(COLOURS.straw, [x - 5, y - 13], [x - 5, y - 22], [x + 13, y - 22], [x + 18, y - 17.5], [x + 13, y - 13]);
+                g.line(COLOURS.woodDark, 1.5, [x - 11, y - 29.5], [x + 1, y - 29.5]);
+                g.line(COLOURS.woodDark, 1.5, [x - 1, y - 17.5], [x + 11, y - 17.5]);
+            },
+            tree(x, y) { // in the middle of the square
+                g.blob(x, y + 2, 19, 9.5, COLOURS.concreteEdge);
+                g.blob(x, y, 19, 9.5, COLOURS.concrete);
+                g.blob(x, y, 15, 7.4, COLOURS.side);
+                g.box(COLOURS.trunk, x - 3.5, y - 27, 7, 28, 3);
+                g.blob(x, y - 40, 22, 19, COLOURS.treeDark);
+                g.blob(x - 3, y - 44, 18, 16, COLOURS.tree);
+                g.blob(x - 7, y - 50, 9.5, 7.5, COLOURS.treeLight);
+            },
+        };
+
+        /** Draws something with corners around that point: paint(pen). */
+        function standing(x, y, paint) {
+            ground.save();
+            ground.translate(x, y);
+            paint(g);
+            ground.restore();
+        }
+
+        /** Flags on a string from the top of one lamp to the next. */
+        function drawBunting(from, to) {
+            const [[x, y], [toX, toY]] = [from, to].map(([col, row]) => corner(col, row, LAMP_UP - 4));
+            const [byX, byY] = [(x + toX) / 2, (y + toY) / 2 + 22];
+            g.bend(COLOURS.visor, 1, [x, y], [byX, byY], [toX, toY]);
+            const count = Math.round(Math.hypot(toX - x, toY - y) / 11);
+            const colours = [COLOURS.light, COLOURS.plaster, COLOURS.golden, COLOURS.waterDark, COLOURS.leaf];
+            for (let n = 1; n < count; n++) {
+                const part = n / count;
+                const at = (a, by, b) => (1 - part) ** 2 * a + 2 * part * (1 - part) * by + part ** 2 * b;
+                const [flagX, flagY] = [at(x, byX, toX), at(y, byY, toY)];
+                g.shape(colours[n % colours.length], [flagX - 3.4, flagY], [flagX + 3.4, flagY + 0.6], [flagX, flagY + 8]);
+            }
+        }
+
+        function drawTown(s) {
+            if (!hasTown(s)) return;
+            const things = [...TOWN.things.filter(([, , , id]) => !id || R.has(s, id)), ...TOWN.lamps.map((at) => ['lamp', ...at]), ['tree', ...TOWN.square]];
+            things.sort((one, other) => one[1] + one[2] - other[1] - other[2]);
+            for (const [what, col, row] of things) TOWN_THINGS[what](...corner(col, row));
+            for (const [from, to] of TOWN.bunting) drawBunting(TOWN.lamps[from], TOWN.lamps[to]);
         }
 
         const isMaking = (s, id) => s.machines[id].doneAt > 0 && !s.machines[id].waits;
@@ -4609,21 +4898,23 @@
             lookThrough(ground, groundAt.lens);
             ground.lineCap = 'round';
             ground.lineJoin = 'round';
-            const yards = yardsOf(s);
-            if (!isPlain()) drawMeadow(cols, rows, Object.values(yards).filter(Boolean));
-            drawYards(s, yards);
+            const roads = roadsOf(s);
+            if (!isPlain()) drawMeadow(cols, rows, bareSpots(s, roads));
+            drawRoads(s, roads);
             if (guest) drawSurroundings(cols, rows);
-            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the goods yard comes there with the mill
+            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the street comes there with the mill
             drawTree(0.3, -3, 1.15);
-            if (!yards.left) drawTree(-1.9, -1.8, 0.9); // where the track goes round the corner
+            if (!roads.back) drawTree(-1.9, -1.8, 0.9); // where the road goes
             drawLab(s);
             drawMachineHouses(s);
+            drawTown(s);
             drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
             drawTree(-3.9, rows + 2.1, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawDeck(s.chargers[n], at));
             drawPowerHouse(s);
             drawRoad(s);
+            for (const way of [roads.back, roads.front]) if (way) drawMouth(cols + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1]);
             drawHome(s);
             silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
             drawStationBack(s);
@@ -5285,15 +5576,19 @@
         function drawPicnic(cols) {
             const [col, row] = [cols + ROAD.aside + PICNIC.at[0], PICNIC.at[1]];
             const [x, y] = place(col, row);
-            const [wide, high] = PICNIC.lawn;
-            const roadside = cols + ROAD.aside + ROAD.wide;
-            for (let n = 0; n < 2; n++) { // stepping stones from the road
-                const [stoneX, stoneY] = corner(roadside + 0.2 + n * 0.27, row + (n % 2 ? 0.05 : -0.05));
-                g.blob(stoneX, stoneY + 1.5, 9, 5, COLOURS.concreteEdge);
-                g.blob(stoneX, stoneY, 9, 5, COLOURS.concrete);
+            // Mown grass that gets longer the further out it is, until it's the meadow, with flowers where nobody mows
+            drawWorn(col, row, PICNIC.lawn, PICNIC.lawn, ROADS.lawn, 0.85);
+            for (let n = 0; n < 34 && !isPlain(); n++) {
+                const [angle, far] = [n * 2.4, PICNIC.lawn * (0.62 + spotLuck(n, 1, 16) / 2600)];
+                const [tuftX, tuftY] = corner(col + Math.cos(angle) * far, row + Math.sin(angle) * far);
+                if (Math.cos(angle) * far + PICNIC.at[0] < ROAD.wide + 0.3) continue; // on the road
+                if (n % 3) drawTuft(tuftX, tuftY, 0.9);
+                else {
+                    g.line(COLOURS.blade, 1.2, [tuftX, tuftY], [tuftX, tuftY - 5]);
+                    g.blob(tuftX, tuftY - 6, 1.9, 1.6, FLOWERS[n % FLOWERS.length]);
+                }
             }
-            g.blob(x, y, wide, high, COLOURS.lawnEdge);
-            g.blob(x, y, wide - 5, high - 3, COLOURS.lawn);
+            drawWorn(col, row, 1.15, 0.95, ROADS.earth, 0.35); // where they have walked around the table
             ground.save();
             ground.translate(x, y);
             paintPicnic(ground);
@@ -7423,6 +7718,7 @@
                     lamps.push([x, y - 22, 175, 0.8]);
                 }
             }
+            for (const [col, row] of lampPosts(s)) lamps.push([...corner(col, row, LAMP_UP - 14), 105, 0.72]);
             for (const [x, y] of chargerPlaces(s)) lamps.push([x + 13, y - 22, 66, 0.6]);
             if (R.has(s, 'truck')) {
                 const [x, y] = place(cols + ROAD.aside, SILO_ROW);
