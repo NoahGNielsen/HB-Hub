@@ -52,7 +52,7 @@ const HBHUB_GAMES_HOME_GROUPS = [
 // box, Pengeby's front page, Growth out of hand's farm); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
     'unit01' => [ // being built. Its cover is a drawn farm with a copy of its logo (growthOutOfHandLogo.svg) in it
-        'name' => 'Growth out of hand', 'href' => '/games/growth-out-of-hand/', 'group' => HBHUB_GAMES_HOME_BUILD,
+        'name' => 'Growth out of hand', 'href' => '/games/growth-out-of-hand/', 'group' => HBHUB_GAMES_HOME_BUILD, 'beta' => true,
         'short' => 'Grow a tiny field into a huge farm, with drones to do the work.',
         'foot' => '', 'cover' => '/assets/images/games/growthOutOfHandCover.svg',
     ],
