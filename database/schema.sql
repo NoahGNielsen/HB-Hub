@@ -620,6 +620,20 @@ CREATE TABLE `HBHub-FarmDevSaves` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-FarmSlots`
+--
+
+CREATE TABLE `HBHub-FarmSlots` (
+  `userId` int UNSIGNED NOT NULL,
+  `slotIsTest` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 for the farms on the test sites (HBHub-FarmDevSaves)',
+  `slotNumber` tinyint UNSIGNED NOT NULL COMMENT '1 to 5 (HBHUB_FARM_SLOTS)',
+  `slotState` json NOT NULL COMMENT 'The whole game as it was then, as saveState in HBHub-FarmSaves, with what was in the player''s offers put back',
+  `slotSavedTimestamp` datetime NOT NULL COMMENT 'UTC'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Growth out of hand''s save slots: copies of the farm the player made with Save in the menu (src/assets/php/games/farm/slots.php)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-FarmTrades`
 --
 
@@ -1710,6 +1724,12 @@ ALTER TABLE `HBHub-FarmDevSaves`
   ADD KEY `coinsAllTime` (`saveCoinsAllTime`);
 
 --
+-- Indexes for table `HBHub-FarmSlots`
+--
+ALTER TABLE `HBHub-FarmSlots`
+  ADD PRIMARY KEY (`userId`,`slotIsTest`,`slotNumber`);
+
+--
 -- Indexes for table `HBHub-FarmTrades`
 --
 ALTER TABLE `HBHub-FarmTrades`
@@ -2561,6 +2581,12 @@ ALTER TABLE `HBHub-FarmSaves`
 --
 ALTER TABLE `HBHub-FarmDevSaves`
   ADD CONSTRAINT `fk_farmdevsaves_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmSlots`
+--
+ALTER TABLE `HBHub-FarmSlots`
+  ADD CONSTRAINT `fk_farmslots_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-FarmTrades`

@@ -11,7 +11,8 @@
 //    thousandths or percent.
 // 3. Saving: each user has one save, a row in HBHub-FarmSaves with the whole game as JSON in saveState. dev and dev2 have
 //    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/growth-out-of-hand/save.php, and
-//    by trade.php there when the player trades with another one (trade.php here).
+//    by trade.php there when the player trades with another one (trade.php here), and slots.php there when they save in a slot. The slots are
+//    copies of the game that the player makes themselves, in HBHub-FarmSlots (slots.php here).
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../devSite.php';
@@ -7622,7 +7623,7 @@ function hbHubFarmNewState(int $seed, int $now): array
         'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'outbreak' => null, 'outbreakAt' => 0, 'outbreaks' => ['made' => 0, 'jobs' => 0, 'whole' => 0, 'got' => 0],
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
-        'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [],
+        'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [], 'loadedAt' => 0,
     ];
     hbHubFarmOpenTiles($state);
     hbHubFarmOpenMarket($state);
@@ -8056,7 +8057,7 @@ function hbHubFarmSavesTable(): string
  * HBHUB_FARM_SAVES_SECONDS (nothing is saved, and the turned-away ones don't count towards it). The first claim makes a
  * new game. $from and $moves are as hbHubFarmReplay() takes them.
  *
- * $trade is something to do with another player after the moves (trade.php), at the time $tradeAt. It takes the game by reference, and gives
+ * $trade is something to do with another player after the moves (trade.php), or to put the game in a slot (slots.php), at the time $tradeAt. It takes the game by reference, and gives
  * back null or why it couldn't be done, which is then in 'error'. Without one the save looks for the player's own offers that are over,
  * puts what came of them in the game and has them in 'trades' (hbHubFarmTradesDone()).
  *
@@ -8094,7 +8095,9 @@ function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from
         }
 
         $state = hbHubFarmNormalize(json_decode($row['saveState'], true, 16, JSON_THROW_ON_ERROR));
-        hbHubFarmReplay($state, $from, $moves, hbHubFarmNow());
+        if ($from > $state['loadedAt']) { // or else they were done on the farm that was there before this one was loaded, and left unsaved in a browser
+            hbHubFarmReplay($state, $from, $moves, hbHubFarmNow());
+        }
         $more = [];
         if ($trade === null) {
             $more['trades'] = hbHubFarmTradesDone($db, $userId, $state);

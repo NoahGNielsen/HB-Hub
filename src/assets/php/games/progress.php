@@ -25,7 +25,7 @@ require_once __DIR__ . '/../devSite.php';
 const HBHUB_GAME_PROGRESS = [
     'oreMiningInc' => ['name' => 'Ore Mining Inc.', 'isSave' => true,
         'deletes' => 'Their whole game and their Anomaly times. The parts they gave Project Starbound stay in it.'],
-    'farm' => ['name' => 'Growth out of hand', 'isSave' => true, 'deletes' => 'Their whole farm, and the offers they have up for others to take, with what\'s in them.'],
+    'farm' => ['name' => 'Growth out of hand', 'isSave' => true, 'deletes' => 'Their whole farm, their save slots, and the offers they have up for others to take, with what\'s in them.'],
     'pengeby' => ['name' => 'Pengeby', 'isSave' => true, 'deletes' => 'Their character, with its coins, things and house.'],
     'matador' => ['name' => 'Matador', 'isSave' => true,
         'deletes' => 'The game saved for them to continue. If it\'s being played right now, it goes on without being saved.'],
@@ -63,10 +63,14 @@ function hbHubGameProgressRows(string $game, int $userId): array
                 ['`HBHub-MinerAnomalyTimes` WHERE timeUserId = ?', [$userId]]];
         case 'farm':
             // The farm first, as a trade locks it before it looks at the offers (hbHubFarmSync())
-            $rows = [['`HBHub-FarmDevSaves` WHERE userId = ?', [$userId]], ['`HBHub-FarmTrades` WHERE userId = ? AND tradeIsTest = 1', [$userId]]];
+            $rows = [
+                ['`HBHub-FarmDevSaves` WHERE userId = ?', [$userId]],
+                ['`HBHub-FarmTrades` WHERE userId = ? AND tradeIsTest = 1', [$userId]],
+                ['`HBHub-FarmSlots` WHERE userId = ? AND slotIsTest = 1', [$userId]]];
             return $isDev ? $rows : [...$rows,
                 ['`HBHub-FarmSaves` WHERE userId = ?', [$userId]],
-                ['`HBHub-FarmTrades` WHERE userId = ? AND tradeIsTest = 0', [$userId]]];
+                ['`HBHub-FarmTrades` WHERE userId = ? AND tradeIsTest = 0', [$userId]],
+                ['`HBHub-FarmSlots` WHERE userId = ? AND slotIsTest = 0', [$userId]]];
         case 'pengeby':
             return [['`HBHub-PengebySaves` WHERE userId = ?', [$userId]]];
         case 'matador':

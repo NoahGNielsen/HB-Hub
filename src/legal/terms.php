@@ -304,7 +304,9 @@ function termsNumber(int $number): string
                             </li>
                             <li>
                                 <strong>Growth out of hand:</strong> Spillet kører i én fane ad gangen: åbner du det et nyt sted, stopper det det
-                                gamle. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
+                                gamle. Du kan gemme op til 5 kopier af din gård på spillets pladser. Henter du en af dem, eller starter du et nyt spil,
+                                erstatter det den gård, du har, og det kan ikke fortrydes, hvis du ikke har gemt den på en plads. Dine byttetilbud og det, der er i
+                                dem, forsvinder med den. Højst 20 tryk i sekundet tæller, og højst 100 felter i sekundet, når du trækker hen over dem.
                                 Droner, du har købt i spillet, arbejder af sig selv, også når spillet er lukket, men højst 2 timer efter
                                 din sidste handling. Du kan sælge en drone igen, men kun for en del af de mønter, du har betalt for
                                 den og dens opgraderinger, og den bliver mindre værd, jo længere du spiller. Mølle, presse og køkken arbejder også af sig selv, når spillet er lukket, til deres kø er tom, eller der ikke er plads til mere. Auto Trader, hvis du har købt den, sælger afgrøder og varer og køber frø og gødning af sig selv

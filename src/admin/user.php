@@ -411,6 +411,8 @@ if (($_GET['export'] ?? null) === '1') {
     $games['growthOutOfHand'] = [
         'save' => $farmSave('FarmSaves'),
         'testSiteSave' => $farmSave('FarmDevSaves'),
+        'saveSlots' => adminExportRows($db, 'SELECT slotNumber, slotIsTest, slotState, slotSavedTimestamp FROM `HBHub-FarmSlots`
+            WHERE userId = ? ORDER BY slotIsTest, slotNumber', $one, ['slotState']),
         'chatMessages' => adminExportRows($db, 'SELECT chatText, chatTimestamp FROM `HBHub-FarmChat`
             WHERE userId = ? ORDER BY chatMessageId DESC', $one),
         'tradeOffers' => adminExportRows($db, 'SELECT tradeGives, tradeWants, tradeCoins, tradeIsTest, tradeTimestamp, tradeTakenTimestamp FROM `HBHub-FarmTrades`

@@ -15,7 +15,10 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), farmVisit.js has what the other farms look like when the player visits one, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
-// Your drones, Market, Contracts, Farms, Stats, Settings, How to play and Playing somewhere else).
+// Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, How to play and Playing somewhere else).
+//
+// The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with the farm behind it and nothing else on top (is-at-start). With #play in the
+// address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file.
 //
 // The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php).
 //
@@ -26,6 +29,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/chat.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/music.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/slots.php'; // HBHUB_FARM_SLOTS
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 ?>
 <!DOCTYPE html>
@@ -43,7 +47,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
-    <main class="casino games farm" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
+    <main class="casino games farm is-at-start" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
           data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>" data-music="<?= htmlspecialchars(json_encode(hbHubFarmMusicFiles())) ?>">
         <h1 class="games-visually-hidden">Growth out of hand</h1>
         <!-- On a phone this is all there is: farm.css hides the rest, and farm.js doesn't start the game -->
@@ -98,8 +102,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <!-- With how many messages they haven't read yet on its picture (farmChat.js) -->
                     <button type="button" class="farm-tile" data-farm-chat-open aria-expanded="false" aria-controls="farm-chat"><?= hbHubFarmIcon('chat') ?> Chat <span class="farm-new" data-farm-chat-unread hidden></span></button>
                     <button type="button" class="farm-tile" data-farm-open="stats" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('stats') ?> Stats</button>
-                    <button type="button" class="farm-tile" data-farm-open="settings" aria-haspopup="dialog"><?= hbHubFarmIcon('settings') ?> Settings</button>
                     <button type="button" class="farm-tile" data-farm-open="help" aria-haspopup="dialog"><?= hbHubFarmIcon('help') ?> How to play</button>
+                    <!-- As Escape does, for the mouse and for a tablet, which has no Escape -->
+                    <button type="button" class="farm-tile" data-farm-menu-open aria-haspopup="dialog" aria-keyshortcuts="Escape" title="Menu (Esc)" data-farm-waits inert><?= hbHubFarmIcon('menu') ?> Menu</button>
                 </div>
             </div>
 
@@ -235,6 +240,23 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
             </div>
         </div>
+
+        <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): a signpost with the game's logo over it, and a plank for each thing to
+             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open -->
+        <dialog class="farm-post" aria-labelledby="farm-post-title" data-farm-menu>
+            <div class="farm-post-body">
+                <h2 class="farm-post-title" id="farm-post-title"><img src="/assets/images/games/growthOutOfHandLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/growthOutOfHandLogo.svg') ?>" alt="Growth out of hand" width="940" height="472"></h2>
+                <ul class="farm-planks">
+                    <li><button type="button" class="farm-plank" data-farm-menu-go disabled><span data-farm-menu-go-text>Continue</span><span class="farm-plank-more" data-farm-menu-now></span></button></li>
+                    <li><button type="button" class="farm-plank" data-farm-menu-new disabled>New game</button></li>
+                    <li data-farm-menu-save-plank hidden><button type="button" class="farm-plank" data-farm-menu-save aria-haspopup="dialog">Save</button></li>
+                    <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog" disabled>Load</button></li>
+                    <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
+                    <li><a class="farm-plank" href="/games/">Quit</a></li>
+                </ul>
+                <p class="farm-post-status" role="status" data-farm-menu-status>Loading your farm…</p>
+            </div>
+        </dialog>
 
         <!-- Everything there is to buy, in four parts with a tab each (see "The Shop" in farm.js). It has a look of its own, .farm-window in farm.css, and not the other popups' -->
         <dialog class="farm-window farm-shop" data-farm-popup="shop" aria-labelledby="farm-shop-title">
@@ -1308,6 +1330,35 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <a href="/settings#block">Gambling and Games</a> in your settings.
                     </p>
                 </div>
+            </div>
+        </dialog>
+
+        <!-- Save and Load in the menu: the save slots (assets/php/games/farm/slots.php), with one button each, which does what the window was opened for. The big board of the same sign -->
+        <dialog class="farm-window farm-slots" data-farm-popup="slots" aria-labelledby="farm-slots-title">
+            <div class="farm-slots-posts" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-slots-title" data-farm-slots-title></h2>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-window-scroll">
+                    <p data-farm-slots-about></p>
+                    <ol class="farm-slot-list" data-farm-slots>
+                        <?php for ($slot = 1; $slot <= HBHUB_FARM_SLOTS; $slot++): ?>
+                            <li class="farm-slot" data-farm-slot="<?= $slot ?>">
+                                <span class="farm-slot-number" aria-hidden="true"><?= $slot ?></span>
+                                <div class="farm-slot-main">
+                                    <h3 class="farm-slot-name"></h3>
+                                    <p class="farm-slot-text"></p>
+                                </div>
+                                <button type="button" class="casino-btn casino-btn-primary" disabled></button>
+                            </li>
+                        <?php endfor; ?>
+                    </ol>
+                </div>
+                <p class="farm-slots-status" role="status" data-farm-slots-status></p>
             </div>
         </dialog>
 

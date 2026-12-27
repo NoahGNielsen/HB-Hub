@@ -1,5 +1,5 @@
 <?php
-// What games/growth-out-of-hand/save.php and trade.php have in common: both are sent the moves the player has done since the last save, and
+// What games/growth-out-of-hand/save.php, trade.php and slots.php have in common: they are sent the moves the player has done since the last save, and
 // answer with the game. A trade is a save with something more to do in it, so it always works on what the player has right now.
 declare(strict_types=1);
 

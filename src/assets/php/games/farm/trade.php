@@ -299,6 +299,29 @@ function hbHubFarmTradeCancel(PDO $db, array $user, array &$state, mixed $tradeI
 }
 
 /**
+ * Puts what the maker of an offer is owed in their game: the other side when it was taken, and otherwise what they had put in it.
+ */
+function hbHubFarmTradeSettle(array &$state, array $row): void
+{
+    $isTaken = $row['tradeTakenTimestamp'] !== null;
+    $coins = (int) $row['tradeCoins'];
+    $state['coins'] += max(0, $isTaken ? $coins : -$coins); // what they pay themselves was taken when it was put up
+    hbHubFarmTradePutIn($state, json_decode($row[$isTaken ? 'tradeWants' : 'tradeGives'], true, 2, JSON_THROW_ON_ERROR));
+}
+
+/**
+ * Puts what the player is owed from all their offers in a copy of their game, for a save slot (slots.php). The offers stay as they are.
+ */
+function hbHubFarmTradesPutBack(PDO $db, int $userId, array &$copy): void
+{
+    $statement = $db->prepare('SELECT * FROM `HBHub-FarmTrades` WHERE userId = ? AND tradeIsTest = ? ORDER BY tradeId');
+    $statement->execute([$userId, (int) hbHubIsDevSite()]);
+    foreach ($statement->fetchAll() as $row) {
+        hbHubFarmTradeSettle($copy, $row);
+    }
+}
+
+/**
  * Deletes an offer nobody took and puts what was in it back in the maker's game. False when someone has just taken it.
  */
 function hbHubFarmTradeGiveBack(PDO $db, array &$state, array $row): bool
@@ -308,8 +331,7 @@ function hbHubFarmTradeGiveBack(PDO $db, array &$state, array $row): bool
     if ($statement->rowCount() === 0) {
         return false;
     }
-    $state['coins'] += max(0, -(int) $row['tradeCoins']);
-    hbHubFarmTradePutIn($state, json_decode($row['tradeGives'], true, 2, JSON_THROW_ON_ERROR));
+    hbHubFarmTradeSettle($state, $row);
     return true;
 }
 
@@ -333,8 +355,7 @@ function hbHubFarmTradesDone(PDO $db, int $userId, array &$state): array
         $coins = (int) $row['tradeCoins'];
         if ($row['tradeTakenTimestamp'] !== null) {
             $db->prepare('DELETE FROM `HBHub-FarmTrades` WHERE tradeId = ?')->execute([$row['tradeId']]);
-            $state['coins'] += max(0, $coins); // what they paid themselves was taken when it was put up
-            hbHubFarmTradePutIn($state, $wants);
+            hbHubFarmTradeSettle($state, $row);
         } elseif (!hbHubFarmTradeGiveBack($db, $state, $row)) {
             continue; // taken just now: the next save has it
         }

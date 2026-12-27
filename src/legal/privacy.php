@@ -298,6 +298,12 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 du er nævnt i en ny besked, men de giver ingen notifikation.
                             </li>
                             <li>
+                                Gemte pladser i Growth out of hand (Save i spillets menu): op til 5 kopier af dit spil, som du selv gemmer, og hvornår du
+                                gemte dem. En kopi har det samme i sig som dit gemte spil ovenfor og det, du havde i dine byttetilbud. Andre brugere kan ikke
+                                se dem. En kopi bliver liggende, til du gemmer noget andet på pladsen, dit spil nulstilles, eller din konto slettes. Henter du en
+                                kopi eller starter et nyt spil, erstattes dit nuværende spil, og dine byttetilbud slettes. Vores testsider har deres egne pladser.
+                            </li>
+                            <li>
                                 Byttetilbud i Growth out of hand (Trade i spillets chat): hvad du giver, hvad du vil have for det, mønterne, der
                                 udligner forskellen, hvem tilbuddet er til, hvis det kun er til én, hvornår du lavede det, og hvem der tog
                                 det og hvornår. Et tilbud til alle kan ses af alle med adgang til spillet, og et tilbud til én kun af den
@@ -305,7 +311,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 tilbud, og det gør andre heller ikke, hvis din konto er udelukket eller spøgelsesudelukket. Når nogen tager dit tilbud, får du deres navn at
                                 vide. Laver du et tilbud, kan du vælge mellem navnene på alle, der har et spil dér, så andre kan se, at du har et. Et
                                 tilbud kan tages i 48 timer. Det slettes, når du tager det ned, eller når dit spil har fået det, du skal
-                                have, dvs. næste gang dit spil gemmes, efter at tilbuddet er taget eller udløbet. Åbner du ikke spillet igen, bliver det altså liggende,
+                                have, dvs. næste gang dit spil gemmes, efter at tilbuddet er taget eller udløbet, eller når du starter et nyt spil eller henter et fra en plads. Åbner du ikke spillet igen, bliver det altså liggende,
                                 til din konto slettes eller dit spil nulstilles. Der gemmes ingen historik over dine handler.
                             </li>
                             <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
@@ -550,7 +556,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Vedhæftede filer</strong> efter 90 dage (3 dage for filer over 25 MB), eller tidligere, hvis du sletter dem eller deres besked, en admin sletter beskeden, chatten slettes, eller din konto slettes. Derefter bevares kun en note om antal, størrelse, type og datoer, aldrig filerne eller deres navne.</li>
                             <li><strong>Teksten i slettede beskeder</strong> 3 dage efter, de blev slettet. Side-admins kan ikke se den derefter.</li>
                             <li><strong>Beskeder i chatten i Growth out of hand</strong> efter 30 dage, eller straks når de eller din konto slettes.</li>
-                            <li><strong>Byttetilbud i Growth out of hand</strong>, når du tager dem ned, eller næste gang dit spil gemmes, efter at de er taget eller er udløbet efter 48 timer, eller straks når din konto slettes.</li>
+                            <li><strong>Byttetilbud i Growth out of hand</strong>, når du tager dem ned, starter et nyt spil eller henter et fra en plads, eller næste gang dit spil gemmes, efter at de er taget eller er udløbet efter 48 timer, eller straks når din konto slettes.</li>
                             <li><strong>Nedbrudsrapporter og nedbrudsbeskeder</strong> fra Ore Mining Inc. efter 90 dage. Side-admins kan slette rapporter tidligere.</li>
                             <li><strong>Fejlrapporter fra browseren</strong> efter 30 dage. Rapporter sendt uden login er ikke knyttet til en konto og slettes kun på denne måde.</li>
                             <li><strong>Sidevisningstal</strong> (også dem pr. kilde) efter 90 dage. De er ikke knyttet til nogen og slettes derfor ikke sammen med din konto.</li>
@@ -560,14 +566,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand, dine beskeder i chatten og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser), dine beskeder i chatten og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
                             En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
-                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine byttetilbud og det, der er i dem), Pengeby og Matador og
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine gemte pladser og dine byttetilbud og det, der er i dem), Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
                             En side-admin kan også rykke dig frem til et senere kapitel i Growth out of hand, fx hvis din gård er gået
