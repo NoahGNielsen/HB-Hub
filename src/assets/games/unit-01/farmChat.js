@@ -8,6 +8,9 @@
 // navUpdates.js): farmChat= is the newest message seen, and the answer's farmChat is how many there are after it. When one of
 // those @mentions the player (farmChatPinged), the button has an @ instead of the number.
 // Which message that is, is kept in this browser (localStorage, SEEN_KEY + the player's number).
+//
+// The trade offers that are up now are among the messages, where they were put up, and go away when they're over. They don't count as unread.
+// farmTrade.js makes them and does the trades (farm:offer on document, farm:traded on the panel).
 (() => {
     const root = document.querySelector('[data-farm]');
     const panel = root?.querySelector('[data-farm-chat]');
@@ -33,7 +36,7 @@
     const isOpen = () => !panel.hidden;
     const isReading = () => isOpen() && !panel.classList.contains('is-trading'); // the offers are there instead of the messages (farmTrade.js)
 
-    let shown = { messages: [], mentions: [] }; // the chat as the server sent it
+    let shown = []; // the messages and the offers, the oldest first, as the server sent them
     let version = ''; // the chat as it's shown, so the server only sends it when it's another one
     let asked = 0; // requests sent, and the newest of them that was answered: an older answer is thrown away
     let answered = 0;
@@ -161,45 +164,55 @@
         return at.toDateString() === day.toDateString() ? 'Yesterday' : dayFormat.format(at);
     }
 
-    // Only takes out what's gone and puts what's new at the end, so the rest stays as it is while it's read, and a screen reader
+    const keyOf = (entry) => (entry.gives ? 'offer' : 'message') + entry.id;
+
+    // Only takes out what's gone and puts what's new in its place, so the rest stays as it is while it's read, and a screen reader
     // only reads out the new ones. It stays at the bottom when it was there already (or the newest is the player's own),
     // otherwise where they scrolled to.
     function render(chat) {
         version = chat.v;
-        shown = chat;
+        shown = [...chat.messages, ...chat.offers].sort((a, b) => new Date(a.time) - new Date(b.time));
         text.dataset.mentions = JSON.stringify(chat.mentions); // who the @ list offers (mentions.js)
-        empty.hidden = chat.messages.length > 0;
+        empty.hidden = shown.length > 0;
 
         const atBottom = isAtBottom();
-        const ids = new Set(chat.messages.map((entry) => String(entry.id)));
+        const hadFocus = list.contains(document.activeElement);
+        const keys = new Set(shown.map(keyOf));
         for (const item of [...list.children]) {
-            if (!ids.has(item.dataset.message)) item.remove();
+            if (!keys.has(item.dataset.entry)) item.remove();
         }
-        const last = Number(list.lastElementChild?.dataset.message ?? 0);
-        const added = chat.messages.filter((entry) => entry.id > last);
-        list.append(...added.map(chatItem));
+        if (hadFocus && !list.contains(document.activeElement)) list.focus({ preventScroll: true }); // it was on an offer that's gone
+        const kept = new Map([...list.children].map((item) => [item.dataset.entry, item]));
+        const added = shown.filter((entry) => !kept.has(keyOf(entry)));
+        for (const [n, entry] of shown.entries()) {
+            const item = kept.get(keyOf(entry)) ?? (entry.gives ? offerItem(entry) : chatItem(entry));
+            item.dataset.entry = keyOf(entry);
+            if (list.children[n] !== item) list.insertBefore(item, list.children[n] ?? null);
+        }
         dress();
         arrange();
-        if (added.length > 0 && (atBottom || last === 0 || added.at(-1).isYou)) {
+        const newest = shown.at(-1);
+        if (added.length > 0 && (atBottom || kept.size === 0 || (newest.isYou && added.includes(newest)))) {
             list.scrollTop = list.scrollHeight;
             // The first time, the font comes a moment later, and can make them longer
             if (document.fonts.status === 'loading') document.fonts.ready.then(() => { list.scrollTop = list.scrollHeight; });
         }
 
         if (added.length > 0) stirred = performance.now();
-        if (isReading() && !document.hidden) setSeen(chat.messages.at(-1)?.id ?? 0);
+        if (isReading() && !document.hidden) setSeen(newestMessage());
     }
+
+    const newestMessage = () => shown.findLast((entry) => !entry.gives)?.id ?? 0;
 
     /**
      * Writes the day over the first message of each day, and marks the ones that go on from the one above, so only the first has the
-     * picture and the name. Also done when the chat is opened, as yesterday's messages can still say Today.
+     * picture and the name. An offer always has them. Also done when the chat is opened, as yesterday's messages can still say Today.
      */
     function arrange() {
-        const byId = new Map(shown.messages.map((entry) => [String(entry.id), entry]));
         let above = null;
         let dayAbove = null;
-        for (const item of list.children) {
-            const entry = byId.get(item.dataset.message);
+        for (const [n, entry] of shown.entries()) {
+            const item = list.children[n];
             const day = dayOf(new Date(entry.time));
             let label = item.querySelector('.farm-chat-day');
             if (day === dayAbove) {
@@ -212,7 +225,7 @@
                 }
                 if (label.textContent !== day) label.textContent = day;
             }
-            item.classList.toggle('is-more', day === dayAbove && above.name === entry.name
+            item.classList.toggle('is-more', day === dayAbove && above.name === entry.name && !above.gives && !entry.gives
                 && new Date(entry.time) - new Date(above.time) < TOGETHER_MS);
             above = entry;
             dayAbove = day;
@@ -221,7 +234,7 @@
 
     /** Draws everyone's android as it looks now, so a new hat is on their old messages too. Only the ones that have changed. */
     function dress() {
-        for (const [n, { look }] of shown.messages.entries()) {
+        for (const [n, { look }] of shown.entries()) {
             const item = list.children[n];
             const looks = `${look.skin}/${look.hat}`;
             if (item.dataset.looks === looks) continue;
@@ -241,7 +254,6 @@
         item.className = 'farm-chat-item';
         item.classList.toggle('is-own', entry.isYou);
         item.classList.toggle('is-mention', !entry.isYou && entry.parts.some((part) => part.isYou));
-        item.dataset.message = entry.id;
         const name = document.createElement('span');
         name.className = 'farm-chat-name';
         name.textContent = entry.isYou ? 'You' : entry.name;
@@ -282,6 +294,21 @@
         }
         return item;
     }
+
+    /** An offer, as farmTrade.js shows it under Trade too. It keeps what's in it up to date, and its button works by itself. */
+    function offerItem(offer) {
+        const detail = { offer, item: null };
+        document.dispatchEvent(new CustomEvent('farm:offer', { detail }));
+        return detail.item;
+    }
+
+    // An offer in here was taken or taken down, or couldn't be: detail is why not, or ''. A poll that's on its way can be from before it, so this
+    // doesn't wait for that (request() throws the older answer away)
+    panel.addEventListener('farm:traded', ({ detail }) => {
+        hasTrouble = false;
+        tell(detail);
+        request(`${CHAT_URL}?${new URLSearchParams({ v: version })}`);
+    });
 
     async function remove(entry) {
         if (isSending || !confirm(entry.isYou ? 'Delete your message?' : `Delete the message from ${entry.name}?`)) return;
@@ -342,7 +369,7 @@
     document.addEventListener('visibilitychange', () => {
         if (document.hidden || !isReading()) return;
         arrange();
-        setSeen(Number(list.lastElementChild?.dataset.message ?? 0)); // what came just as the page was hidden
+        setSeen(newestMessage()); // what came just as the page was hidden
         poll();
     });
 })();

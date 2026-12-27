@@ -373,7 +373,7 @@
   right: -4px;
 }
 
-/* The offers, instead of the messages (farmTrade.js). An offer is a board or paper too, with what the player gets on its left */
+/* The offers, among the messages, or instead of them under Trade (farmTrade.js). An offer is a board or paper too, with what the player gets on its left */
 .is-trading > :not(.farm-trade) {
   display: none;
 }

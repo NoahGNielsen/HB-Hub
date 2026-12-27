@@ -1148,7 +1148,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. Trade shows the offers in it instead (farmTrade.js) -->
+        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. The offers to trade are among the messages, and Trade shows only them (farmTrade.js) -->
         <aside class="farm-chat-panel" id="farm-chat" aria-labelledby="farm-chat-title" data-farm-chat hidden>
             <div class="farm-chat-head">
                 <div class="farm-chat-heading">

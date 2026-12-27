@@ -1,7 +1,7 @@
 <?php
 // The JSON of trading in Growth out of hand, for farmTrade.js and farm.js (the rules and what's saved are in assets/php/games/farm/trade.php):
-// - GET ?v=version is the offers: {"v": version, "offers": [...], "people": [...], "isDone": bool} (hbHubFarmTrades(), and isDone
-//   from hbHubFarmTradeNews()). When it's still that version it's just {"v": version, "same": true}. Asked every few seconds while
+// - GET ?v=version is the offers: {"v": version, "offers": [...], "people": [...], "isDone": bool} (hbHubFarmTradeOffers(), hbHubFarmTradePeople(),
+//   and isDone from hbHubFarmTradeNews()). When it's still that version it's just {"v": version, "same": true}. Asked every few seconds while
 //   the offers are shown. With ?nav= the answer has "nav" too (hbHubNavRide()).
 // - POST does something with them. It's a save too (save.php), as it changes the game: it takes the same tab, from and moves, and at, when the player
 //   pressed the button (Unix ms), and does the moves first. Then action=make (gives and wants: JSON of item => how many, to: a user's id, or
@@ -18,7 +18,11 @@ hbHubGamesJson($hbHubUser); // blocked in settings, or not open yet
 
 $db = hbHubDatabase();
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $trades = hbHubFarmTrades($db, $hbHubUser) + ['isDone' => hbHubFarmTradeNews($db, $hbHubUser)['isDone']];
+    $trades = [
+        'offers' => hbHubFarmTradeOffers($db, $hbHubUser),
+        'people' => hbHubFarmTradePeople($db, $hbHubUser),
+        'isDone' => hbHubFarmTradeNews($db, $hbHubUser)['isDone'],
+    ];
     $version = md5(json_encode($trades, JSON_INVALID_UTF8_SUBSTITUTE));
     $response = ($_GET['v'] ?? null) === $version ? ['v' => $version, 'same' => true] : ['v' => $version] + $trades;
     $nav = hbHubNavRide($db, $hbHubUser);

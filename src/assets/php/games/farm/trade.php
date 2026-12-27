@@ -1,6 +1,7 @@
 <?php
 // Trading in Growth out of hand (HBHub-FarmTrades): players put up offers, and others take them. The Trade part of the chat's
-// panel shows them (farmTrade.js), and games/growth-out-of-hand/trade.php is its JSON.
+// panel shows them (farmTrade.js), and games/growth-out-of-hand/trade.php is its JSON. They're also in the chat, among the messages
+// (chat.php next to that).
 //
 // Every trade is worth the same for both of them, so nobody can be cheated and nobody can give a fortune away:
 // - An item is worth its usual price (hbHubFarmTradeWorth()), which is the same for everyone. Not what the market pays, as
@@ -387,12 +388,12 @@ function hbHubFarmTradePeople(PDO $db, array $user): array
 
 /**
  * The offers as the user sees them: the ones for them first, then their own, then the ones for anyone, the newest first. gives, wants and coins are
- * the maker's side, as in the table. until is in UTC (ISO 8601).
+ * the maker's side, as in the table. time, when it was put up, and until are in UTC (ISO 8601).
  *
- * @return array{offers: list<array{id: int, name: string, look: array{skin: ?string, hat: ?string}, isYou: bool, isForYou: bool,
- *     to: ?string, gives: object, wants: object, coins: int, until: string}>, people: list<array{id: int, name: string}>}
+ * @return list<array{id: int, name: string, look: array{skin: ?string, hat: ?string}, isYou: bool, isForYou: bool,
+ *     to: ?string, gives: object, wants: object, coins: int, time: string, until: string}>
  */
-function hbHubFarmTrades(PDO $db, array $user): array
+function hbHubFarmTradeOffers(PDO $db, array $user): array
 {
     $userId = (int) $user['userId'];
     $rows = $db->query('SELECT t.*, t.tradeTimestamp + INTERVAL ' . HBHUB_FARM_TRADE_HOURS . ' HOUR AS tradeUntil, u.userName, o.userName AS toName
@@ -404,21 +405,19 @@ function hbHubFarmTrades(PDO $db, array $user): array
         ORDER BY t.tradeToUserId <=> ' . $userId . ' DESC, t.userId = ' . $userId . ' DESC, t.tradeId DESC
         LIMIT ' . HBHUB_FARM_TRADES_SHOWN)->fetchAll();
     $looks = hbHubFarmChatLooks($db, array_column($rows, 'userId'));
-    return [
-        'offers' => array_map(static fn (array $row): array => [
-            'id' => (int) $row['tradeId'],
-            'name' => $row['userName'],
-            'look' => $looks[(int) $row['userId']] ?? ['skin' => null, 'hat' => null],
-            'isYou' => (int) $row['userId'] === $userId,
-            'isForYou' => (int) $row['tradeToUserId'] === $userId,
-            'to' => $row['toName'],
-            'gives' => json_decode($row['tradeGives'], false, 2, JSON_THROW_ON_ERROR),
-            'wants' => json_decode($row['tradeWants'], false, 2, JSON_THROW_ON_ERROR),
-            'coins' => (int) $row['tradeCoins'],
-            'until' => str_replace(' ', 'T', $row['tradeUntil']) . 'Z',
-        ], $rows),
-        'people' => hbHubFarmTradePeople($db, $user),
-    ];
+    return array_map(static fn (array $row): array => [
+        'id' => (int) $row['tradeId'],
+        'name' => $row['userName'],
+        'look' => $looks[(int) $row['userId']] ?? ['skin' => null, 'hat' => null],
+        'isYou' => (int) $row['userId'] === $userId,
+        'isForYou' => (int) $row['tradeToUserId'] === $userId,
+        'to' => $row['toName'],
+        'gives' => json_decode($row['tradeGives'], false, 2, JSON_THROW_ON_ERROR),
+        'wants' => json_decode($row['tradeWants'], false, 2, JSON_THROW_ON_ERROR),
+        'coins' => (int) $row['tradeCoins'],
+        'time' => str_replace(' ', 'T', $row['tradeTimestamp']) . 'Z',
+        'until' => str_replace(' ', 'T', $row['tradeUntil']) . 'Z',
+    ], $rows);
 }
 
 /**
