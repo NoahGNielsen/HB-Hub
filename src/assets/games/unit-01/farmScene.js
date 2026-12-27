@@ -308,6 +308,11 @@
     const HOUSE = { inside: 0.06, foot: 12, wall: 46, roof: 48, knee: 1, part: 0.76 };
     const HOUSE_BOX = { left: -60, top: -134, width: 120, height: 166 }; // what one of its parts covers around its tile's middle
     const DOOR_BOX = { left: -74, top: -78, width: 76, height: 104 }; // and its door, which is beside its tile's middle
+    // The thin hoses that hang from its roof and drip on what grows under them: where they are over each tile, from its middle, how many pixels long they are, how
+    // long it takes from one drop to the next, and which part of that it falls from the end of the hose and has landed at. They're short and evenly
+    // spread, as those behind each other look like one long cable otherwise
+    const HOSES = { spots: [[-0.125, 0.125], [0.125, -0.125]], long: 19, dripMs: 1700, falls: 0.42, lands: 0.76 };
+    const HOSE_BOX = { left: -4, top: -3, width: 8, height: 26 }; // what one of them covers around where it hangs from
     const ONE_PLANT = ['squash', 'pumpkin', 'moonmelon', 'vineBerry']; // the crops with one big plant on a tile, instead of four
 
     /** The small shapes everything is made of, on that canvas. */
@@ -2738,6 +2743,25 @@
         const [back, front] = [[one, two], [four, three]].map(([left, right]) => [levelUp(left[0]), left[1], left[2]].map((n, k) => n + ([levelUp(right[0]), right[1], right[2]][k] - n) * along));
         const [up, col, row] = back.map((n, k) => n + (front[k] - n) * down);
         return beside(col, row, up);
+    }
+
+    /** How high up the roof over a tile of a custom one is at that point, in tiles from its middle (see roofParts()). */
+    function shapeRoofUp({ corners }, col, row) {
+        const [one, two, three, four] = corners.map(([level]) => levelUp(level));
+        if (corners.every(([level]) => level === 0)) return HOUSE.wall + PEAK * (1 - 2 * Math.max(Math.abs(col), Math.abs(row))); // the little pyramid
+        const [along, down] = [col + 0.5, row + 0.5];
+        if (two === four) return along > down ? one + (two - one) * along + (three - two) * down : one + (four - one) * down + (three - four) * along;
+        return along + down < 1 ? one + (two - one) * along + (four - one) * down : three + (four - three) * (1 - along) + (two - three) * (1 - down);
+    }
+
+    /** One of a greenhouse's hoses with its brass nozzle, under the point it hangs from. */
+    function paintHose(ctx) {
+        const b = pen(ctx);
+        const end = HOSES.long;
+        b.line(COLOURS.visor, 2.2, [0, 0], [0, end - 4]);
+        b.line(COLOURS.metalDark, 0.8, [-0.5, 0], [-0.5, end - 4]);
+        b.line(COLOURS.brassDark, 4, [0, end - 4], [0, end - 1]);
+        b.line(COLOURS.brass, 2, [-0.6, end - 4], [-0.6, end - 1.4]);
     }
 
     const HOUSE_PLATE = 58; // how high up the middle of the plate with its number is
@@ -5909,7 +5933,8 @@
         // ----- The greenhouses (see "Greenhouses" in farmRules.js). One stands over its tiles, and what's in it has to be seen and hit
         // as anywhere else. So its glass is almost clear, and fades (see glassSee) while the android is in it or beside it, or the mouse is on one of its tiles.
         // It's drawn a tile at a time by draw(): its back walls before the tiles they're behind, and the roof and the front walls after the ones
-        // under them. With power its lamps are on, and at night all of it glows, over the dark and out on the field (drawHouseLights()).
+        // under them. Hoses hang from its roof over every tile, and drip on it while there's power (drawDrips()).
+        // With power its lamps are on, and at night all of it glows, over the dark and out on the field (drawHouseLights()).
         // In drone view it's only a frame around its tiles with its number (drawHousesAbove())
 
         const SIZE = CONFIG.greenhouseSize;
@@ -5976,8 +6001,61 @@
             if (col === 0) drawGlass('left', 0, row, x, y, light);
         }
 
-        /** And what's over it and in front of it. The lamps hang under the ridge. */
+        /** How high up a greenhouse's roof is over that tile of it, that far from the tile's middle. */
+        const roofOver = ({ look }, col, row, c, r) => (look ? shapeRoofUp(look.tileAt(col, row), c, r) : roofUp(col - (SIZE - 1) / 2 + c, SIZE / 2 - HOUSE.inside));
+
+        /** The hoses over a tile of a greenhouse (see HOSES). They don't fade with the glass: they're too thin to hide anything. */
+        function drawHoses(house, col, row, x, y) {
+            const picture = pictureOf('hose', HOSE_BOX, paintHose); // a small one, as there can be thousands of them
+            for (const [c, r] of HOSES.spots) {
+                const [aside, down] = beside(c, r, roofOver(house, col, row, c, r) - 1);
+                copyPicture(ctx, lens, picture, HOSE_BOX, x + aside, y + down);
+            }
+        }
+
+        /**
+         * The water that drips from them on tile i, in that column and row of the greenhouse, which is why its soil is always wet: a drop grows at
+         * the end of the hose, falls, and leaves a little ring where it lands. Each hose has its own time. Only with power, as nothing is watered
+         * in there without.
+         */
+        function drawDrips(house, houseCol, houseRow, i, x, y, now, still) {
+            if (!house.lit || isPlain()) return;
+            const { spots, long, dripMs, falls, lands } = HOSES;
+            const rings = [];
+            ctx.fillStyle = COLOURS.water;
+            ctx.beginPath(); // the drops, all in one go
+            spots.forEach(([col, row], n) => {
+                const luck = (i * 0.618 + n * 0.41) % 1;
+                const part = still ? luck * lands : (now / (dripMs * (0.85 + 0.3 * luck)) + luck) % 1;
+                const [aside, down] = beside(col, row);
+                const [dropX, floor] = [x + aside, y + down];
+                if (part >= lands) {
+                    rings.push([dropX, floor, (part - lands) / (1 - lands)]);
+                    return;
+                }
+                const size = 2.6 * Math.min(1, part / falls);
+                const fallen = Math.max(0, (part - falls) / (lands - falls)) ** 2; // faster and faster
+                const dropY = floor - (roofOver(house, houseCol, houseRow, col, row) - long - 3) * (1 - fallen);
+                ctx.moveTo(dropX, dropY - size * 2.1); // pointed at the top
+                ctx.lineTo(dropX + size * 0.87, dropY - size * 0.5);
+                ctx.arc(dropX, dropY, size, -Math.PI / 6, Math.PI * 7 / 6);
+                ctx.closePath();
+            });
+            ctx.fill();
+            for (const [ringX, ringY, part] of rings) {
+                ctx.globalAlpha = 0.9 * (1 - part);
+                ctx.strokeStyle = COLOURS.waterLight;
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.ellipse(ringX, ringY, 2 + 8 * part, 1 + 4 * part, 0, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /** And what's over it and in front of it. The lamps hang under the ridge, and the hoses over every tile. */
         function drawHouseFront(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
+            drawHoses(house, col, row, x, y);
             if (house.look) {
                 const tile = house.look.tileAt(col, row);
                 if (tile.lamp) drawHouseLamp(house, x, y, tile.lamp);
@@ -8032,6 +8110,7 @@
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
                     drawMoles(mole, i, now, still);
                     if (!roof) continue;
+                    if (tile.tilled && !vine) drawDrips(...roof, i, x, y, now, still);
                     drawHouseFront(...roof, x, y);
                     if (roof[0].look) drawShapeTrickles(roof[0], roof[0].look.tileAt(roof[1], roof[2]), x, y, now, still);
                     else if (roof[1] === SIZE - 1 && roof[2] === SIZE - 1) drawTrickles(roof[0], now, still);
