@@ -672,7 +672,16 @@
         const hasPurge = (s) => (s.fertilisers[CONFIG.purge] ?? 0) > 0;
 
         /**
-         * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it starts dying, also what's healthy
+         * The tiles Purge Powder on tile i reaches: that one and the 8 around it, but not through the glass of a greenhouse. From
+         * outside it doesn't get into one, and from inside it doesn't get out, or into the greenhouse next door.
+         */
+        function purgeArea(s, i) {
+            const house = houseOf(s, i);
+            return [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && houseOf(s, n) === house);
+        }
+
+        /**
+         * A drone puts Purge Powder on tile i: everything on it and the 8 tiles around it (purgeArea()) starts dying, also what's healthy
          * (see "Sickness"). The fertilizer and the sickness are gone at once, and so is a golden crop on one of them or on a
          * giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
          * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilize there again. All of
@@ -681,7 +690,7 @@
          */
         function purge(s, i) {
             burn(s, i);
-            const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && s.tiles[n].tilled);
+            const area = purgeArea(s, i).filter((n) => s.tiles[n].tilled);
             s.fertilisers[CONFIG.purge]--;
             if (s.golden && (giantOf(s, s.golden.tile) ?? [s.golden.tile]).some((n) => area.includes(n))) nextGolden(s, s.time);
             for (const n of area) {
@@ -1040,10 +1049,10 @@
             return hits + 1 < needs && (why === null || why === 'isShielded');
         }
 
-        /** Purge Powder on tile i does this to the vines on it and the 8 tiles around: they're gone, and one root or the heart takes a hit. */
+        /** Purge Powder on tile i does this to the vines on it and the 8 tiles around (purgeArea()): they're gone, and one root or the heart takes a hit. */
         function burn(s, i) {
             if (s.vines.on.length === 0) return;
-            const area = [-1, 0, 1].flatMap((rows) => [-1, 0, 1].map((cols) => beside(s, i, cols, rows))).filter((n) => n !== -1 && s.tiles[n].vine);
+            const area = purgeArea(s, i).filter((n) => s.tiles[n].vine);
             const head = canBurn(s, s.tiles[i]) ? s.tiles[i].vine.root : -1;
             strip(s, area.filter((n) => s.tiles[n].vine.kind === 'vine'));
             if (head !== -1) strike(s, head);
@@ -1159,6 +1168,7 @@
         // - Without (GLASS) it's only a shelter: crops grow as they do outside when it's cloudy, and have to be watered.
         // - Rain, sun and drought don't reach the soil and the crops in it either way, and neither do crows and moles
         //   (isSafe()). Sprinklers do, from both sides of the glass, and so do weeds, sickness and what's wrong with a strain.
+        //   Purge Powder stays on its own side of the glass (purgeArea()).
         // - A crop with `glass` can only be planted in one (needsGlass()), and only grows when it has power: without, or when the greenhouse has been moved
         //   away, it stands still (standsStill()), but nothing happens to it. The drones don't plant it outside either (canReplant()).
         // - A crop that sleeps by day (the Moonmelon) stands still under the lamps, as it never gets dark there.
@@ -2966,7 +2976,7 @@
 
         /**
          * The tiles the other drones than n are flying to or working on, which it leaves to them: with the rest of the giant
-         * for one that harvests it, and the 8 tiles around for a purge. look: lookOf().
+         * for one that harvests it, and all the tiles a purge reaches (purgeArea()). look: lookOf().
          */
         function aimedAt(s, n, room, look) {
             const tiles = new Set();
@@ -2976,7 +2986,7 @@
                 const tile = s.tiles[i];
                 tiles.add(i);
                 if (canPurge(s, tile, other.kind)) {
-                    for (const rows of [-1, 0, 1]) for (const cols of [-1, 0, 1]) tiles.add(beside(s, i, cols, rows));
+                    purgeArea(s, i).forEach((one) => tiles.add(one));
                 } else if (tile.crop !== null && CROPS[tile.crop].giant && droneLook(s, other.kind, i, room, look) === 'h') {
                     const corner = (look.of ??= giants(s))[i];
                     if (corner !== -1) giantSquare(corner).forEach((one) => tiles.add(one));
@@ -4183,7 +4193,7 @@
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, avoidsOf, isBuyoutOpen, isPaintOpen, buyoutCost, marketSize, loadWorth, commissionOf,
-            seedOf, researched, researchedLevels, researchCost, researchMs, inResearch, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying,
+            seedOf, researched, researchedLevels, researchCost, researchMs, inResearch, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying, purgeArea,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins, income,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
             isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,

@@ -7211,13 +7211,8 @@
                 one.done = drone.done; // only the last job, when there were more since the last frame
                 const tile = s.tiles[drone.tile];
                 const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser', v: 'vine' }[drone.job];
-                if (drone.job === 'k') { // on the tile and the 8 around it
-                    for (const rows of [-1, 0, 1]) {
-                        for (const cols of [-1, 0, 1]) {
-                            const i = R.beside(s, drone.tile, cols, rows);
-                            if (i !== -1) burst(i, 'fertiliser', CONFIG.purge);
-                        }
-                    }
+                if (drone.job === 'k') { // on the tile and the 8 around it, but not through the glass of a greenhouse
+                    for (const i of R.purgeArea(s, drone.tile)) burst(i, 'fertiliser', CONFIG.purge);
                 } else if (drone.job === 'h' && titans.has(drone.tile)) {
                     float(drone.tile, 'Giant!', true);
                     burst(drone.tile, 'gold');

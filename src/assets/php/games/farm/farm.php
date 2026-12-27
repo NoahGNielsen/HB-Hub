@@ -93,7 +93,8 @@ const HBHUB_FARM_BERRY_AWAY_MS = 300000;
 // needs: the upgrade (HBHUB_FARM_SHOP) that opens it instead, as it isn't in the tree itself.
 // HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertilizer
 // Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8
-// around it, and the sickness with it (see "Sickness" in farmRules.js). The crops take PURGE_MS to die, and then they've
+// around it, and the sickness with it (see "Sickness" in farmRules.js), but not through the glass of a greenhouse, from either
+// side (the owner's idea). The crops take PURGE_MS to die, and then they've
 // wilted and have to be cleared by a Tiller Drone (or the shovel). That's the owner's idea, the prices are untuned.
 // Some of it stays in the soil, so the next crop there takes RESIDUE_SLOW longer to grow and is low quality, which is tasty the
 // other way round: it sells for POOR_LOSS less. That's the owner's idea too, how much slower is an untuned first pick.
@@ -2649,7 +2650,26 @@ function hbHubFarmHasPurge(array $state): bool
 }
 
 /**
- * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it starts dying, also what's healthy (see
+ * The tiles Purge Powder on tile $i reaches: that one and the 8 around it, but not through the glass of a greenhouse. From
+ * outside it doesn't get into one, and from inside it doesn't get out, or into the greenhouse next door.
+ */
+function hbHubFarmPurgeArea(array $state, int $i): array
+{
+    $house = hbHubFarmHouseOf($state, $i);
+    $area = [];
+    foreach ([-1, 0, 1] as $rows) {
+        foreach ([-1, 0, 1] as $cols) {
+            $n = hbHubFarmBeside($state, $i, $cols, $rows);
+            if ($n !== -1 && hbHubFarmHouseOf($state, $n) === $house) {
+                $area[] = $n;
+            }
+        }
+    }
+    return $area;
+}
+
+/**
+ * A drone puts Purge Powder on tile $i: everything on it and the 8 tiles around it (hbHubFarmPurgeArea()) starts dying, also what's healthy (see
  * "Sickness" in farmRules.js). The fertilizer and the sickness are gone at once, and so is a golden crop on one of them or
  * on a giant that reaches in. What's dying or has wilted there already stays as it is. Soil with nothing on it stays
  * tilled, and so do sprinklers and scarecrows, and once it's cleared the drones plant and fertilize there again. All
@@ -2659,15 +2679,7 @@ function hbHubFarmHasPurge(array $state): bool
 function hbHubFarmPurge(array &$state, int $i): void
 {
     hbHubFarmBurn($state, $i);
-    $area = [];
-    foreach ([-1, 0, 1] as $rows) {
-        foreach ([-1, 0, 1] as $cols) {
-            $n = hbHubFarmBeside($state, $i, $cols, $rows);
-            if ($n !== -1 && $state['tiles'][$n]['tilled']) {
-                $area[] = $n;
-            }
-        }
-    }
+    $area = array_values(array_filter(hbHubFarmPurgeArea($state, $i), static fn (int $n): bool => $state['tiles'][$n]['tilled']));
     $state['fertilisers'][HBHUB_FARM_PURGE]--;
     if ($state['golden'] !== null && array_intersect(hbHubFarmGiantOf($state, $state['golden']['tile']) ?? [$state['golden']['tile']], $area) !== []) {
         hbHubFarmNextGolden($state, $state['time']);
@@ -3266,7 +3278,7 @@ function hbHubFarmBurn(array &$state, int $i): void
         return;
     }
     $head = hbHubFarmCanBurn($state, $state['tiles'][$i]) ? $state['tiles'][$i]['vine']['root'] : -1;
-    hbHubFarmStrip($state, hbHubFarmVinesAround($state, $i));
+    hbHubFarmStrip($state, array_values(array_intersect(hbHubFarmVinesAround($state, $i), hbHubFarmPurgeArea($state, $i)))); // only on its own side of a greenhouse's glass
     if ($head !== -1) {
         hbHubFarmStrike($state, $head);
     }
@@ -5870,7 +5882,7 @@ function hbHubFarmReplug(array &$state): void
 
 /**
  * The tiles the other drones than $n are flying to or working on, which it leaves to them, as the keys of the array: with
- * the rest of the giant for one that harvests it, and the 8 tiles around for a purge. $look: hbHubFarmLookOf().
+ * the rest of the giant for one that harvests it, and all the tiles a purge reaches (hbHubFarmPurgeArea()). $look: hbHubFarmLookOf().
  */
 function hbHubFarmAimedAt(array $state, int $n, bool $room, array &$look): array
 {
@@ -5883,10 +5895,8 @@ function hbHubFarmAimedAt(array $state, int $n, bool $room, array &$look): array
         $tile = $state['tiles'][$i];
         $tiles[$i] = true;
         if (hbHubFarmCanPurge($state, $tile, $other['kind'])) {
-            foreach ([-1, 0, 1] as $rows) {
-                foreach ([-1, 0, 1] as $cols) {
-                    $tiles[hbHubFarmBeside($state, $i, $cols, $rows)] = true;
-                }
+            foreach (hbHubFarmPurgeArea($state, $i) as $one) {
+                $tiles[$one] = true;
             }
         } elseif ($tile['crop'] !== null && isset(HBHUB_FARM_CROPS[$tile['crop']]['giant']) && hbHubFarmDroneLook($state, $other['kind'], $i, $room, $look) === 'h') {
             $corner = ($look['of'] ??= hbHubFarmGiants($state))[$i];
