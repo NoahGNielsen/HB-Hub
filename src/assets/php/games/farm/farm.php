@@ -397,7 +397,7 @@ const HBHUB_FARM_DRONE_SKINS = [
     'gold' => ['name' => 'Solid Gold', 'cost' => 25000, 'body' => '#ffd84a', 'pattern' => 'spots', 'mark' => '#fffbe0'],
 ];
 
-// The android's paint jobs, sold in the Paint popup once 'paintShop' is unlocked (the move "paint"). Only how it looks. Unlike a
+// The android's paint jobs, sold in the Android popup once 'paintShop' is unlocked (the move "paint"). Only how it looks. Unlike a
 // drone's, one that's been bought is the player's for good (`skins` in the save), as there's only one android. cost: the first time.
 // body, shade and dark: the metal in the light, in the shade, and the legs, arms and neck. number: the 01 on its back, which has to
 // be easy to read on the body. band: the one on its hat. pattern and mark: as a drone's, on the body, with a plain plate under the 01.

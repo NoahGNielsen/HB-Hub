@@ -879,25 +879,43 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The android: what it has on or off, its hats and its paint jobs (the moves "wear", "hat" and "paint" in farmRules.js). Its pictures are drawn by farmScene.js, the same as on the farm -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="android" aria-labelledby="farm-android-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
-                    <h2 id="farm-android-title">Your android</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+        <!-- The android: a workshop where it gets dressed. It stands on a lift in front of a mirror, over the hooks for what it can have on or off, and its hats
+             hang on a pegboard over its cans of paint (the moves "wear", "hat" and "paint" in farmRules.js, see "The android" in farm.js). What it has on is
+             gone from the wall, with only its outline left. The pictures are drawn by farmScene.js, the same as on the farm. The look is "The android" in farm.css -->
+        <dialog class="farm-window farm-workshop" data-farm-popup="android" aria-labelledby="farm-android-title">
+            <div class="farm-shutter" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-android-title">Android</h2>
+                    <p class="farm-coins"><span data-farm-android-coins>0</span> <span class="farm-coins-unit" data-farm-android-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p class="farm-popup-coins">You have <span data-farm-android-coins></span></p>
-                <div class="farm-android-stage">
-                    <canvas width="288" height="352" role="img" aria-label="Your android from the front" data-farm-android-front></canvas>
-                    <canvas width="288" height="352" role="img" aria-label="Your android from behind, with 01 on its back" data-farm-android-back></canvas>
+                <div class="farm-workshop-room">
+                    <div class="farm-fitting">
+                        <div class="farm-fitting-stage" data-farm-android-stage>
+                            <div class="farm-mirror"><canvas width="432" height="528" role="img" aria-label="Your android from behind, in the mirror" data-farm-android-mirror></canvas></div>
+                            <div class="farm-lift" aria-hidden="true"></div>
+                            <canvas class="farm-fitting-android" width="432" height="528" role="img" aria-label="Your android from the front" data-farm-android-front></canvas>
+                        </div>
+                        <ul class="farm-gear" aria-label="Equipment" data-farm-android-wear></ul>
+                    </div>
+                    <div class="farm-window-scroll">
+                        <h3>Hats</h3>
+                        <ul class="farm-pegs" data-farm-android-hats></ul>
+                        <h3>Paint jobs</h3>
+                        <ul class="farm-pegs farm-cans" data-farm-android-skins></ul>
+                    </div>
                 </div>
-                <h3 class="farm-popup-subtitle">Equipment</h3>
-                <ul class="farm-list" data-farm-android-wear></ul>
-                <h3 class="farm-popup-subtitle">Hats</h3>
-                <ul class="farm-fertilisers farm-drone-skins farm-android-hats" data-farm-android-hats></ul>
-                <h3 class="farm-popup-subtitle">Paint jobs</h3>
-                <p>Only for the looks. A paint job you have bought is yours, so you can change back to it for free.</p>
-                <ul class="farm-fertilisers farm-drone-skins farm-android-skins" data-farm-android-skins></ul>
+                <div class="farm-window-foot">
+                    <div class="farm-fitting-about" aria-live="polite">
+                        <p class="farm-fitting-name" data-farm-android-name></p>
+                        <p data-farm-android-text></p>
+                    </div>
+                    <button type="button" class="casino-btn" data-farm-android-undo hidden>Put it back</button>
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-android-buy hidden></button>
+                </div>
             </div>
         </dialog>
 

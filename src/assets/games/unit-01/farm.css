@@ -1322,35 +1322,6 @@
   margin-top: 12px;
 }
 
-/* Your android: it stands on a bit of its farm, from the front and from behind, over what it can have on and the cards with its hats and paint jobs */
-.farm-android-stage {
-  margin: 12px 0 16px;
-  display: flex;
-  justify-content: center;
-  gap: clamp(8px, 6vw, 48px);
-  border-radius: 14px;
-  background: linear-gradient(#a9d8f2 62%, #57984c 62%);
-  overflow: hidden;
-}
-
-.farm-android-stage canvas {
-  width: 144px;
-  max-width: 45%;
-  height: auto;
-}
-
-.farm-android-skins canvas {
-  width: 40px;
-  height: 60px;
-  grid-row: 1 / 3;
-}
-
-.farm-android-hats canvas {
-  width: 48px;
-  height: 48px;
-  grid-row: 1 / 3;
-}
-
 .farm-drone-sell {
   width: 100%;
   background: color-mix(in srgb, var(--text) 10%, var(--background));
@@ -1376,7 +1347,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power and Contracts have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts and the android have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -3169,7 +3140,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power and Contracts have it */
+/* What's under the tabs' own part, out of what scrolls. Progress, a finished chapter, the Silo, the Barn, the Market, Power, Contracts and the android have it */
 .farm-window-foot {
   padding: 12px 24px;
   display: grid;
@@ -7803,5 +7774,525 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-drone-skins {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The android: the workshop where it gets dressed. A roller door that's rolled up on top, a mint green pegboard for a wall, and a workbench at the bottom with
+   what was pressed last. On the left it stands on a lift in front of a mirror, over the hooks with its equipment, and the hats and the paint are on the
+   wall. What it has on isn't there, but its outline is, as on a wall for tools */
+.farm-workshop {
+  --farm-door: var(--farm-awning-height, 62px);
+  --farm-ink: #18302a;
+  --farm-green: #2c594c;
+  --farm-paper: #fffdf4;
+  --farm-android-most: 300px;
+  --farm-lift: min(50px, 15cqh); /* how far up the top of the lift is on the stage */
+  --farm-android: min(var(--farm-android-most), (100cqh - var(--farm-lift) - 6px) * 1.09); /* how tall its picture is: there's always room for a tall hat. Its feet are 7/80 up in it */
+  --text: var(--farm-ink);
+  --secondary: #bcd8ca;
+  --background: rgba(24, 48, 42, 0.12);
+  min-height: var(--farm-window-most);
+}
+
+/* The door, rolled up in its case, with its last slats and the rubber edge under it */
+.farm-shutter {
+  height: var(--farm-door);
+  margin: 0 calc(-1 * var(--farm-awning-out));
+  position: relative;
+  z-index: 1;
+  flex: none;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(#4b8272, #6fa594 22%, #3f7364 58%, #234a3f);
+}
+
+.farm-shutter::before {
+  content: "";
+  height: 22px;
+  position: absolute;
+  inset: auto var(--farm-awning-out) -10px;
+  background: linear-gradient(#3a6d5e 0 7px, #274f43 0 8px, #3a6d5e 0 15px, #1b2530 0);
+  box-shadow: 0 5px 8px rgba(24, 48, 42, 0.3);
+}
+
+/* Its handle */
+.farm-shutter::after {
+  content: "";
+  width: 92px;
+  height: 9px;
+  position: absolute;
+  bottom: -5px;
+  left: calc(50% - 46px);
+  border-radius: 5px;
+  background: linear-gradient(#ffb27d, var(--accent) 45%);
+}
+
+.farm-workshop .farm-window-body {
+  background: radial-gradient(circle, rgba(24, 48, 42, 0.26) 1.8px, transparent 2.3px) 1px 5px / 22px 22px, var(--secondary);
+}
+
+.farm-workshop .farm-window-head {
+  padding-top: 22px;
+}
+
+.farm-workshop .farm-coins-unit {
+  color: inherit;
+}
+
+/* No holes behind what's written on the wall */
+.farm-workshop :is(.farm-window-head :is(h2, .farm-coins), .farm-window-scroll h3) {
+  border-radius: 6px;
+  background: var(--secondary);
+  box-shadow: 0 0 0 3px var(--secondary);
+}
+
+.farm-workshop button:focus-visible {
+  outline: 3px solid var(--farm-ink);
+}
+
+.farm-workshop-room {
+  min-height: 0;
+  padding-left: 24px;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+
+.farm-fitting {
+  min-height: 0;
+  padding-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Where it stands: a dark corner, so its lamp can be seen */
+.farm-fitting-stage {
+  min-height: 0;
+  position: relative;
+  flex: 1;
+  container-type: size;
+  overflow: hidden;
+  border: 6px solid var(--farm-paper);
+  border-radius: 6px;
+  background: linear-gradient(transparent calc(100% - 78px), #56706a 0 calc(100% - 75px), #465d58 0), linear-gradient(#1f4239, var(--farm-green));
+  box-shadow: 0 4px 10px rgba(24, 48, 42, 0.3);
+}
+
+.farm-fitting-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(190px 190px at 42% calc(100% - var(--farm-lift) - var(--farm-android) * 0.72), rgba(255, 214, 140, 0.55), transparent);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.farm-fitting-stage.is-lit::before {
+  opacity: 1;
+}
+
+.farm-fitting-android {
+  height: var(--farm-android);
+  position: absolute;
+  bottom: calc(var(--farm-lift) - var(--farm-android) * 0.0875);
+  left: 40%;
+  translate: -50%;
+  transform-origin: 50% 91%;
+}
+
+/* The lift: a round steel plate with an orange edge */
+.farm-lift {
+  width: calc(var(--farm-android) * 0.62);
+  height: 40px;
+  position: absolute;
+  bottom: calc(var(--farm-lift) - 26px);
+  left: 40%;
+  translate: -50%;
+}
+
+.farm-lift::before,
+.farm-lift::after {
+  content: "";
+  height: 32px;
+  position: absolute;
+  inset: auto 0 0;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #c4530f, var(--accent) 35%, #c4530f);
+  box-shadow: 0 6px 6px rgba(0, 0, 0, 0.3);
+}
+
+.farm-lift::after {
+  bottom: 8px;
+  background: linear-gradient(90deg, #aab6c1, #dfe5eb 40%, #9aa6b2);
+  box-shadow: none;
+}
+
+/* The mirror on its foot, with the android from behind in it */
+.farm-mirror {
+  width: calc(var(--farm-android) * 0.39);
+  height: calc(var(--farm-android) * 0.8);
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--farm-lift) - 4px);
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 6px solid #d9a63c;
+  border-radius: 60px 60px 8px 8px;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.35) 0 48%, transparent 0 54%, rgba(255, 255, 255, 0.35) 0 58%, transparent 0), linear-gradient(#a8cfd6, #d5e9ea);
+}
+
+.farm-mirror canvas {
+  height: calc(var(--farm-android) * 0.6);
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  translate: -50%;
+}
+
+/* What hangs on the wall: a picture, its name, and a paper tag. The outline is the same picture, all dark and almost see-through */
+.farm-gear,
+.farm-pegs {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  list-style: none;
+}
+
+.farm-gear {
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.farm-pegs {
+  grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); /* 5 when it's as wide as it gets */
+  gap: 4px 6px;
+}
+
+.farm-look {
+  width: 100%;
+  padding: 2px 2px 6px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--farm-ink);
+  font: inherit;
+  text-align: center;
+  cursor: var(--farm-point);
+}
+
+/* The peg, that only shows when nothing hangs on it */
+.farm-look::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  top: 18px;
+  left: calc(50% - 5px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffe6a8, #d9a63c 45%, #9c7226);
+  box-shadow: 0 2px 2px rgba(24, 48, 42, 0.4);
+}
+
+.farm-look :is(canvas, .farm-icon) {
+  position: relative;
+  filter: drop-shadow(0 3px 2px rgba(24, 48, 42, 0.35));
+  transition: translate 0.15s;
+}
+
+.farm-look canvas {
+  width: 76px;
+  height: auto;
+}
+
+.farm-look .farm-icon {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 4px;
+}
+
+.farm-look:hover :is(canvas, .farm-icon) {
+  translate: 0 -4px;
+}
+
+.farm-look:is([aria-pressed="true"], [aria-checked="true"]) :is(canvas, .farm-icon) {
+  filter: brightness(0) opacity(0.24);
+  translate: none;
+}
+
+.farm-look:is([aria-pressed="true"], [aria-checked="true"])::before {
+  z-index: 1; /* in front of the outline */
+}
+
+.farm-look-name {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: var(--secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.farm-look-tag {
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--farm-paper);
+  box-shadow: 0 1px 2px rgba(24, 48, 42, 0.35);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-look.is-dear .farm-look-tag {
+  color: #9b2c17;
+}
+
+.farm-look:is([aria-pressed="true"], [aria-checked="true"]) .farm-look-tag {
+  background: #ff8a3d;
+  color: var(--farm-ink);
+}
+
+/* The cans stand on a shelf, one for each row, and aren't gone from it when they're used: the brush is on the one that is */
+.farm-cans .farm-look::before {
+  width: auto;
+  height: 7px;
+  inset: 56px -3px auto;
+  border-radius: 0;
+  background: linear-gradient(#fffdf4 2px, #d5cfb9 0);
+}
+
+.farm-cans .farm-look[aria-pressed="true"] canvas {
+  filter: drop-shadow(0 3px 2px rgba(24, 48, 42, 0.35));
+}
+
+.farm-cans .farm-look[aria-pressed="true"]::before {
+  z-index: auto;
+}
+
+.farm-cans .farm-look-name {
+  margin-top: 8px;
+}
+
+.farm-workshop .farm-window-scroll {
+  padding: 0 24px 6px 22px;
+  border-top: none;
+}
+
+.farm-workshop .farm-window-scroll h3 {
+  width: fit-content;
+  margin: 4px 0 2px;
+  font-weight: 700;
+}
+
+.farm-workshop .farm-window-scroll h3:first-child {
+  margin-top: 0;
+}
+
+/* The workbench */
+.farm-workshop .farm-window-foot {
+  --text: var(--farm-paper);
+  min-height: 82px;
+  box-sizing: border-box;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 4px 10px;
+  border-top: 9px solid #c9a06a;
+  background: linear-gradient(rgba(0, 0, 0, 0.28), transparent 10px), var(--farm-green);
+  color: var(--text);
+}
+
+.farm-fitting-about {
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.farm-fitting-about .farm-fitting-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.farm-workshop .farm-window-foot .casino-btn {
+  min-height: 46px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-workshop .farm-window-foot .casino-btn:not(.casino-btn-primary) {
+  border-color: transparent;
+  background: rgba(255, 253, 244, 0.16);
+  color: var(--text);
+}
+
+.farm-workshop .farm-window-foot .casino-btn:not(.casino-btn-primary):hover {
+  background: rgba(255, 253, 244, 0.26);
+}
+
+.farm-workshop .farm-window-foot .casino-btn:disabled {
+  background: rgba(0, 0, 0, 0.22);
+  color: rgba(255, 253, 244, 0.8);
+  opacity: 1;
+}
+
+.farm-workshop .farm-window-foot button:focus-visible {
+  outline-color: var(--farm-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-look :is(canvas, .farm-icon),
+  .farm-fitting-stage::before {
+    transition: none;
+  }
+}
+
+/* Too narrow for both sides: the android and its equipment stay on top, and the wall scrolls under them */
+@media (max-width: 860px) and (min-height: 521px) {
+  .farm-workshop {
+    --farm-android-most: 176px;
+  }
+
+  .farm-workshop-room {
+    padding-left: 0;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  .farm-fitting {
+    padding: 0 14px 10px;
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .farm-fitting-stage {
+    width: 300px;
+    height: 212px;
+    box-sizing: border-box;
+    flex: none;
+  }
+
+  .farm-gear {
+    flex: 1;
+    align-items: center;
+  }
+
+  .farm-workshop .farm-window-scroll {
+    padding: 8px 14px 14px;
+    border-top: var(--farm-line);
+  }
+
+  .farm-pegs {
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .farm-workshop {
+    --farm-door: 34px;
+  }
+
+  .farm-workshop .farm-window-foot {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .farm-fitting-about {
+    grid-column: 1 / -1;
+  }
+
+  .farm-workshop .farm-window-foot .casino-btn {
+    min-height: 44px;
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 600px) and (min-height: 521px) {
+  .farm-fitting-stage {
+    width: auto;
+    flex: 1;
+  }
+
+  .farm-gear {
+    width: 98px;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .farm-gear .farm-look {
+    padding-block: 2px;
+  }
+
+  .farm-gear .farm-icon {
+    width: 28px;
+    height: 28px;
+    margin-bottom: 0;
+  }
+
+  .farm-gear .farm-look::before {
+    top: 11px;
+  }
+
+  .farm-gear .farm-look-tag {
+    margin-top: 1px;
+    padding-block: 0;
+  }
+}
+
+/* A phone on its side: the android beside the wall, and its equipment beside it */
+@media (max-height: 520px) {
+  .farm-workshop {
+    --farm-android-most: 168px;
+  }
+
+  .farm-shutter::before,
+  .farm-shutter::after {
+    display: none;
+  }
+
+  .farm-workshop .farm-window-head {
+    padding-block: 4px;
+  }
+
+  .farm-workshop-room {
+    padding-left: 14px;
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+
+  .farm-fitting {
+    padding-bottom: 6px;
+    flex-direction: row;
+    gap: 6px;
+  }
+
+  .farm-gear {
+    width: 86px;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: space-around;
+    gap: 0;
+  }
+
+  .farm-gear .farm-look {
+    padding-block: 0;
+  }
+
+  .farm-gear .farm-look::before,
+  .farm-gear .farm-icon {
+    display: none;
+  }
+
+  .farm-pegs {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+
+  .farm-workshop .farm-window-foot {
+    min-height: 56px;
+    border-top-width: 5px;
+  }
+
+  .farm-workshop .farm-window-foot .casino-btn {
+    min-height: 40px;
   }
 }

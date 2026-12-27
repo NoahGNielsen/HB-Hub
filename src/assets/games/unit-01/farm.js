@@ -1257,11 +1257,11 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-', 'power-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-', 'power-', 'android-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
-        for (const name of ['drones', 'buyout', 'android']) put(`${name}-coins`, plural(coins, 'coin'));
+        for (const name of ['drones', 'buyout']) put(`${name}-coins`, plural(coins, 'coin'));
     }
 
     /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
@@ -3162,91 +3162,164 @@
         put('drone-sell', `Sell for ${plural(R.droneValue(state, drone), 'coin')}`);
     }
 
-    // The android: its button by the Market shows once its paint jobs are unlocked. Its popup has a picture of it from the front and
-    // from behind, as it looks now, a row for each thing it can have on or off (the move "wear"), and a card for each hat (the move
-    // "hat") and paint job (the move "paint"). Only written while it's open
+    // The android: its button by the Market shows once its paint jobs are unlocked. Its popup is the workshop where it gets dressed: it
+    // stands there from the front, and from behind in the mirror, with a hook for each thing it can have on or off (the move "wear"), a peg for each hat
+    // (the move "hat") and a can for each paint job (the move "paint"). What's the player's goes on when it's pressed. What isn't is only tried on, which
+    // costs nothing and nobody else sees, until Buy is pressed at the bottom. Only written while it's open
 
     const PAINTS = CONFIG.androidSkins;
     const HATS = CONFIG.androidHats;
-    // What it can have on or off: the picture and texts of its row, the words on the button that puts it on and takes it off, what it's
-    // called when it's on and off, and what's said then
+    // What it can have on or off: its picture and name, what it does, and what's said when it's put on and taken off
     const WEAR = {
         light: {
             icon: 'nightLight', name: 'Light at night', text: 'Your android lights up the farm around it in the dark',
-            put: ['Turn on', 'Turn off'], is: ['On', 'Off'], said: ['Your android lights up in the dark again.', 'Your android doesn\'t light up in the dark any more.'],
+            said: ['Your android lights up in the dark again.', 'Your android doesn\'t light up in the dark any more.'],
         },
         boots: {
             icon: 'boots', name: SHOP.boots.name, text: SHOP.boots.text,
-            put: ['Equip', 'Unequip'], is: ['Equipped', 'Not equipped'], said: ['Your Jump Boots are on. You walk 50% faster.', 'Your Jump Boots are off. You walk at the usual speed.'],
+            said: ['Your Jump Boots are on. You walk 50% faster.', 'Your Jump Boots are off. You walk at the usual speed.'],
         },
         backpack: {
             icon: 'backpack', name: SHOP.backpack.name, text: SHOP.backpack.text,
-            put: ['Equip', 'Unequip'], is: ['Equipped', 'Not equipped'], said: ['Your Battery Backpack is on. The drones can charge at your back.', 'Your Battery Backpack is off. The drones only charge at the other chargers now.'],
+            said: ['Your Battery Backpack is on. The drones can charge at your back.', 'Your Battery Backpack is off. The drones only charge at the other chargers now.'],
         },
     };
+    // The hats and the paint jobs, by their move. list: where they are in the page. all: their names and prices. own: what the one it comes with is
+    // called (its id is null). now, mine: the one that's on, and the ones that have been bought. said: what's said when it's put on
+    const WARDROBE = {
+        hat: { list: 'android-hats', all: HATS, own: 'Straw Hat', now: () => state.hat, mine: () => state.hats, said: (hat) => `Your android has a new look: ${HATS[hat]?.name ?? 'Straw Hat'}.` },
+        paint: { list: 'android-skins', all: PAINTS, own: 'Plain white', now: () => state.skin, mine: () => state.skins, said: (skin) => (skin === null ? 'Your android is plain white again.' : `Your android is painted: ${PAINTS[skin].name}.`) },
+    };
+    let fitting = null; // what was pressed last, which the line at the bottom is about: {kind: "wear", "hat" or "paint", id}
+    let isTrying = false; // and whether that's only tried on
 
-    /** Draws the android on a canvas as it is now, or with more: another skin or hat, from behind (away), or only its head (isHead). Only when that has changed. */
-    function drawAndroidOn(canvas, more) {
-        const { skin, hat, ...how } = { skin: state.skin, hat: state.hat, ...more };
-        const [light, boots, backpack] = Object.keys(WEAR).map((what) => R.wears(state, what) && (what === 'light' || !how.isHead)); // the backpack sticks up behind its head
-        const shows = JSON.stringify([skin, hat, light, boots, backpack]);
-        if (canvas.dataset.shows === shows) return;
+    /** Whether that hat or paint job is the player's. */
+    const isLookMine = (kind, id) => id === null || WARDROBE[kind].mine().includes(id);
+
+    /** The hat or the paint job it has on in the popup: the one that's tried on, or else its own. */
+    const lookShown = (kind) => (isTrying && fitting.kind === kind ? fitting.id : WARDROBE[kind].now());
+
+    /** Draws on that canvas when what it shows (key) has changed, and gives back whether it had. */
+    function drawOnce(canvas, key, draw) {
+        const shows = JSON.stringify(key);
+        if (canvas.dataset.shows === shows) return false;
         canvas.dataset.shows = shows;
-        hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], hat, hatLook: HATS[hat], light, boots, backpack, ...how });
+        draw(canvas);
+        return true;
+    }
+
+    /** Draws the android on that canvas with what it has on in the popup, from the front or from behind. */
+    function drawAndroidOn(canvas, away) {
+        const [skin, hat] = [lookShown('paint'), lookShown('hat')];
+        const [light, boots, backpack] = Object.keys(WEAR).map((what) => R.wears(state, what));
+        return drawOnce(canvas, [skin, hat, light, boots, backpack], () => hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], hat, hatLook: HATS[hat], light, boots, backpack, away }));
     }
 
     function wear(what) {
         const isOn = !R.wears(state, what);
         if (act('wear', what, isOn)) say(WEAR[what].said[isOn ? 0 : 1]);
+        fitting = { kind: 'wear', id: what };
+        isTrying = false;
         render();
     }
 
-    /** hat: null for the straw hat. */
-    function putOnHat(hat) {
-        if (state.hat !== hat && act('hat', hat)) say(`Your android has a new look: ${HATS[hat]?.name ?? 'Straw Hat'}.`);
+    /** Puts on that hat or that paint job, which buys it when it isn't the player's yet. Gives back whether it's on. */
+    function putOnLook(kind, id) {
+        const { now, said } = WARDROBE[kind];
+        if (now() !== id && act(kind, id)) say(said(id));
+        return now() === id;
+    }
+
+    /** One of them was pressed: it's put on, or only tried on when it isn't the player's. Pressed again, that one is put back. */
+    function pickLook(kind, id) {
+        const isAgain = isTrying && fitting.kind === kind && fitting.id === id;
+        fitting = isAgain ? null : { kind, id };
+        isTrying = !isAgain && !isLookMine(kind, id);
+        if (fitting && !isTrying) putOnLook(kind, id);
         render();
     }
 
-    /** skin: null for plain white. */
-    function paintAndroid(skin) {
-        if (state.skin !== skin && act('paint', skin)) say(skin === null ? 'Your android is plain white again.' : `Your android is painted: ${PAINTS[skin].name}.`);
+    /** The one that was tried on is bought or put back, so its button at the bottom goes away: the focus goes to its place on the wall. */
+    function endTrying(isBought) {
+        if (!isTrying) return;
+        const { kind, id } = fitting;
+        if (isBought && !putOnLook(kind, id)) return render();
+        isTrying = false;
+        if (!isBought) fitting = null;
         render();
+        [...find(WARDROBE[kind].list).children].find((item) => item.dataset.key === (id ?? ''))?.firstElementChild.focus();
+    }
+
+    find('android-buy').addEventListener('click', () => endTrying(true));
+    find('android-undo').addEventListener('click', () => endTrying(false));
+    find('android-front').closest('dialog').addEventListener('close', () => {
+        fitting = null;
+        isTrying = false;
+    });
+
+    /** What the line at the bottom says: [the name, the rest]. */
+    function fittingText() {
+        if (!fitting) return ['Unit 01', 'Press a hat or a can of paint to see how it looks. It costs nothing until you press Buy.'];
+        const { kind, id } = fitting;
+        if (kind === 'wear') return [WEAR[id].name, WEAR[id].said[R.wears(state, id) ? 0 : 1]];
+        const { all, own } = WARDROBE[kind];
+        if (!isTrying) return [all[id]?.name ?? own, id === null ? 'It came with your android, so you can always change back to it.' : 'It\'s yours, so you can change back to it for free.'];
+        const short = all[id].cost - state.coins;
+        return [all[id].name, short > 0 ? `You're only trying it on. You need ${plural(short, 'more coin')} to buy it.` : 'You\'re only trying it on. It\'s only for the looks.'];
     }
 
     function renderAndroid() {
         const isOpen = R.isPaintOpen(state);
         find('android-open').hidden = !isOpen;
-        if (!isOpen || !find('android-skins').closest('dialog').open) return;
-        drawAndroidOn(find('android-front'), {});
-        drawAndroidOn(find('android-back'), { away: true });
-        fillList(find('android-wear'), Object.keys(WEAR).filter((what) => what === 'light' || R.has(state, what)), (what) => makePackRow(icon(WEAR[what].icon), () => wear(what)), (row, what) => {
-            const { name, text, put: puts, is } = WEAR[what];
-            const n = R.wears(state, what) ? 1 : 0;
-            const button = row.querySelector('button');
-            write(row, { 'farm-item-name': name, 'farm-pack-own': is[1 - n], 'farm-item-text': text });
-            button.setAttribute('aria-label', `${puts[n]}: ${name}`);
-            if (button.textContent !== puts[n]) button.textContent = puts[n];
+        const front = find('android-front');
+        if (!isOpen || !front.closest('dialog').open) return;
+        find('android-stage').classList.toggle('is-lit', R.wears(state, 'light'));
+        drawAndroidOn(find('android-mirror'), true);
+        const isStill = hbHubEffects.reducedMotion.matches || hbHubEffects.level === 'maxPerformance';
+        if (drawAndroidOn(front, false) && !isStill) { // a small hop in what's new
+            front.animate([{ transform: 'none' }, { transform: 'scale(1.05, 0.92)' }, { transform: 'translateY(-14px) scale(0.98, 1.03)' }, { transform: 'scale(1.04, 0.95)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' });
+        }
+        fillList(find('android-wear'), Object.keys(WEAR).filter((what) => what === 'light' || R.has(state, what)), (what) => {
+            const button = makeButton('farm-look', icon(WEAR[what].icon), ['farm-look-name', 'farm-look-tag'], () => wear(what));
+            button.setAttribute('role', 'switch');
+            button.title = WEAR[what].text;
+            return button;
+        }, (button, what) => {
+            const isOn = R.wears(state, what);
+            button.setAttribute('aria-checked', String(isOn));
+            write(button, { 'farm-look-name': WEAR[what].name, 'farm-look-tag': isOn ? 'On' : 'Off' });
         });
-        fillLooks('android-hats', HATS, 'Straw Hat', state.hat, state.hats, [120, 120], (hat) => ({ hat, isHead: true }), putOnHat);
-        fillLooks('android-skins', PAINTS, 'Plain white', state.skin, state.skins, [120, 180], (skin) => ({ skin }), paintAndroid);
+        fillLooks('hat', [168, 111], (canvas, hat) => {
+            const band = PAINTS[lookShown('paint')]?.band; // the straw hat's goes with the paint
+            drawOnce(canvas, [hat, hat === null && band], () => hbHubFarmScene.hatPicture(canvas, hat, HATS[hat], band));
+        });
+        fillLooks('paint', [168, 126], (canvas, skin) => {
+            const [isMine, isOn] = [isLookMine('paint', skin), lookShown('paint') === skin];
+            drawOnce(canvas, [isMine, isOn], () => hbHubFarmScene.paintPicture(canvas, PAINTS[skin], isMine || isOn, isOn));
+        });
+
+        const [name, text] = fittingText();
+        put('android-name', name);
+        put('android-text', text);
+        const buy = find('android-buy');
+        buy.hidden = find('android-undo').hidden = !isTrying;
+        if (!isTrying) return;
+        const { cost } = WARDROBE[fitting.kind].all[fitting.id];
+        put('android-buy', `Buy for ${plural(cost, 'coin')}`);
+        buy.disabled = state.coins < cost;
     }
 
-    /**
-     * The cards with the hats or the paint jobs: all is the list with their names and prices, own what the one it comes with is called, now the one
-     * that's on, and mine the ones that have been bought. Each has a picture that big of the android with it on (more(id): see drawAndroidOn()).
-     */
-    function fillLooks(name, all, own, now, mine, [width, height], more, onClick) {
-        fillList(find(name), ['', ...Object.keys(all)], (key) => {
-            const canvas = make('canvas', '');
-            Object.assign(canvas, { width, height });
-            return makeButton('farm-fertiliser', canvas, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => onClick(key || null));
-        }, (button, key) => {
-            const isOn = (now ?? '') === key;
-            const isMine = key === '' || mine.includes(key);
-            drawAndroidOn(button.querySelector('canvas'), more(key || null));
-            button.disabled = !isMine && state.coins < all[key].cost;
+    /** Fills in the hats or the paint jobs, each with a picture that big that draw(canvas, id) draws. */
+    function fillLooks(kind, [width, height], draw) {
+        const { list, all, own, now } = WARDROBE[kind];
+        fillList(find(list), ['', ...Object.keys(all)], (key) => makeButton('farm-look', Object.assign(make('canvas', ''), { width, height }), ['farm-look-name', 'farm-look-tag'], () => pickLook(kind, key || null)), (button, key) => {
+            const id = key || null;
+            const isOn = lookShown(kind) === id;
+            const isMine = isLookMine(kind, id);
+            draw(button.querySelector('canvas'), id);
             button.setAttribute('aria-pressed', String(isOn));
-            write(button, { 'farm-fertiliser-name': all[key]?.name ?? own, 'farm-fertiliser-count': isOn ? 'On now' : isMine ? 'Yours' : plural(all[key].cost, 'coin') });
+            button.classList.toggle('is-dear', !isMine && state.coins < all[key].cost);
+            write(button, { 'farm-look-name': all[key]?.name ?? own, 'farm-look-tag': now() === id && isOn ? 'On now' : isMine ? 'Yours' : isOn ? 'Trying it on' : plural(all[key].cost, 'coin') });
         });
     }
 

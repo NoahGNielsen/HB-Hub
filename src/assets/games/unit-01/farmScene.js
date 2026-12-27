@@ -53,7 +53,7 @@
 //                                  While he's there he comes along when the android walks away from him
 //   ownerOpens()                   he comes out of his house and stops on the path in front of it, when he was in it. ownerComes() and ownerLeaves() go on from there
 //   isOwnerHere(), isOwnerAround() whether he stands by the android (or outside his house after ownerOpens()), and whether he's on the farm at all
-//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, and ownerPicture(canvas, face) Niels' face, for his talks)
+//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, hatPicture() and paintPicture() its hats and cans of paint, and ownerPicture(canvas, face) Niels' face, for his talks)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherFor(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -3054,6 +3054,27 @@
         },
     };
 
+    /** The straw hat it comes with, in the same place, with a band in that colour. */
+    function strawHat(p, band) {
+        p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
+        p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
+        p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
+        p.box(band, -9, -56, 19, 3.4, 1);
+    }
+
+    /** A skin's pattern in its mark colour, inside that box with corners that round: stripes, spots, or a cow's patches. */
+    function paintPattern(ctx, { pattern, mark }, x, y, width, high, round) {
+        const p = pen(ctx);
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, high, round);
+        ctx.clip();
+        if (pattern === 'stripes') for (let down = 3; down < high; down += 8) p.box(mark, x, y + down, width, 3.6, 0);
+        else if (pattern === 'spots') for (const [dx, dy] of [[3, 4], [10, 2.5], [17, 5], [6, 10], [14, 11], [2.5, 16], [10, 17], [17.5, 16.5]]) p.blob(x + dx, y + dy, 1.5, 1.5, mark);
+        else for (const [dx, dy, wide, tall] of [[2, 5, 5, 4], [16, 2, 5.5, 3.6], [17, 14, 4, 5], [5, 18, 5, 3.4]]) p.blob(x + dx, y + dy, wide, tall, mark);
+        ctx.restore();
+    }
+
     /**
      * Draws the android on that canvas, with its feet at 0, 0: draw(pose). It's used for the one on the farm and for the pictures in the
      * Android popup (see androidPicture()). pose:
@@ -3219,16 +3240,7 @@
 
         /** What a skin has painted on it, inside that part of the body or the head: stripes, spots, or a cow's patches. */
         function drawPattern(x, y, width, high) {
-            const { pattern, mark } = look;
-            if (!pattern) return;
-            ctx.save();
-            ctx.beginPath();
-            ctx.roundRect(x, y, width, high, 7);
-            ctx.clip();
-            if (pattern === 'stripes') for (let down = 3; down < high; down += 8) p.box(mark, x, y + down, width, 3.6, 0);
-            else if (pattern === 'spots') for (const [dx, dy] of [[3, 4], [10, 2.5], [17, 5], [6, 10], [14, 11], [2.5, 16], [10, 17], [17.5, 16.5]]) p.blob(x + dx, y + dy, 1.5, 1.5, mark);
-            else for (const [dx, dy, wide, tall] of [[2, 5, 5, 4], [16, 2, 5.5, 3.6], [17, 14, 4, 5], [5, 18, 5, 3.4]]) p.blob(x + dx, y + dy, wide, tall, mark);
-            ctx.restore();
+            if (look.pattern) paintPattern(ctx, look, x, y, width, high, 7);
         }
 
         /** One of the Jump Boots, with the ground under it at x, y: an orange boot on a spring. toe: how far it points to the side. */
@@ -3265,10 +3277,7 @@
                 hat.draw(p, hatLook, isBack, look.body);
                 return;
             }
-            p.blob(0.5, -51.5, 18, 5.4, COLOURS.strawDark);
-            p.blob(0.5, -52.5, 18, 5, COLOURS.straw);
-            p.box(COLOURS.straw, -9, -62, 19, 10, [8, 8, 2, 2]);
-            p.box(look.band, -9, -56, 19, 3.4, 1);
+            strawHat(p, look.band);
             p.line(look.dark, 1.8, [5, -61], [8, -68]);
             p.blob(8.4, -69, 2.6, 2.6, isLit ? COLOURS.light : look.band);
         }
@@ -3328,6 +3337,58 @@
         ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height + (pose.isHead ? 33.5 : -7) * scale);
         pen(ctx).blob(0, 2, 16, 6, COLOURS.shadow);
         androidPainter(ctx)({ now: 0, step: 0, bob: 0, held: null, swing: 0, lit: true, still: true, isLeft: false, away: false, ...pose });
+    }
+
+    /** A hat on its own, as it hangs in the Android popup: 32 world pixels from top to bottom. hatLook: as in androidPicture(). band: the one on the straw hat (hat is null), or undefined for its own. */
+    function hatPicture(canvas, hat, hatLook, band = COLOURS.band) {
+        const ctx = canvas.getContext('2d');
+        const scale = canvas.height / 32;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const isLow = !hat || hat === 'flowers'; // these two are flat, so they're moved up to hang in the middle
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2 - 0.5 * scale, canvas.height + (isLow ? 40 : 43) * scale);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        if (hat) HATS[hat].draw(pen(ctx), hatLook, false, hatLook.body);
+        else strawHat(pen(ctx), band);
+    }
+
+    /**
+     * A can of paint for the Android popup, 42 world pixels from top to bottom. skin: one of CONFIG.androidSkins, or undefined for plain white. isOpened: its
+     * lid is off, and some has run down its side. hasBrush: the brush lies on it.
+     */
+    function paintPicture(canvas, skin, isOpened, hasBrush) {
+        const ctx = canvas.getContext('2d');
+        const scale = canvas.height / 42;
+        const p = pen(ctx);
+        const { body, shade, pattern, mark } = skin ?? { body: COLOURS.android, shade: COLOURS.androidShade };
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height - 4.5 * scale);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        p.blob(0, 0, 15, 4, COLOURS.metalDark);
+        p.box(COLOURS.metal, -15, -27, 30, 27, 0);
+        p.box(COLOURS.metalDark, 10, -27, 5, 27, 0);
+        p.box(COLOURS.shine, -11, -27, 3, 27, 0);
+        p.box(body, -15, -22, 30, 18, 0); // its label
+        if (pattern) paintPattern(ctx, { pattern, mark }, -13, -22, 24, 18, 0);
+        p.box(shade, 10, -22, 5, 18, 0);
+        p.bend(COLOURS.visor, 1.3, [-15, -24], [0, -8], [15, -24]); // its handle hangs down in front
+        p.blob(0, -27, 15.6, 4.8, COLOURS.metalDark);
+        p.blob(0, -27.8, 15.6, 4.8, COLOURS.metal);
+        if (!isOpened) {
+            p.blob(0, -28, 12.6, 3.6, COLOURS.metalDark);
+            p.blob(0, -28.5, 12.2, 3.3, COLOURS.android);
+            return;
+        }
+        p.blob(0, -27.4, 13, 3.7, shade);
+        p.blob(0, -27, 12.4, 3.1, body);
+        for (const [x, long] of [[-10, 9], [-6.4, 14], [-3, 7]]) p.box(body, x, -25.6, 3.8, long, 1.9);
+        if (!hasBrush) return;
+        p.line(COLOURS.woodDark, 3.4, [6, -30.4], [19, -35]);
+        p.line(COLOURS.woodLight, 2, [6, -30.8], [19, -35.4]);
+        p.shape(COLOURS.metal, [1.6, -31.8], [6.4, -33.4], [8, -29.4], [3, -27.6]);
+        p.shape(body, [-6, -28.6], [1.8, -32], [3.2, -27.4], [-4, -25.8]);
+        p.shape(shade, [-6, -28.6], [-2, -30.4], [-1, -26.4], [-4, -25.8]);
     }
 
     // ----- Niels, who owns the farm: an old man in a flat cap, a checked shirt, dungarees and wellingtons, with a stick for his back
@@ -7367,5 +7428,5 @@
 
         return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
-    Object.assign(globalThis.hbHubFarmScene, { androidPicture, ownerPicture, farmerPicture });
+    Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture });
 })();
