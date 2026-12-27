@@ -155,7 +155,7 @@ const HBHUB_FARM_SHOP = [
         12914, 14851, 17078, 19640, 22586, 25974, 29870, 34350, 39503, 45428, 52242, 60079, 69091, 79454, 91372,
         105078, 120840, 138966, 159811,
     ]],
-    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 250 crops instead of 100, then 1,000, 2,500, 8,000, 20,000, 50,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 40000, 120000, 400000, 1000000, 2000000]],
+    'silo' => ['name' => 'Bigger Silo', 'text' => 'Holds 200 crops instead of 100, then 800, 2,000, 6,000, 15,000, 35,000, 65,000 and 100,000 with the next ones', 'costs' => [1500, 15000, 40000, 120000, 400000, 1000000, 2000000, 4000000]],
     'seedBag' => ['name' => 'Seed Bag', 'text' => 'Plant and spread fertilizer by dragging over the tiles', 'costs' => [2000]],
     // Only the page uses this one too (see "Walking" in farm.js): each tile is an ordinary move. It needs a
     // keyboard, so nothing in the tree needs it
@@ -1213,7 +1213,7 @@ const HBHUB_FARM_WEEDS_FIRST = 3; // how many harvests someone new has before th
 // tools, what can go wrong, and some of the page's buttons. `opens` in HBHUB_FARM_STORY says which talk each comes with, but for weeds, which
 // come by themselves once the first ones have been pulled. A save from before there was such a thing has all of it (hbHubFarmNormalize())
 const HBHUB_FARM_SHOWN = ['can', 'progress', 'shovel', 'weeder', 'weeds', 'crow', 'mole', 'book', 'weather', 'build', 'golden'];
-const HBHUB_FARM_SILO = [100, 250, 1000, 2500, 8000, 20000, 50000, 100000]; // crops it holds, before the bigger silo and after each one bought (the 3rd and 4th prices are tuned with a sim of whole games, the ones after them are first picks)
+const HBHUB_FARM_SILO = [100, 200, 800, 2000, 6000, 15000, 35000, 65000, 100000]; // crops it holds, before the bigger silo and after each one bought (the 3rd and 4th prices are tuned with a sim of whole games, the ones after them are first picks)
 // What the barn holds before the Bigger Barn and after each one bought: seeds, fertilizer and the sprinklers and scarecrows not put down, all
 // counted together (see "The barn" in farmRules.js). First picks, not tuned with the sim.
 const HBHUB_FARM_BARN = [300, 1000, 5000];
