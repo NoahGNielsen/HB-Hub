@@ -31,13 +31,16 @@
 //   fit(s, glide, isWhole)         the whole patch in the middle, in android view, with the loading station and Niels' house beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
 //                                  jumping. isWhole: all of a big patch, however small that makes it
-//   zoom(factor, x, y, glide), pan(x, y)      moves the camera, zooming around that point
+//   zoom(factor, x, y, glide)      zooms, and what's at that point on the canvas stays there. Without a point it's around the middle
+//   grab(), pan(x, y), drop()      a drag that moves the picture: a finger or the mouse goes down (true when that stopped a picture that
+//                                  was still sliding), moves that far, and lets go. The picture slides on a little when it was let go of in the middle of a move
 //   lookAt(tile)                   android view over that tile
 //   isDrone()                      whether it's zoomed out to drone view
 //   stand(s), steer(x, y)          puts the android in the middle of the patch, and which way it walks from now on: right and
-//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it. In drone view
+//                                  down on the screen, up to 1 in all, and 0, 0 to stop. The camera follows it (see follow()). In drone view
 //                                  it stands still and the camera moves that way instead
 //   isWalking(), standsOn()        whether it walks (or in drone view the camera moves), and the tile it stands on
+//   isMoving()                     whether it walks or the camera is still on its way somewhere, so other tiles come under the mouse
 //   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on in drone view
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
 //                                  (everything is in drone view, and further with Long Arms in the game drawn last)
@@ -77,7 +80,12 @@
     const SCALE_DRONE = 0.6; // zoomed out further than this is drone view: a tile is too small to work on by hand
     const SCALE_FIT = 1.6; // how close fit() goes
     const SCALE_MAX = 2;
-    const GLIDE_MS = 90; // the camera is two thirds of the way there after this long
+    // How soft the camera is: it's halfway there after 1.7 times this long, and there after about 6 times (see glide())
+    const GLIDE_MS = 110; // following the android, and moving to a place
+    const ZOOM_MS = 60; // zooming, and the keys and the stick in drone view
+    const SLIDE_MS = 200; // sliding on after a drag. It gets as far as the drag would have in this time
+    const DRAG_MS = 80; // how fast a drag was when it was let go of is measured over this long
+    const SLIDE_LEAST = 12; // CSS pixels: a slide shorter than this isn't worth it
     const FLOAT_MS = 1000;
     const WORK_MS = 320; // one swing with a tool
     const WALK = 0.26; // world pixels a ms to the side, and half of it up and down, as the ground is seen at an angle: 4 tiles a second
@@ -3752,7 +3760,10 @@
         let open = { left: 0, top: 0, width: 0, height: 0 }; // the part of it that no buttons are over, see resize()
         let middle = [0, 0]; // the middle of that part, where the camera's point is
         const camera = { x: 0, y: 0, scale: 1 };
-        let target = null; // where the camera is gliding to, {x, y, scale}
+        let target = null; // where the camera is gliding to, {x, y, scale, ms}. ms: how soft, GLIDE_MS or one of the others
+        const speed = { x: 0, y: 0, zoom: 0 }; // how fast the camera's x, y and 1 / scale change now, a ms
+        let drag = null; // while the picture is dragged: {x, y, path}, where the camera would be without an edge to stop at, and where it was lately: [time, x, y] each
+        let isStill = false; // nothing glides (the Effects setting)
         const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity }; // goX, goY: see steer(). away: its back is to the camera
         let floats = []; // {x, y, text, colour, coins, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same
@@ -3784,11 +3795,20 @@
         let reach = REACH[0]; // how far the android reaches in the game drawn last
         let pace = WALK; // how fast it walks in that game
 
+        /** When buttons come or go (or the chat opens), the picture stays where it is, and glides over to the new middle from there. */
         function resize(part) {
+            const isFirst = !view.width;
             view.width = canvas.clientWidth;
             view.height = canvas.clientHeight;
             open = part;
+            const [x, y] = middle;
             middle = [open.left + open.width / 2, open.top + open.height / 2];
+            if (isFirst || (middle[0] === x && middle[1] === y)) return;
+            const to = { ms: GLIDE_MS, ...(target ?? camera) };
+            camera.x += (middle[0] - x) / camera.scale;
+            camera.y += (middle[1] - y) / camera.scale;
+            if (drag) drag = null; // it goes on from here
+            else target = to;
         }
 
         function measure(s) {
@@ -3805,19 +3825,37 @@
             return at;
         }
 
-        /** Sends the camera there: at once, or gliding. */
-        function goTo(at, glide) {
-            target = glide ? at : null;
-            if (!glide) Object.assign(camera, at);
+        /** Sends the camera there: gliding, that soft (GLIDE_MS or one of the others), or at once without it. */
+        function goTo({ x, y, scale }, ms = 0) {
+            drag = null;
+            target = ms ? { x, y, scale, ms } : null;
+            if (ms) return; // from the speed it has already, so a new place on the way there doesn't give a jerk
+            Object.assign(camera, { x, y, scale });
+            Object.assign(speed, { x: 0, y: 0, zoom: 0 });
         }
 
+        /**
+         * Moves the camera on towards its target, like something on a spring that's just stiff enough not to swing past: it starts
+         * softly, and slows down before it's there. It's the same at every frame rate. What moves is 1 / scale and not the scale, as then
+         * the point that's zoomed around stays in the same place on the screen all the way.
+         */
         function glide(now, still) {
+            isStill = still;
             if (!target) return;
-            const part = still ? 1 : 1 - Math.exp(-Math.min(100, now - drawn) / GLIDE_MS);
-            for (const key of ['x', 'y', 'scale']) camera[key] += (target[key] - camera[key]) * part;
-            if (Math.abs(target.scale - camera.scale) > 0.002 || Math.hypot(target.x - camera.x, target.y - camera.y) * camera.scale > 0.3) return;
-            Object.assign(camera, target);
-            target = null;
+            const { ms } = target;
+            const time = Math.min(100, Math.max(0, now - drawn));
+            const left = Math.exp(-time / ms);
+            const next = (key, is, to) => {
+                const push = speed[key] + (is - to) / ms;
+                speed[key] = (speed[key] - push * time / ms) * left;
+                return to + (is - to + push * time) * left;
+            };
+            const x = next('x', camera.x, target.x);
+            const y = next('y', camera.y, target.y);
+            const scale = 1 / Math.max(1 / SCALE_MAX, next('zoom', 1 / camera.scale, 1 / target.scale));
+            Object.assign(camera, { x, y, scale });
+            const isThere = Math.abs(target.scale - scale) < 0.001 && Math.hypot(target.x - x, target.y - y) * scale < 0.3 && Math.hypot(speed.x, speed.y) * scale < 0.01;
+            if (still || isThere) goTo(target);
         }
 
         function fit(s, isGliding = false, isWhole = false) {
@@ -3833,30 +3871,55 @@
             // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house
             const half = open.width / 2 / scale;
             const x = view.width < SMALL || right > edge[2] ? (edge[0] + right) / 2 : Math.max((edge[0] + right) / 2, Math.min(edge[2] + ROADSIDE - half, edge[0] - TILE_W / 4 + half));
-            goTo({ x, y, scale }, isGliding);
+            goTo({ x, y, scale }, isGliding ? GLIDE_MS : 0);
         }
 
-        function zoom(factor, x = middle[0], y = middle[1], isGliding = false) {
-            const from = { ...(target ?? camera) };
+        function zoom(factor, x = null, y = null, isGliding = false) {
+            const from = target ?? camera; // so a few turns of the wheel add up
             // A small patch is in drone view before it gets tiny, and a big one can be seen whole, also when that's further
             // out than SCALE_MIN (a 60x60 farm on a small screen)
             const least = Math.max(Math.min(SCALE_MIN, whole), Math.min(SCALE_DRONE * 0.8, whole * 0.5));
             const scale = Math.min(SCALE_MAX, Math.max(least, from.scale * factor));
-            const before = toWorld(x, y, from);
-            const after = toWorld(x, y, { ...from, scale });
-            goTo(keepInside({ x: from.x + before[0] - after[0], y: from.y + before[1] - after[1], scale }), isGliding);
+            const to = { x: from.x, y: from.y, scale };
+            if (x !== null) { // what's under the mouse in the picture now is still there when the zoom is over
+                const [worldX, worldY] = toWorld(x, y);
+                Object.assign(to, { x: worldX - (x - middle[0]) / scale, y: worldY - (y - middle[1]) / scale });
+            }
+            goTo(keepInside(to), isGliding ? ZOOM_MS : 0);
         }
 
+        function grab() {
+            if (target?.ms !== SLIDE_MS) return false;
+            goTo(camera);
+            return true;
+        }
+
+        /** The picture follows the finger exactly. Past the edge it stands still, and the finger has to come back to where that was before it moves again. */
         function pan(x, y) {
-            goTo(keepInside({ x: camera.x - x / camera.scale, y: camera.y - y / camera.scale, scale: camera.scale }), false);
+            const { path, ...from } = drag ?? { x: camera.x, y: camera.y, path: [] };
+            const at = { x: from.x - x / camera.scale, y: from.y - y / camera.scale };
+            goTo(keepInside({ ...at, scale: camera.scale }));
+            const now = performance.now();
+            drag = { ...at, path: [...path.filter(([time]) => now - time < DRAG_MS), [now, camera.x, camera.y]] };
         }
 
-        /**
-         * Moves the camera that many CSS pixels right and down, the way the keys point. Unlike pan() it doesn't stop a zoom
-         * that's gliding: where it's going moves along too.
-         */
+        function drop() {
+            if (!drag) return;
+            const now = performance.now();
+            const [first] = drag.path.filter(([time]) => now - time < DRAG_MS); // none when the finger lay still before it let go
+            drag = null;
+            if (!first || isStill) return;
+            const part = SLIDE_MS / Math.max(16, now - first[0]);
+            const to = keepInside({ x: camera.x + (camera.x - first[1]) * part, y: camera.y + (camera.y - first[2]) * part, scale: camera.scale });
+            if (Math.hypot(to.x - camera.x, to.y - camera.y) * camera.scale < SLIDE_LEAST) return;
+            goTo(to, SLIDE_MS);
+            Object.assign(speed, { x: (to.x - camera.x) / SLIDE_MS, y: (to.y - camera.y) / SLIDE_MS }); // the drag's, so it only slows down from here
+        }
+
+        /** Moves the camera that many CSS pixels right and down, the way the keys point. A zoom that's gliding goes on meanwhile. */
         function slide(x, y) {
-            for (const at of [camera, target]) if (at) keepInside(Object.assign(at, { x: at.x + x / at.scale, y: at.y + y / at.scale }));
+            const from = target ?? camera;
+            goTo(keepInside({ x: from.x + x / from.scale, y: from.y + y / from.scale, scale: from.scale }), ZOOM_MS);
         }
 
         /** The tile under the cross in the middle of drone view (or the nearest one), which the keys work on there. */
@@ -3864,20 +3927,27 @@
 
         function lookAt(tile) {
             const [x, y] = placeOf(tile);
-            goTo({ x, y, scale: Math.max(camera.scale, 1) }, true);
+            goTo({ x, y, scale: Math.max(camera.scale, 1) }, GLIDE_MS);
         }
 
         /**
-         * Moves the camera just enough for the android to be well inside the open part of the picture. On a small one it stays in the middle, so
-         * the tiles it can reach aren't under the stick.
+         * The camera follows the android while it walks, with the android in the middle, so there's as much to see ahead as behind. It stops
+         * where the patch does (and a tile more), so the picture isn't half full of meadow, and the android walks on towards the edge. When
+         * there's room for the whole patch, across or down, the camera doesn't move that way at all. On a small picture the android is
+         * always in the middle, so the tiles it can reach aren't under the stick.
          */
         function follow() {
+            if (drag) return; // the player is looking around
             const { x, y, scale } = target ?? camera;
-            const isSmall = view.width < SMALL;
-            const aside = isSmall ? 0 : Math.max(0, open.width / 2 / scale - TILE_W * 1.2);
-            const up = isSmall ? 0 : Math.max(0, open.height / 2 / scale - TILE_H * 1.7);
-            const at = { x: Math.min(android.x + aside, Math.max(android.x - aside, x)), y: Math.min(android.y + up, Math.max(android.y - up, y)), scale };
-            if (at.x !== x || at.y !== y) goTo(at, true);
+            const along = (is, to, from, end, room, tile) => {
+                if (view.width < SMALL) return to;
+                const half = room / 2 / scale;
+                const near = half - tile / 4; // the same room beside the patch as in fit(), so the first step doesn't move the picture
+                if (end - from <= near * 2) return Math.min(from + near, Math.max(end - near, is));
+                return Math.min(end - half + tile, Math.max(from + half - tile, to));
+            };
+            const at = { x: along(x, android.x, edge[0], edge[2], open.width, TILE_W), y: along(y, android.y, edge[1], edge[3], open.height, TILE_H * 1.5), scale };
+            if (at.x !== x || at.y !== y) goTo(at, GLIDE_MS);
         }
 
         /** The column and row at a point on the canvas, also outside the patch. */
@@ -3929,6 +3999,9 @@
 
         /** From the world to the pixels of a canvas that size, with that camera in the middle: [scale, right, down]. */
         const lensOf = ({ x, y, scale }, ratio, { width, height }) => [scale * ratio, width / 2 - x * scale * ratio, height / 2 - y * scale * ratio];
+
+        /** The same, moved to the nearest whole pixel, so the ground and all that's copied onto it move together, and not each at its own time. */
+        const wholeLens = ([scale, right, down]) => [scale, Math.round(right), Math.round(down)];
 
         function lookThrough(brush, [scale, right, down]) {
             brush.setTransform(scale, 0, 0, scale, right, down);
@@ -4420,7 +4493,7 @@
             const width = Math.ceil(view.width * (1 + 2 * MARGIN) * ratio);
             const height = Math.ceil(view.height * (1 + 2 * MARGIN) * ratio);
             if (under.width !== width || under.height !== height) Object.assign(under, { width, height });
-            groundAt = { ...centred(), lens: lensOf(centred(), ratio, under), key, soil };
+            groundAt = { ...centred(), lens: wholeLens(lensOf(centred(), ratio, under)), key, soil };
 
             ground.setTransform(1, 0, 0, 1, 0, 0);
             ground.fillStyle = COLOURS.meadow;
@@ -4452,11 +4525,9 @@
         }
 
         /** Puts the ground's picture on the canvas, where it belongs for the camera now. */
-        function copyGround(ratio) {
+        function copyGround() {
             const stretch = camera.scale / groundAt.scale;
-            const at = centred();
-            const [x, y] = ['x', 'y'].map((way, n) => [canvas.width, canvas.height][n] / 2
-                + (groundAt[way] - at[way]) * camera.scale * ratio - [under.width, under.height][n] / 2 * stretch);
+            const [x, y] = [1, 2].map((way) => lens[way] - groundAt.lens[way] * stretch);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             // On whole pixels when it isn't stretched, which is faster and as sharp as it was drawn
             if (stretch === 1) ctx.drawImage(under, Math.round(x), Math.round(y));
@@ -5911,7 +5982,7 @@
             if (owner.is !== 'gone') return;
             Object.assign(owner, { is: 'coming', isNew: true, turns: false, isClose: false, isAtHome: true });
             const from = target ?? camera;
-            goTo(keepInside({ x: from.x, y: Math.max(from.y, doorstep()[1]), scale: from.scale }), true);
+            goTo(keepInside({ x: from.x, y: Math.max(from.y, doorstep()[1]), scale: from.scale }), GLIDE_MS);
         }
 
         function ownerLeaves() {
@@ -6099,6 +6170,7 @@
         }
 
         const isWalking = () => android.goX !== 0 || android.goY !== 0;
+        const isMoving = () => isWalking() || target !== null;
 
         /**
          * Walks on from the last frame. It stays on the patch, and slides along the edge of it. In drone view its hands can't
@@ -7384,10 +7456,11 @@
             const isSettled = still || now - zoomed.at > SETTLE_MS;
 
             lens = lensOf(centred(), ratio, canvas);
+            if (zoomed.at !== now) lens = wholeLens(lens); // not in the middle of a zoom, which would shake
             if (isSettled || !pictureScale) pictureScale = lens[0];
             redraws = REDRAWS;
             drawGround(s, now, ratio, isSettled);
-            copyGround(ratio);
+            copyGround();
             lookThrough(ctx, lens);
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
@@ -7555,6 +7628,7 @@
             [fleet, bits, floats] = [null, [], []];
             [trucks, bin, falling, poured, order, doneBefore] = [[], {}, [], 0, null, null];
             [heartFall, hadWon] = [null, null];
+            if (target) goTo(target);
             withering.clear();
             if (owner.is === 'leaving') owner.is = 'gone';
             else if (owner.is === 'coming' && !owner.isNew) Object.assign(owner, { x: owner.to[0], y: owner.to[1], by: [] });
@@ -7565,7 +7639,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, pan, lookAt, isDrone, stand, steer, isWalking, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, isDrone, stand, steer, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture });
 })();

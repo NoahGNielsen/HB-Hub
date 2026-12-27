@@ -67,6 +67,7 @@
 
     const MOVED = 8; // CSS pixels a finger can slide and still be a tap
     const ZOOM_STEP = 1.3; // one press on the zoom buttons
+    const WHEEL_MOST = 0.4; // the most one step of the wheel zooms: e to the power of this, 1.5 times
     const MESSAGE_MS = 4000; // how long say() stays
     const TOAST_MS = 6000; // the same as --toast-duration in farm.css
     const STILL_MS = 200; // how often the picture is drawn when nothing moves by itself (the Effects setting)
@@ -805,6 +806,7 @@
         isByKeys = false;
         isDirty = true;
         const isMouse = event.pointerType === 'mouse';
+        const caught = sceneShown().grab(); // it stopped a picture that was sliding, so it's no tap on what's there
         if (visit) { // there's nothing to do on their field, only to look at
             if (isMouse && event.button !== 0) return;
             canvas.setPointerCapture(event.pointerId);
@@ -826,7 +828,7 @@
         canvas.setPointerCapture(event.pointerId);
         const does = fingers.size === 0 ? dragMove(tile) : null;
         const isDone = tile !== -1 && (isMouse || does !== null);
-        fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: false, does, isDone });
+        fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: caught, does, isDone });
         if (isDone) use(tile);
     });
 
@@ -863,9 +865,15 @@
         renderView();
     });
 
+    /** The last one lets go of the picture, if that's what it moved. */
+    function liftFinger(event) {
+        fingers.delete(event.pointerId);
+        if (!fingers.size) sceneShown().drop();
+    }
+
     canvas.addEventListener('pointerup', (event) => {
         const finger = fingers.get(event.pointerId);
-        fingers.delete(event.pointerId);
+        liftFinger(event);
         if (visit) return;
         if (isMarking()) {
             if (planDrag?.id !== event.pointerId) return;
@@ -888,7 +896,7 @@
         tapped = null;
     });
     canvas.addEventListener('pointercancel', (event) => {
-        fingers.delete(event.pointerId);
+        liftFinger(event);
         if (planDrag?.id === event.pointerId) planDrag = null;
     });
     canvas.addEventListener('pointerleave', () => {
@@ -898,7 +906,9 @@
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     canvas.addEventListener('wheel', (event) => {
         event.preventDefault();
-        sceneShown().zoom(Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.04 : 0.0015)), ...spot(event)); // Firefox counts in lines
+        // Firefox counts in lines, and two fingers on a touchpad come as a wheel with Ctrl held down, in much smaller steps
+        const far = -event.deltaY * (event.deltaMode === 1 ? 0.04 : event.ctrlKey ? 0.01 : 0.0015);
+        sceneShown().zoom(Math.exp(Math.min(WHEEL_MOST, Math.max(-WHEEL_MOST, far))), ...spot(event), true);
         renderView();
     }, { passive: false });
 
@@ -6969,8 +6979,8 @@
         watchPower();
         const still = hbHubEffects.reducedMotion.matches;
         countCoins(time, still);
-        if (visit?.scene.isWalking()) isDirty = true;
-        if (scene.isWalking()) {
+        if (visit?.scene.isMoving()) isDirty = true;
+        if (scene.isMoving()) {
             isDirty = true;
             // Holding down and walking goes on to the tiles that come under the finger or close enough
             for (const finger of fingers.values()) if (finger.does) dragFrom(finger.x, finger.y, finger);
