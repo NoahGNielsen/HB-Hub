@@ -608,7 +608,7 @@
         "That's too far away. Walk closer!",
         'Your arms are metal, not elastic. Walk closer!',
         'Arm extension not included. Walk closer!',
-        'Error 404: arm not long enough. Walk closer!',
+        'Error 403: arm not long enough. Walk closer!',
         'You have legs. Walk closer!',
         "The crops can't hear you from here. Walk closer!",
         'Telekinesis is not installed. Walk closer!',
