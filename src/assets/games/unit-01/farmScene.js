@@ -8049,6 +8049,16 @@
                     }
                 }
             }
+            /** What's over and in front of tile i in its greenhouse. */
+            const drawOver = (i) => {
+                const [one, c, r] = roofs.get(i);
+                const [x, y] = placeOf(i);
+                if (bare.tiles[i].tilled && !vines.has(i)) drawDrips(one, c, r, i, x, y, now, still);
+                drawHouseFront(one, c, r, x, y);
+                if (one.look) drawShapeTrickles(one, one.look.tileAt(c, r), x, y, now, still);
+                else if (c === SIZE - 1 && r === SIZE - 1) drawTrickles(one, now, still);
+            };
+            let waits = -1; // the left tile of a ripe giant pumpkin, while its drawOver() waits for the giant
             const watering = []; // [RIG or SPRINKLER, x, y] of each sprinkler, for their water
             const walkers = [[android.y, () => drawAndroid(s, now, how)]]; // the android, and Niels when he's there, by how far down they stand
             const isPastRoad = spotOf(owner)[0] > cols + ROAD.aside; // in front of the trucks
@@ -8087,8 +8097,12 @@
                     else if (R.isDying(tile, at)) drawDying(bare, i, x, y, at, look);
                     else if (R.isDead(tile)) drawWilted(bare, i, x, y);
                     else if (tile.crop !== null) drawCrop(bare, i, x, y, at, look);
+                    if (waits !== -1) {
+                        drawOver(waits);
+                        waits = -1;
+                    }
+                    const giant = how.giants[i];
                     if (vine) {
-                        const giant = how.giants[i];
                         const last = tile.giantSprinkler === 1 ? i + 1 // over its tank, which would hide it
                             : giant === -1 || !(how.giantParts[giant] >= 1) ? i : giant + 2 * STRIDE + 2;
                         if (last === i) drawVine(s, i, x, y, now, how);
@@ -8106,10 +8120,9 @@
                     if (crowWaits?.tile === i && !isDrone()) drawCrow(...crowSpot(i), now, still);
                     drawMoles(mole, i, now, still);
                     if (!roof) continue;
-                    if (tile.tilled && !vine) drawDrips(...roof, i, x, y, now, still);
-                    drawHouseFront(...roof, x, y);
-                    if (roof[0].look) drawShapeTrickles(roof[0], roof[0].look.tileAt(roof[1], roof[2]), x, y, now, still);
-                    else if (roof[1] === SIZE - 1 && roof[2] === SIZE - 1) drawTrickles(roof[0], now, still);
+                    // A giant pumpkin is drawn on its middle tile, which is the next one after its left tile, and would cover the bricks and glass there
+                    if (giant !== -1 && i === giant + 2 * STRIDE && how.giantParts[giant] >= 1 && isSeen(x + TILE_W, y)) waits = i;
+                    else drawOver(i);
                 }
             }
             for (const tiles of later.values()) for (const n of tiles) drawVine(s, n, ...placeOf(n), now, how); // its last tile is outside the picture
