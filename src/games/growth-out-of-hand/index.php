@@ -243,7 +243,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </div>
 
-        <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): a signpost with the game's logo over it, and a plank for each thing to
+        <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): the game's logo with a word under it for each thing to
              do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open -->
         <dialog class="farm-post" aria-labelledby="farm-post-title" data-farm-menu>
             <div class="farm-post-body">

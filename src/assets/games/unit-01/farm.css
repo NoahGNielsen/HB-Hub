@@ -6908,14 +6908,20 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   text-align: right;
 }
 
-/* The menu: the start screen, and what Escape opens while playing. A signpost under the game's logo, with its foot below the edge of the screen, and an arrow of
-   wood for each thing to do. At the start it lies over the farm only (dialog.show()), and while playing over the whole page like the popups */
+/* The menu: the start screen, and what Escape opens while playing. The game's logo and under it a word for each thing to do, down the left side, where it's dark
+   behind them. The one that's pointed at is on an orange plank, which is on Continue until then. At the start it lies over the farm only (dialog.show()), and
+   while playing over the whole page like the popups. The farm is beside it where there's room (.farm-clear under here) */
+.farm {
+  --farm-menu-left: clamp(16px, 5.25vw, 84px);
+}
+
 .farm-post {
-  --farm-wood: #d9b07c;
-  --farm-wood-dark: #b98451;
-  --farm-post-wood: #6b4a30;
   --farm-ink: #2e1b0e;
-  --farm-plank-height: clamp(44px, 8dvh, 60px);
+  --farm-dark: 8, 28, 17;
+  --farm-word: clamp(38px, 6.4dvh, 51px); /* how high a word is, and the first one */
+  --farm-first: clamp(72px, 12dvh, 104px);
+  --farm-site: 60px; /* the site's top bar, which is over the start screen */
+  --farm-logo: 252px;
   width: 100%;
   max-width: none;
   height: 100%;
@@ -6925,7 +6931,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   overflow: hidden auto;
   border: none;
   outline: none;
-  background: radial-gradient(ellipse 520px 75% at center, rgba(6, 18, 10, 0.5), rgba(6, 18, 10, 0.15));
+  background: linear-gradient(90deg, rgba(var(--farm-dark), 0.92), rgba(var(--farm-dark), 0.86) 300px, rgba(var(--farm-dark), 0.66) 460px, rgba(var(--farm-dark), 0.34) 620px, rgba(var(--farm-dark), 0.1) 760px, rgba(var(--farm-dark), 0) 860px);
   color: var(--text);
 }
 
@@ -6933,6 +6939,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   position: absolute;
   inset: 0;
   z-index: 1;
+}
+
+.farm-post:modal {
+  --farm-site: 0px;
+  --farm-logo: 190px;
 }
 
 .farm-post::backdrop {
@@ -6953,156 +6964,155 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   visibility: hidden;
 }
 
-.farm-post-body {
-  width: min(340px, calc(100% - 48px));
-  margin: auto auto 0;
-  padding-top: 24px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: relative;
+/* What the camera looks at is beside the menu, so the farm glides over there, and back when the menu closes (sizePicture() in farm.js) */
+@media (min-width: 1000px) {
+  .farm:has(> .farm-post[open]) .farm-clear {
+    grid-area: auto;
+    position: absolute;
+    inset: var(--farm-gap) var(--farm-gap) var(--farm-gap) calc(var(--farm-menu-left) + 480px);
+  }
 }
 
-/* The post itself, behind the planks and down past the edge */
-.farm-post-body::before {
-  content: "";
-  width: 26px;
-  position: absolute;
-  inset: 120px auto 0 50%;
-  translate: -50%;
-  background: linear-gradient(90deg, #8a6240, var(--farm-post-wood) 55%, #4d3421);
+.farm-post-body {
+  margin: auto auto auto var(--farm-menu-left);
+  padding: 16px 16px 16px 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .farm-post-title {
-  margin: 0 0 8px;
-  position: relative;
+  margin: 0 0 clamp(8px, 3dvh, 28px);
 }
 
 .farm-post-title img {
   width: auto;
-  height: clamp(80px, 100dvh - 5 * (var(--farm-plank-height) + 8px) - 156px, 280px); /* what the planks, the line under them and the site's top bar leave */
+  max-width: 100%;
+  height: clamp(80px, 100dvh - var(--farm-site) - var(--farm-first) - 5 * (var(--farm-word) + 6px) - 110px, var(--farm-logo)); /* what the words and the line under them leave */
   display: block;
-  margin-inline: -140px; /* it's wider than the planks */
-}
-
-.farm-post:modal .farm-post-title img {
-  height: clamp(80px, 100dvh - 6 * (var(--farm-plank-height) + 8px) - 96px, 180px);
+  object-fit: contain;
+  object-position: left;
 }
 
 .farm-planks {
-  width: 100%;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 6px;
+  justify-items: start;
   list-style: none;
 }
 
-.farm-planks li {
-  --turn: -1.2deg;
-  rotate: var(--turn);
-  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.3));
-}
-
-.farm-planks li:nth-child(even of :not([hidden])) {
-  --turn: 0.9deg;
-}
-
-/* Every other plank points the other way. The wood is behind the text, so its points don't cut the focus ring */
+/* The words are lettered as the logo: cream, with its dark green around them */
 .farm-plank {
-  width: 100%;
-  min-height: var(--farm-plank-height);
-  padding: 4px 40px;
+  min-width: 210px;
+  min-height: var(--farm-word);
+  padding: 0 60px 0 30px;
   box-sizing: border-box;
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   border: none;
+  outline: none;
   background: none;
-  color: var(--farm-ink);
+  color: #fff3d6;
   font: inherit;
-  font-size: 1.2rem;
+  font-size: calc(var(--farm-word) * 0.68);
   font-weight: 800;
-  line-height: 1.2;
-  text-align: center;
+  line-height: 1.15;
+  text-align: left;
   text-decoration: none;
+  text-shadow: 0 3px 0 #17331f;
+  -webkit-text-stroke: 8px #17331f;
+  paint-order: stroke fill;
   cursor: var(--farm-point);
-  transition: translate 0.15s ease-out;
 }
 
+.farm-plank.is-first {
+  min-width: min(430px, 100vw - 2 * var(--farm-menu-left));
+  min-height: var(--farm-first);
+  margin-bottom: 8px;
+  color: #ffc94a;
+  font-size: calc(var(--farm-first) * 0.42);
+}
+
+/* The plank, behind the word that's pointed at or has the focus (is-on, pointAt() in farm.js), or the first one until then. It shoots out from the left, and is what shows where the focus is */
 .farm-plank::before {
-  --wood: var(--farm-wood);
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(circle, #5b3d28 2.5px, transparent 3px) calc(50% - 7px) 50% / 14px 100% no-repeat,
-    linear-gradient(rgba(255, 255, 255, 0.3) 3px, transparent 3px calc(100% - 4px), rgba(46, 27, 14, 0.22) calc(100% - 4px)),
+    linear-gradient(rgba(255, 255, 255, 0.3) 3px, transparent 3px calc(100% - 4px), rgba(46, 27, 14, 0.25) calc(100% - 4px)),
     repeating-linear-gradient(177deg, transparent 0 11px, rgba(107, 74, 48, 0.2) 11px 12px, transparent 12px 19px, rgba(107, 74, 48, 0.12) 19px 20px),
-    var(--wood);
-  background-size: 0 0, auto, auto, auto;
-  clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 50%, calc(100% - 26px) 100%, 0 100%, 8px 50%);
+    var(--accent);
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%, 9px 50%);
+  transform-origin: left;
+  scale: 0 1;
+  --tip: 26px;
 }
 
-.farm-planks li:nth-child(even of :not([hidden])) .farm-plank::before {
-  --wood: var(--farm-wood-dark);
-  clip-path: polygon(26px 0, 100% 0, calc(100% - 8px) 50%, 100% 100%, 26px 100%, 0 50%);
+.farm-plank.is-first::before {
+  --tip: 46px;
 }
 
-.farm-planks li .farm-plank.is-first.is-first::before { /* over the other way's darker wood too */
-  --wood: var(--accent);
+.farm-plank.is-on,
+.farm-planks:not(:has(.is-on)) .farm-plank.is-first {
+  rotate: -1.5deg;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+  color: var(--farm-ink);
+  text-shadow: none;
+  -webkit-text-stroke-width: 0;
 }
 
-.farm-plank:hover:not(:disabled) {
-  translate: 8px;
-}
-
-.farm-planks li:nth-child(even of :not([hidden])) .farm-plank:hover:not(:disabled) {
-  translate: -8px;
-}
-
-.farm-plank:hover:not(:disabled)::before {
-  filter: brightness(1.08);
+.farm-plank.is-on::before,
+.farm-planks:not(:has(.is-on)) .farm-plank.is-first::before {
+  scale: 1;
+  transition: scale 0.16s ease-out;
 }
 
 .farm-plank:focus-visible {
-  outline: 3px solid #fffaf0;
-  outline-offset: 2px;
-  border-radius: 6px;
+  outline: 3px solid transparent; /* only there in the high contrast mode of Windows, which has no plank */
 }
 
 .farm-plank:disabled {
-  color: color-mix(in srgb, var(--farm-ink) 55%, transparent);
+  opacity: 0.55;
   cursor: default;
 }
 
 .farm-plank-more {
-  font-size: 0.85rem;
+  color: #fff3d6;
+  font-size: 1.05rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  -webkit-text-stroke-width: 5px;
+}
+
+.farm-plank.is-on .farm-plank-more,
+.farm-planks:not(:has(.is-on)) .farm-plank-more {
+  color: inherit;
+  -webkit-text-stroke-width: 0;
 }
 
 .farm-plank-more:empty {
   display: none;
 }
 
-/* Always as high as one line, so the planks stay where they are. A longer one goes on under it, over the post */
+/* Always as high as one line, so the words stay where they are */
 .farm-post-status {
   min-height: 34px;
-  margin: 12px 0 14px;
+  margin: 12px 0 0 18px;
   padding: 6px 12px;
   box-sizing: border-box;
-  position: relative;
   border-radius: 12px;
   background: var(--secondary);
   line-height: 1.4;
   font-weight: 600;
-  text-align: center;
 }
 
 .farm-post-status:empty {
@@ -7113,17 +7123,35 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: #f07a7a; /* as .farm-status */
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .farm-plank {
-    transition: none;
+/* No room beside it: it's over the farm, and dark all the way across */
+@media (max-width: 999px) {
+  .farm-post {
+    background: linear-gradient(90deg, rgba(var(--farm-dark), 0.9), rgba(var(--farm-dark), 0.55));
   }
 }
 
-:root[data-effects="maxPerformance"] .farm-plank {
+/* A phone on its side: the words after the first are two beside each other */
+@media (max-height: 480px) and (min-width: 560px) {
+  .farm-planks {
+    grid-template-columns: auto auto;
+  }
+
+  .farm-planks li:has(.is-first) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-plank::before {
+    transition: none !important;
+  }
+}
+
+:root[data-effects="maxPerformance"] .farm-plank::before {
   transition: none;
 }
 
-/* Save and Load in the menu: the big board of the same sign, on two posts, with a plank for each slot. An empty one is a hole in the board */
+/* Save and Load in the menu: a big board of the same wood as the plank, on two posts, with a plank for each slot. An empty one is a hole in the board */
 .farm-slots {
   --farm-wood: #d9b07c;
   --farm-post-wood: #6b4a30;
@@ -7266,7 +7294,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* Settings: the big board of the menu's sign, like Save and Load, with a lighter board on it for each part. The switches are in the list with the trader's further up */
+/* Settings: the same big board as Save and Load, with a lighter board on it for each part. The switches are in the list with the trader's further up */
 .farm-settings {
   --farm-wood: #ecd0a4;
   --farm-ink: #2e1b0e;

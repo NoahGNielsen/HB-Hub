@@ -6777,7 +6777,7 @@
     }
     playMusic();
 
-    // ----- The menu: a signpost (data-farm-menu). The game starts at it, with the player's farm going on behind it as while they're away: nothing in the game can be
+    // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, and the player's farm goes on there as while they're away: nothing in the game can be
     // done until they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
     //
@@ -6810,8 +6810,14 @@
         find('menu-new').classList.toggle('is-first', isNew);
     }
 
+    /** Puts the plank on that word, or on the first one with null (.farm-plank in farm.css). */
+    function pointAt(word) {
+        for (const one of menu.querySelectorAll('.farm-plank')) one.classList.toggle('is-on', one === word);
+    }
+
     function openMenu() {
         menuNote = '';
+        pointAt(null);
         renderMenu();
         if (!isAtStart) menu.showModal();
         else {
@@ -6822,11 +6828,16 @@
 
     /** Leaves the start screen. */
     function play() {
+        const isFromStart = isAtStart; // and not straight here, when start() places the farm
         isAtStart = false;
         isPlaying = true;
         root.classList.remove('is-at-start');
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         menu.close();
+        if (isFromStart) { // the whole picture is the farm's again
+            sizePicture();
+            scene.fit(state, true);
+        }
         if (toasts.length) showToast(); // what came meanwhile, as welcomeBack()
         wakeLamps();
         tellChapter();
@@ -6949,7 +6960,14 @@
     find('menu-save').addEventListener('click', () => openSlots('save'));
     find('menu-load').addEventListener('click', () => openSlots('load'));
     menu.addEventListener('click', (event) => {
-        if (event.target === menu && !isAtStart) menu.close(); // beside the sign
+        if (event.target === menu && !isAtStart) menu.close(); // beside the words
+    });
+    menu.addEventListener('focusin', (event) => pointAt(event.target.closest('.farm-plank')));
+    menu.addEventListener('pointerover', (event) => {
+        const word = event.target.closest('.farm-plank:enabled, a.farm-plank');
+        if (!word) return;
+        pointAt(word); // the focus doesn't come before the page itself has it
+        word.focus({ preventScroll: true }); // so Enter does what's on the plank
     });
 
     // Escape opens it when there's nothing else it closes: a row of seeds, the drone plan, a drawing, a visit or a popup, and in the chat it goes back to the farm.
