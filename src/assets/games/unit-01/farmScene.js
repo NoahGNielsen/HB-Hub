@@ -3372,17 +3372,19 @@
         p.box(body, -15, -22, 30, 18, 0); // its label
         if (pattern) paintPattern(ctx, { pattern, mark }, -13, -22, 24, 18, 0);
         p.box(shade, 10, -22, 5, 18, 0);
-        p.bend(COLOURS.visor, 1.3, [-15, -24], [0, -8], [15, -24]); // its handle hangs down in front
+        const handle = () => p.bend(COLOURS.visor, 1.3, [-15, -24], [0, -8], [15, -24]); // hangs down in front, also of the paint that has run down
         p.blob(0, -27, 15.6, 4.8, COLOURS.metalDark);
         p.blob(0, -27.8, 15.6, 4.8, COLOURS.metal);
         if (!isOpened) {
             p.blob(0, -28, 12.6, 3.6, COLOURS.metalDark);
             p.blob(0, -28.5, 12.2, 3.3, COLOURS.android);
+            handle();
             return;
         }
         p.blob(0, -27.4, 13, 3.7, shade);
         p.blob(0, -27, 12.4, 3.1, body);
         for (const [x, long] of [[-10, 9], [-6.4, 14], [-3, 7]]) p.box(body, x, -25.6, 3.8, long, 1.9);
+        handle();
         if (!hasBrush) return;
         p.line(COLOURS.woodDark, 3.4, [6, -30.4], [19, -35]);
         p.line(COLOURS.woodLight, 2, [6, -30.8], [19, -35.4]);
