@@ -265,6 +265,9 @@
     const TURBINE = { hub: 136, blade: 52, turnMs: 5200 };
     const TURBINE_BOX = { left: -62, top: -166, width: 124, height: 204 }; // and what its tower's picture covers around the middle of its 2x2
     const PANEL_BOX = { left: -48, top: -60, width: 96, height: 92 }; // a solar panel's, around its tile's middle
+    // A charging station: half its deck's size in tiles, how high up its top is, and how big the plate the drone lands on is. The cabinet at the back
+    // of it: from and to which column and row it stands, how high each kind is, and the window in its front that shows how full the drone's battery is
+    const DOCK = { half: 0.4, high: 6, plate: 0.25, cols: [-0.07, 0.29], rows: [-0.38, -0.24], tall: { charger: 29, fastCharger: 35 }, glass: [-0.02, 0.24], cells: 4 };
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // A greenhouse: how far inside the edge of its tiles its walls are, in tiles, and in pixels how high its brick foot, its walls and its roof over them
     // are. The roof is bent as the barn's: that many tiles from the ridge, where two tiles meet, it has come down to that part of its height. It's
@@ -2180,6 +2183,82 @@
         b.shape(COLOURS.visor, at(1.4, -4.6), at(-3.2, 2), at(-0.4, 2), at(-1.4, 6.2), at(3.4, 0.2), at(0.6, 0.2));
     }
 
+    /** The circle on a charging station's deck, that many tiles from the middle to its edge. */
+    const dockRing = (part) => [0, -DOCK.high, part * TILE_W * Math.SQRT1_2, part * TILE_H * Math.SQRT1_2];
+
+    /** Where the window in the cabinet of a charging station starts and ends, up from the ground. */
+    const dockGlass = (id) => [DOCK.tall[id] - 17.5, DOCK.tall[id] - 4.7];
+
+    /**
+     * A charging station around 0, 0: a deck with a steel plate the drones land on, and the cabinet with the power at the back, so it can be
+     * seen over a drone. The slow one is made of wood with a small steel roof, and the fast one is orange on concrete, with insulators on it as the power house has.
+     */
+    function paintDock(ctx, id) {
+        const b = pen(ctx);
+        const at = beside;
+        const isFast = id === 'fastCharger';
+        const { half, high, cols: [left, right], rows: [back, front] } = DOCK;
+        const tall = DOCK.tall[id];
+        b.shape(COLOURS.shadow, at(-half, -half, -3), at(half + 0.1, -half, -3), at(half + 0.1, half + 0.1, -3), at(-half, half + 0.1, -3));
+        if (isFast) {
+            paintBlock(b, [-half, half], [-half, half], [-2, high], [COLOURS.concrete, COLOURS.concreteEdge, COLOURS.roof]);
+            for (const [col, row] of [[-1, 1], [1, 1], [1, -1]]) { // its painted corners
+                const [x, y] = [col * (half - 0.03), row * (half - 0.03)];
+                b.shape(COLOURS.light, at(x, y, high), at(x - col * 0.17, y, high), at(x, y - row * 0.17, high));
+            }
+        } else {
+            paintBlock(b, [-half, half], [-half, half], [-2, high], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
+            for (let n = 1; n < 5; n++) b.line(COLOURS.wood, 1.1, at(-half, -half + n * half * 0.4, high), at(half, -half + n * half * 0.4, high)); // its planks
+            b.line(COLOURS.woodDark, 1.1, at(-half, half, 2), at(half, half, 2));
+        }
+        const [x, y, wide, long] = dockRing(DOCK.plate);
+        b.blob(x, y + 1, wide + 1.5, long + 1, COLOURS.roof);
+        b.blob(x, y, wide, long, COLOURS.metal);
+        b.blob(...dockRing(DOCK.plate * 0.74), COLOURS.metalDark);
+        b.blob(...dockRing(DOCK.plate * 0.6), COLOURS.metal);
+        b.shape(COLOURS.visor, ...[[0.02, -0.1], [-0.07, 0.03], [-0.005, 0.03], [-0.02, 0.1], [0.07, -0.03], [0.005, -0.03]].map(([col, row]) => at(col + row / 2, row - col / 2, high))); // a bolt painted on it
+
+        // The cabinet, with its cable down to the plate
+        const [face, side, trim] = isFast ? [COLOURS.light, COLOURS.cabDark, COLOURS.barnTrim] : [COLOURS.barnTrim, COLOURS.barnTrimDark, COLOURS.roof];
+        paintBlock(b, [left - 0.02, right + 0.02], [back - 0.02, front + 0.02], [high, high + 3], [COLOURS.metalDark, COLOURS.metalDark, COLOURS.roof]);
+        paintBlock(b, [left, right], [back, front], [high + 3, tall], [COLOURS.roofTop, face, side]);
+        const [from, to] = DOCK.glass;
+        const [low, top] = dockGlass(id);
+        b.shape(trim, at(from - 0.025, front, low - 1.5), at(to + 0.025, front, low - 1.5), at(to + 0.025, front, top + 1.5), at(from - 0.025, front, top + 1.5));
+        b.shape(COLOURS.visor, at(from, front, low), at(to, front, low), at(to, front, top), at(from, front, top));
+        const [signX, signY] = at((from + to) / 2, front, (low + top) / 2);
+        const bolt = (aside) => b.shape(COLOURS.golden, ...[[1.1, -5.6], [-2.9, 0.5], [-0.4, 0.6], [-1.1, 5.4], [2.9, -0.7], [0.5, -0.8]].map(([dx, dy]) => [signX + aside + dx * (isFast ? 0.8 : 1), signY + aside / 2 + dy * (isFast ? 0.85 : 1)]));
+        for (const aside of isFast ? [-2.6, 2.6] : [0]) bolt(aside);
+        const plug = at(right, (back + front) / 2, high + 8);
+        b.bend(COLOURS.visor, 2, plug, at(right + 0.13, -0.02, high - 6), at(DOCK.plate * 0.9, 0, high));
+        b.blob(...plug, 2, 2.4, COLOURS.brass);
+
+        if (isFast) {
+            paintBlock(b, [left - 0.03, right + 0.03], [back - 0.03, front + 0.03], [tall, tall + 2.5], [COLOURS.roofTop, COLOURS.roofLight, COLOURS.roof]);
+            for (const col of [left + 0.09, right - 0.09]) {
+                const [topX, topY] = at(col, (back + front) / 2, tall + 2.5);
+                for (const [up, size] of [[0, 3], [2.6, 2.5]]) {
+                    b.blob(topX, topY - up, size, size * 0.6, COLOURS.plasterEdge);
+                    b.blob(topX, topY - up - 1.1, size, size * 0.6, COLOURS.ceramic);
+                }
+                b.blob(topX, topY - 5.2, 1.6, 1.6, COLOURS.brass);
+            }
+            return;
+        }
+        const slope = (row) => tall + (front - row) / (front - back) * 6; // its roof slopes down to the front
+        const out = 0.05;
+        const edge = (row, down) => [at(left - out, row, slope(row) - down), at(right + out, row, slope(row) - down)];
+        const [behind, ahead] = [back - out, front + out];
+        b.shape(side, at(right, back, tall - 1), at(right, front, tall - 1), at(right, front, slope(front)), at(right, back, slope(back)));
+        b.shape(COLOURS.roof, edge(behind, -2.4)[1], edge(ahead, -2.4)[1], edge(ahead, 0)[1], edge(behind, 0)[1]);
+        b.shape(COLOURS.metalDark, ...edge(ahead, -2.4), ...edge(ahead, 0).reverse());
+        b.shape(COLOURS.roofTop, ...edge(behind, -2.4), ...edge(ahead, -2.4).reverse());
+        for (const part of [0.25, 0.5, 0.75]) {
+            const col = left + (right - left) * part;
+            b.line(COLOURS.roof, 0.9, at(col, behind, slope(behind) + 2.4), at(col, ahead, slope(ahead) + 2.4));
+        }
+    }
+
     /** Half the power house's width along the fence at that level, in tiles. It grows to the right, away from the lab. */
     const powerWide = (level) => POWER_HOUSE.half[0] + POWER_HOUSE.grows * level;
 
@@ -3959,19 +4038,44 @@
          * Where the charging stations (s.chargers) stand: on the grass in front of the barn, two by two in the order they
          * were bought. 0 is the barn's own plug, at its door.
          */
-        const chargerPlaces = (s) => s.chargers.map((id, n) => place(-2.25 + (n % 2) * 0.65, R.size(s)[1] - 0.2 + Math.floor(n / 2) * 0.6));
-        /** Where a drone that charges at that plug (drone.plug) is: the barn's door, a station's pad, or for the Battery Backpack just behind the android. */
+        const chargerPlaces = (s) => s.chargers.map((id, n) => place(-2.45 + n % 2, R.size(s)[1] - 0.08 + Math.floor(n / 2)));
+        /** Where a drone that charges at that plug (drone.plug) is: the barn's door, a station's plate, or for the Battery Backpack just behind the android. */
         const plugPlace = (s, plug) => (plug === 0 ? barnDoor(s) : plug === CONFIG.backpackPlug ? [android.x + (android.left ? 27 : -27), android.y + 1] : chargerPlaces(s)[plug - 1]);
 
-        /** A charging station: a pad with a post on it, grey or the fast one's orange, with a lightning bolt. */
         function drawCharger(id, [x, y]) {
-            g.blob(x, y + 2, 30, 13, COLOURS.shadow);
-            g.blob(x, y, 27, 12, COLOURS.metalDark);
-            g.blob(x, y - 1, 21, 8.5, COLOURS.metal);
-            const [postX, postY] = [x + 17, y - 4];
-            g.box(id === 'fastCharger' ? COLOURS.light : COLOURS.roof, postX - 5, postY - 26, 10, 28, 2.5);
-            g.box(COLOURS.visor, postX - 3, postY - 22, 6, 11, 1.5);
-            g.shape(COLOURS.golden, [postX + 1, postY - 21], [postX - 2, postY - 16], [postX, postY - 16], [postX - 1, postY - 12], [postX + 2, postY - 17.5], [postX, postY - 17.5]);
+            ground.save();
+            ground.translate(x, y);
+            paintDock(ground, id);
+            ground.restore();
+        }
+
+        /** What shows that a station is charging a drone: the edge of its plate is lit, and in its window is how full the battery is. The part that's filling now blinks. */
+        function drawDocks(s, now, still) {
+            if (isDrone()) return;
+            const places = chargerPlaces(s);
+            s.drones.forEach((drone, n) => {
+                if (!fleet[n].landed || !places[drone.plug - 1]) return; // it's in the barn, or still on its way
+                const id = s.chargers[drone.plug - 1];
+                const [x, y] = places[drone.plug - 1];
+                const at = (col, row, up) => beside(col, row, up).map((one, way) => one + [x, y][way]);
+                const [ringX, ringY, wide, long] = dockRing(DOCK.plate);
+                ctx.strokeStyle = COLOURS.golden;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(x + ringX, y + ringY, wide, long, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                const [from, to] = DOCK.glass;
+                const [low, top] = dockGlass(id);
+                const front = DOCK.rows[1];
+                p.shape(COLOURS.visor, at(from, front, low), at(to, front, low), at(to, front, top), at(from, front, top));
+                const full = Math.min(1, (now - drone.chargeFrom) / (drone.chargedAt - drone.chargeFrom)) * DOCK.cells;
+                const step = (top - low - 1) / DOCK.cells;
+                for (let cell = 0; cell < DOCK.cells; cell++) {
+                    const isLit = cell + 1 <= full || (cell < full && (still || now % 1200 < 700));
+                    const up = low + 1 + cell * step;
+                    p.shape(isLit ? COLOURS.golden : COLOURS.isOff, at(from + 0.03, front, up), at(to - 0.03, front, up), at(to - 0.03, front, up + step - 1), at(from + 0.03, front, up + step - 1));
+                }
+            });
         }
 
         /**
@@ -4311,7 +4415,7 @@
             drawPowerHouse(s);
             drawMachineHouses(s);
             drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
-            drawTree(-3.3, rows + 2.3, 1.1); // out of the way of the charging stations
+            drawTree(-3.9, rows + 2.1, 1.1); // out of the way of the charging stations
             drawBarn(s);
             chargerPlaces(s).forEach((at, n) => drawCharger(s.chargers[n], at));
             drawRoad(s);
@@ -6477,7 +6581,7 @@
         // so (drone.there), however far it is, and sinks down over it to work until the job is done (drone.done changes), when
         // the tile changes and bits fly from it. One with nothing to do hovers over its last tile (drone.tile). A drone bought while the game is
         // on the screen flies out of the barn. One whose battery is flat flies to its charger (drone.plug): it waits in the
-        // air around it while others charge there, then lands on the pad with its rotors still, or goes into the barn for
+        // air around it while others charge there, then lands on the plate with its rotors still, or goes into the barn for
         // the barn's plug. In drone view they're dots, and with still nothing bobs or spins
 
         let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside, back: on the cable from the backpack}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
@@ -6554,7 +6658,7 @@
             fleet?.forEach((one) => {
                 if (one.inside) return;
                 const lift = still || one.landed ? 0 : Math.sin(now / 260 + one.no * 1.7);
-                p.blob(one.x, one.y, 13 - lift, 5.5 - lift * 0.4, COLOURS.shadow);
+                p.blob(one.x, one.y - (one.landed ? DOCK.high : 0), 13 - lift, 5.5 - lift * 0.4, COLOURS.shadow);
             });
         }
 
@@ -6578,7 +6682,7 @@
                     return;
                 }
                 const x = one.x;
-                const y = one.landed ? one.y - 12 : one.y - DRONE_LIFT + one.low * DRONE_DIP + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
+                const y = one.landed ? one.y - 12 - DOCK.high : one.y - DRONE_LIFT + one.low * DRONE_DIP + (still ? 0 : Math.sin(now / 260 + one.no * 1.7) * 2.5);
                 const turn = still || one.landed ? 0.5 : now / 35 + n;
                 if (one.back) { // the cable to the backpack
                     const plug = [android.x + (android.left ? 14 : -14), android.y - 38];
@@ -7098,7 +7202,7 @@
                     lamps.push([x, y - 22, 175, 0.8]);
                 }
             }
-            for (const [x, y] of chargerPlaces(s)) lamps.push([x + 17, y - 20, 55, 0.6]);
+            for (const [x, y] of chargerPlaces(s)) lamps.push([x + 12, y - 18, 62, 0.6]);
             if (R.has(s, 'truck')) {
                 const [x, y] = place(cols + ROAD.aside, SILO_ROW);
                 lamps.push([x, y - STATION.deck * 0.6, 130, 0.75]);
@@ -7267,6 +7371,7 @@
             drawSiloLevels(s);
             drawMachines(s, now, still);
             drawCharge(s, now);
+            if (!plan) drawDocks(s, now, still);
             turnBlades(s, now, still);
             lookAtHouses(s, hover, now, still, house?.moves);
             glassAt = now;
