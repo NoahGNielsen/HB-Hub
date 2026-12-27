@@ -304,8 +304,9 @@
     const PICNIC = { at: [2.75, 5.05], lawn: 2, tree: [1.3, -0.35] };
     // A greenhouse: how far inside the edge of its tiles its walls are, in tiles, and in pixels how high its brick foot, its walls and its roof over them
     // are. The roof is bent as the barn's: that many tiles from the ridge, where two tiles meet, it has come down to that part of its height. It's
-    // drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses")
-    const HOUSE = { inside: 0.06, foot: 12, wall: 46, roof: 48, knee: 1, part: 0.76 };
+    // drawn a tile at a time, so what's in front of it, in it and behind it comes in the right order (see "The greenhouses"). The walls are nearly on the
+    // edge, as the soil goes out to 0.485 (paintSoil()) and would stick out under the bricks
+    const HOUSE = { inside: 0.01, foot: 12, wall: 46, roof: 48, knee: 1, part: 0.76 };
     const HOUSE_BOX = { left: -60, top: -134, width: 120, height: 166 }; // what one of its parts covers around its tile's middle
     const DOOR_BOX = { left: -74, top: -78, width: 76, height: 104 }; // and its door, which is beside its tile's middle
     // The thin hoses that hang from its roof, one over each tile, and water what grows under them: where it is from the tile's middle (where it would be behind the posts and
@@ -2775,7 +2776,7 @@
         ctx.lineJoin = 'round';
         const at = (c, up) => beside(-0.5 + c, 0.5 - HOUSE.inside, up);
         const box = (colour, [from, to], [low, high]) => b.shape(colour, at(from, low), at(to, low), at(to, high), at(from, high));
-        b.shape(COLOURS.concrete, beside(-0.8, 0.5 - HOUSE.inside), beside(-0.2, 0.5 - HOUSE.inside), beside(-0.2, 0.54), beside(-0.8, 0.54)); // the step
+        b.shape(COLOURS.concrete, beside(-0.8, 0.5 - HOUSE.inside), beside(-0.2, 0.5 - HOUSE.inside), beside(-0.2, 0.56), beside(-0.8, 0.56)); // the step
         /** A frame with nothing in it, so what's behind the glass is seen: its outside, and how thick its sides, its bottom and its top are. */
         const frame = (colour, [from, to], [low, high], side, under, over = under) => {
             box(colour, [from, from + side], [low, high]);
@@ -5024,13 +5025,33 @@
         }
 
         const BAR_UP = 22; // how much higher it is by the front wall of a greenhouse
-        let byBricks = new Set(); // the tiles in this frame with the bricks of a greenhouse's front walls in front of them
+        let byBricks = new Map(); // the tiles in this frame with the bricks of a greenhouse's front walls in front of them: [whether they're to the right, whether they're to the front]
 
         /**
          * Where the bar on tile i goes, that far under the tile's middle at y. By the front walls of a greenhouse it's moved up over the bricks,
          * which would hide most of it and leave its end sticking out under them.
          */
         const barAt = (i, y, under) => y + under - (byBricks.has(i) ? BAR_UP : 0);
+
+        /** Draws what grows on tile i, without the leaves that would stick out under the bricks in front of it. */
+        function drawBehindBricks(i, x, y, draw) {
+            if (!byBricks.has(i)) return draw();
+            const [isRight, isFront] = byBricks.get(i);
+            const foot = y + TILE_H * (0.5 - HOUSE.inside); // where the two walls would meet, right under the tile's middle
+            const [wide, high] = [TILE_W * 2, TILE_H * 8]; // more than anything on a tile covers
+            const down = wide * TILE_H / TILE_W; // how much a wall goes down over that
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(x - wide, y - high);
+            ctx.lineTo(x + wide, y - high);
+            ctx.lineTo(x + wide, foot + (isRight ? -down : down));
+            ctx.lineTo(x, foot);
+            ctx.lineTo(x - wide, foot + (isFront ? -down : down));
+            ctx.closePath();
+            ctx.clip();
+            draw();
+            ctx.restore();
+        }
 
         /** How much of its time a golden crop has left, from 1 to 0. It has more of it at night (goldenBy() in farmRules.js). */
         const goldenPart = (golden, now) => (golden.until - now) / (R.isDay(golden.until - CONFIG.goldenNightMs) ? CONFIG.goldenMs : CONFIG.goldenNightMs);
@@ -8032,20 +8053,20 @@
             const mole = watchMoles(s, now);
             glows = [];
             const roofs = new Map(); // the tiles in a greenhouse that's drawn as one: [the house, column, row in it]
-            byBricks = new Set();
+            byBricks = new Map();
             if (!isDrone()) {
                 for (const one of housesHere) {
                     if (one.look) {
                         for (const { c, r, walls } of one.look.inOrder) {
                             roofs.set(one.at + r * STRIDE + c, [one, c, r]);
-                            if (walls[1] || walls[2]) byBricks.add(one.at + r * STRIDE + c);
+                            if (walls[1] || walls[2]) byBricks.set(one.at + r * STRIDE + c, [!!walls[1], !!walls[2]]);
                         }
                         continue;
                     }
                     for (let n = 0; n < SIZE * SIZE; n++) {
                         const [c, r] = [n % SIZE, Math.floor(n / SIZE)];
                         roofs.set(one.at + r * STRIDE + c, [one, c, r]);
-                        if (c === SIZE - 1 || r === SIZE - 1) byBricks.add(one.at + r * STRIDE + c);
+                        if (c === SIZE - 1 || r === SIZE - 1) byBricks.set(one.at + r * STRIDE + c, [c === SIZE - 1, r === SIZE - 1]);
                     }
                 }
             }
@@ -8093,10 +8114,10 @@
                     else if (tile.scarecrow) drawScarecrow(x, y, at, look.still);
                     else if (tile.panel) drawPanel(x, y, at, look.still);
                     else if (isTurbine) drawTurbine(x - TILE_W / 2, y);
-                    else if (tile.sick) drawSick(bare, i, x, y, at, look);
-                    else if (R.isDying(tile, at)) drawDying(bare, i, x, y, at, look);
-                    else if (R.isDead(tile)) drawWilted(bare, i, x, y);
-                    else if (tile.crop !== null) drawCrop(bare, i, x, y, at, look);
+                    else if (tile.sick) drawBehindBricks(i, x, y, () => drawSick(bare, i, x, y, at, look));
+                    else if (R.isDying(tile, at)) drawBehindBricks(i, x, y, () => drawDying(bare, i, x, y, at, look));
+                    else if (R.isDead(tile)) drawBehindBricks(i, x, y, () => drawWilted(bare, i, x, y));
+                    else if (tile.crop !== null) drawBehindBricks(i, x, y, () => drawCrop(bare, i, x, y, at, look));
                     if (waits !== -1) {
                         drawOver(waits);
                         waits = -1;
