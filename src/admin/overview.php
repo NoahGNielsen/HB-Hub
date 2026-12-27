@@ -197,7 +197,7 @@ function adminOverviewCasino(PDO $db, int $weeksAgo = 0): array
  * games, players and ever are null.
  *
  * @return array<string, array{week: ?int, players: ?int, ever: ?int, views?: int}> the game's name => its numbers, in
- *     the Games home's order
+ *     the order they're listed below
  */
 function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
 {
@@ -236,7 +236,7 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
                 ' . $countGames($inEver) . '
             FROM `' . $table . '` WHERE (' . $finished . ')')->fetch(PDO::FETCH_NUM);
         $games[$name] = ['week' => (int) $week, 'players' => (int) $players, 'ever' => (int) $ever];
-        // The browser-only games go where they are on the Games home
+        // The browser-only games go with the ones like them
         if ($name === 'Color Connect') {
             $games['Solitaire'] = $viewsOnly('/games/solitaire/');
         } elseif ($name === 'Slope') {

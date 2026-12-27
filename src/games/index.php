@@ -4,13 +4,14 @@
 // - The header (like the casino home's, as wide and as tall): the title, and a line saying when a game is waiting for
 //   the user's turn.
 // - Continue: the games the user has going (the game they sit at in Matador, Chess, UNO and Doodle Chain, a saved
-//   Matador game, today's Wordle, an unfinished puzzle), the ones waiting for their turn first and marked in orange.
-//   Not there when they have nothing going.
-// - The library: every game as a tile of the same size with its drawing, its name and a few words. The multiplayer
-//   games say how many people are playing right now and how many public games are open (numbers only, never who); the
-//   rest show the user's best. Tabs over it (All, With friends, Puzzles, Arcade) show one kind at a time: gamesHome.js
-//   hides the other tiles and keeps the tab in the address (#puzzles), so Back comes back to it. Without JavaScript the
-//   tabs stay hidden and every game shows.
+//   Matador game, today's Wordle, an unfinished puzzle, their farm, mining company and Pengeby character), the ones
+//   waiting for their turn first and marked in orange. Not there when they have nothing going.
+// - The library: every game as a tile with its drawing, its name and a few words, in a section for each kind of game
+//   with a small heading: Build and grow (whose tiles are wider), With friends (a game that can be joined right now
+//   goes first), Puzzles and Arcade. The multiplayer games say how many people are playing right now and how many
+//   public games are open (numbers only, never who); the rest show the user's best. Tabs over it (All, and one for each
+//   section) show one kind at a time: gamesHome.js hides the other sections and keeps the tab in the address (#puzzles),
+//   so Back comes back to it. Without JavaScript the tabs stay hidden and every game shows.
 // Everything comes from assets/php/games/home.php when the page loads; nothing updates after that. The look is in
 // games.css (loaded after casino.css): each game's colours are its skin there (games-skin-<key>).
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
@@ -115,47 +116,52 @@ $gamesStatus = match (true) {
                     <?php endforeach; ?>
                 </div>
             </div>
-            <ul class="games-tiles">
-                <?php foreach (HBHUB_GAMES_HOME_GAMES as $key => $game):
-                    $isTogether = $game['group'] === HBHUB_GAMES_HOME_TOGETHER;
-                    $best = $gamesBests[$key] ?? null; ?>
-                    <li data-games-group="<?= $game['group'] ?>">
-                        <a class="games-tile games-skin games-skin-<?= $key ?>" href="<?= $game['href'] ?>">
-                            <span class="games-tile-cover<?= isset($game['cover']) ? ' has-picture' : '' ?>">
-                                <?php if ($isTogether): ?>
-                                    <span class="games-tile-tag"><?= htmlspecialchars($game['players']) ?></span>
-                                <?php endif; ?>
-                                <?php if (!empty($game['beta'])): ?>
-                                    <span class="games-tile-tag is-beta">Beta</span>
-                                <?php endif; ?>
-                                <?php if (isset($game['cover'])): ?>
-                                    <img class="games-tile-picture" src="<?= htmlspecialchars($game['cover']) ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . $game['cover']) ?>" alt="" loading="lazy">
-                                <?php else: ?>
-                                    <?= hbHubGamesHomeArt($key) ?>
-                                <?php endif; ?>
-                            </span>
-                            <span class="games-tile-body">
-                                <span class="games-tile-name"><?= htmlspecialchars($game['name']) ?></span>
-                                <span class="games-tile-short"><?= htmlspecialchars($game['short']) ?></span>
-                                <?php if ($isTogether && !isset($gamesLive[$key])): ?>
-                                    <span class="games-tile-foot is-empty">Temporarily unavailable</span>
-                                <?php elseif ($isTogether): ?>
-                                    <span class="games-tile-foot games-live<?= $gamesLive[$key]['players'] > 0 ? ' is-live' : '' ?>"><?= gamesLiveLine($gamesLive[$key]) ?></span>
-                                <?php elseif ($best !== null): ?>
-                                    <span class="games-tile-foot">
-                                        <span class="games-tile-best-label"><?= htmlspecialchars($best['label']) ?></span>
-                                        <span class="games-tile-best-value"><?= htmlspecialchars($best['value']) ?></span>
+            <?php foreach (HBHUB_GAMES_HOME_GROUPS as $group => $groupName): ?>
+                <section class="games-group" aria-labelledby="games-group-<?= $group ?>" data-games-group="<?= $group ?>">
+                    <h3 class="games-group-title" id="games-group-<?= $group ?>"><?= $groupName ?></h3>
+                    <ul class="games-tiles<?= $group === HBHUB_GAMES_HOME_BUILD ? ' is-wide' : '' ?>">
+                        <?php foreach (hbHubGamesHomeSection($group, $gamesLive) as $key => $game):
+                            $isTogether = $game['group'] === HBHUB_GAMES_HOME_TOGETHER;
+                            $best = $gamesBests[$key] ?? null; ?>
+                            <li>
+                                <a class="games-tile games-skin games-skin-<?= $key ?>" href="<?= $game['href'] ?>">
+                                    <span class="games-tile-cover<?= isset($game['cover']) ? ' has-picture' : '' ?>">
+                                        <?php if ($isTogether): ?>
+                                            <span class="games-tile-tag"><?= htmlspecialchars($game['players']) ?></span>
+                                        <?php endif; ?>
+                                        <?php if (!empty($game['beta'])): ?>
+                                            <span class="games-tile-tag is-beta">Beta</span>
+                                        <?php endif; ?>
+                                        <?php if (isset($game['cover'])): ?>
+                                            <img class="games-tile-picture" src="<?= htmlspecialchars($game['cover']) ?>?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . $game['cover']) ?>" alt="" loading="lazy">
+                                        <?php else: ?>
+                                            <?= hbHubGamesHomeArt($key) ?>
+                                        <?php endif; ?>
                                     </span>
-                                <?php elseif (($game['foot'] ?? '') !== ''): ?>
-                                    <span class="games-tile-foot is-empty"><?= htmlspecialchars($game['foot']) ?></span>
-                                <?php elseif (!isset($game['foot'])): ?>
-                                    <span class="games-tile-foot is-empty">No best yet</span>
-                                <?php endif; ?>
-                            </span>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+                                    <span class="games-tile-body">
+                                        <span class="games-tile-name"><?= htmlspecialchars($game['name']) ?></span>
+                                        <span class="games-tile-short"><?= htmlspecialchars($game['short']) ?></span>
+                                        <?php if ($isTogether && !isset($gamesLive[$key])): ?>
+                                            <span class="games-tile-foot is-empty">Temporarily unavailable</span>
+                                        <?php elseif ($isTogether): ?>
+                                            <span class="games-tile-foot games-live<?= $gamesLive[$key]['players'] > 0 ? ' is-live' : '' ?>"><?= gamesLiveLine($gamesLive[$key]) ?></span>
+                                        <?php elseif ($best !== null): ?>
+                                            <span class="games-tile-foot">
+                                                <span class="games-tile-best-label"><?= htmlspecialchars($best['label']) ?></span>
+                                                <span class="games-tile-best-value"><?= htmlspecialchars($best['value']) ?></span>
+                                            </span>
+                                        <?php elseif (($game['foot'] ?? '') !== ''): ?>
+                                            <span class="games-tile-foot is-empty"><?= htmlspecialchars($game['foot']) ?></span>
+                                        <?php elseif (!isset($game['foot'])): ?>
+                                            <span class="games-tile-foot is-empty">No best yet</span>
+                                        <?php endif; ?>
+                                    </span>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endforeach; ?>
         </section>
     </main>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>

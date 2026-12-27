@@ -110,7 +110,7 @@
 /* ----- The Games home (games/index.php, its data from assets/php/games/home.php) -----
    A game library: a header like the casino home's (the title, and whose turn it is when it's the user's); Continue, the games
    the user has going as a row of small cards (the ones waiting for their turn ringed in orange); and every game as a
-   tile of the same size, with tabs over them (gamesHome.js) to show one kind at a time. Every game's colours come from
+   tile, in a section for each kind of game, with tabs over them (gamesHome.js) to show one kind at a time. Every game's colours come from
    its skin (games-skin-<key>, further down), so its tile and its card on the Continue row match. */
 /* As wide as the casino home and as far from the top bar (casino.css' .casino.casino-home), so the two headers match */
 .casino.games.games-home {
@@ -347,7 +347,24 @@
   opacity: 0.6;
 }
 
-/* The library: every game as a tile of the same size, four across on a wide screen and two on a phone */
+/* The library: a section for each kind of game, with a small heading (hidden while its tab is picked, as the big
+   heading says it then) */
+.games-group + .games-group {
+  margin-top: 28px;
+}
+
+.games-group[hidden],
+.games-group-title[hidden] {
+  display: none;
+}
+
+.games-group-title {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* The games in a section as tiles of the same size, five across on a wide screen and two on a phone */
 .games-tiles {
   margin: 0;
   padding: 0;
@@ -357,8 +374,17 @@
   list-style: none;
 }
 
-.games-tiles li[hidden] {
-  display: none;
+/* Build and grow: three wide tiles that fill the row, with a flatter cover so they aren't much taller than the rest */
+.games-tiles.is-wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.games-tiles.is-wide .games-tile-cover {
+  aspect-ratio: 16 / 9;
+}
+
+.games-tiles.is-wide .games-tile-cover .games-art {
+  width: 42%; /* as big in the flatter cover as the other drawings are in theirs */
 }
 
 .games-tile {
@@ -531,6 +557,23 @@
   .games-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
+  }
+
+  /* The first of Build and grow over both columns, and the other two under it like the rest */
+  .games-tiles.is-wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .games-tiles.is-wide li:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .games-tiles.is-wide li:not(:first-child) .games-tile-cover {
+    aspect-ratio: 4 / 3;
+  }
+
+  .games-tiles.is-wide li:not(:first-child) .games-tile-cover .games-art {
+    width: 56%;
   }
 
   .games-tile-body {
@@ -950,6 +993,37 @@
   fill: none;
   stroke: #c99a12;
   stroke-width: 1.6;
+}
+
+/* Growth out of hand: the evening sky and the field of its cover, and a pumpkin a shade lighter towards the middle
+   (--game-mark) */
+.games-skin-unit01 {
+  --game-from: #5fa8a0;
+  --game-to: #3d6b2c;
+  --game-mark: #ffa63d;
+}
+
+.games-skin-unit01 .games-art {
+  fill: #d9641a;
+}
+
+.games-skin-unit01 .games-art-side {
+  fill: #f08327;
+}
+
+.games-skin-unit01 .games-art-leaf {
+  fill: #8fd14f;
+}
+
+.games-skin-unit01 .games-art-stalk {
+  fill: #2f5d23;
+}
+
+.games-skin-unit01 .games-art-vine {
+  fill: none;
+  stroke: #8fd14f;
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 
 .games-skin-miner {
