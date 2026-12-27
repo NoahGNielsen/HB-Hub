@@ -1175,15 +1175,133 @@
     // The Omni-tool and Build say which is in use, and open the row with all of them over the tools. Choosing one closes it again, and
     // so does anything else that's pressed
 
-    /** Makes the button open and close the row, after onPress() if there's one. Gives back open(isOpen), which does the same. */
-    function makeRow(row, button, onPress = () => {}) {
+    // The things in those rows, and in the drone plan's, are squares like the tools (makePick()), with a line over the row that says the rest about one of them: the
+    // one that's pointed at, or that has the focus, or else the chosen one. On a touch screen it's the one under the finger, until it's let go
+
+    const pickTips = new WeakMap(); // what the line says about each square: [text, class or ''] for each part, see writePick()
+
+    /** A square to choose: its picture, how many there are in the corner, and its name. writePick() fills it in. */
+    function makePick(picture, onClick) {
+        return makeButton('farm-pick', picture, ['farm-pick-hot', 'farm-pick-count', 'farm-pick-name'], onClick);
+    }
+
+    /** count: a short number for the corner, or ''. says: what the line over the row says after the name, as [text, class or ''] for each part. isHot: the hot crop. */
+    function writePick(button, { name, count = '', says, isOn, isHot = false }) {
+        button.setAttribute('aria-pressed', String(isOn));
+        button.setAttribute('aria-label', [name, ...says.map(([text]) => text)].join(', '));
+        write(button, { 'farm-pick-hot': isHot ? '×2' : '', 'farm-pick-count': count, 'farm-pick-name': name });
+        pickTips.set(button, [[name, 'farm-picks-name'], ...says]);
+    }
+
+    /**
+     * Makes a row of squares work: the line over it, and a round button in each end that's there while there's more that way.
+     * Gives back update(), for when what's in it has changed, and roll(from), which rolls the squares out from the middle of that button.
+     */
+    function makePicks(row) {
+        const ROLL_MS = 320;
+        const scroll = row.querySelector('[data-farm-picks-scroll]');
+        const tip = document.createElement('p');
+        tip.className = 'farm-picks-tip';
+        tip.setAttribute('aria-hidden', 'true'); // each square's own name says the same
+        const ends = [-1, 1].map((way) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `farm-picks-more${way < 0 ? ' is-back' : ''}`;
+            button.tabIndex = -1; // with the keys, the row scrolls along by itself
+            button.setAttribute('aria-hidden', 'true');
+            button.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
+            button.addEventListener('click', () => scroll.scrollBy({ left: way * scroll.clientWidth * 0.75, behavior: isStill() ? 'auto' : 'smooth' }));
+            return button;
+        });
+        row.append(tip, ...ends);
+        let pointed = null;
+
+        const chosen = () => scroll.querySelector('.farm-pick[aria-pressed="true"]');
+
+        function update() {
+            if (scroll.clientWidth === 0) return; // it isn't open
+            const most = scroll.scrollWidth - scroll.clientWidth;
+            const hasMore = [scroll.scrollLeft > 2, scroll.scrollLeft < most - 2];
+            ends.forEach((button, n) => { button.hidden = !hasMore[n]; });
+            scroll.classList.toggle('has-back', hasMore[0]);
+            scroll.classList.toggle('has-more', hasMore[1]);
+
+            const focused = scroll.contains(document.activeElement) && document.activeElement.matches('.farm-pick') ? document.activeElement : null;
+            const about = (pointed?.isConnected ? pointed : null) ?? focused ?? chosen();
+            const [box, square] = [row, about ?? row].map((element) => element.getBoundingClientRect());
+            const middle = square.left + square.width / 2 - box.left;
+            tip.hidden = !about || middle < 0 || middle > box.width; // the chosen one can be scrolled out of sight
+            if (tip.hidden) return;
+            const parts = pickTips.get(about);
+            const said = JSON.stringify(parts);
+            if (tip.dataset.said !== said) {
+                tip.dataset.said = said;
+                tip.replaceChildren(...parts.flatMap(([text, className], n) => {
+                    const span = document.createElement('span');
+                    span.className = className;
+                    span.textContent = text;
+                    return n ? [', ', span] : [span];
+                }));
+            }
+            const left = Math.max(0, Math.min(box.width - tip.offsetWidth, middle - tip.offsetWidth / 2));
+            tip.style.left = `${left}px`;
+            tip.style.setProperty('--at', `${Math.max(14, Math.min(tip.offsetWidth - 14, middle - left))}px`);
+        }
+
+        function roll(from) {
+            pointed = null; // the mouse may have been on one when the row closed
+            const start = from.getBoundingClientRect();
+            const about = chosen();
+            if (about) { // in the middle, when there's more than fits
+                const [view, square] = [scroll.getBoundingClientRect(), about.getBoundingClientRect()];
+                scroll.scrollLeft += square.left + square.width / 2 - view.left - view.width / 2;
+            }
+            update();
+            if (isStill() || hbHubEffects.level === 'maxPerformance') return;
+            const view = scroll.getBoundingClientRect();
+            for (const button of scroll.querySelectorAll('.farm-pick')) {
+                const square = button.getBoundingClientRect();
+                if (square.right < view.left || square.left > view.right) continue;
+                const away = start.left + start.width / 2 - square.left - square.width / 2;
+                button.animate([
+                    { transform: `translate(${away}px, 60px) scale(0.6)`, opacity: 0 },
+                    { transform: `translate(${away}px, 0)`, opacity: 1, offset: 0.3 },
+                    { transform: 'none', opacity: 1 },
+                ], { duration: ROLL_MS, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+            }
+            for (const element of [tip, ...ends]) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: ROLL_MS - 80, fill: 'backwards' });
+        }
+
+        const point = (button) => {
+            if (button === pointed) return;
+            pointed = button;
+            update();
+        };
+        scroll.addEventListener('pointerover', (event) => point(event.target.closest('.farm-pick')));
+        scroll.addEventListener('pointerleave', () => point(null));
+        scroll.addEventListener('focusin', update);
+        scroll.addEventListener('scroll', update, { passive: true });
+        scroll.addEventListener('wheel', (event) => { // a mouse's wheel only goes up and down
+            if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || scroll.scrollWidth <= scroll.clientWidth) return;
+            event.preventDefault();
+            scroll.scrollLeft += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 30 : 1);
+        }, { passive: false });
+        new ResizeObserver(update).observe(scroll);
+        return { update, roll };
+    }
+
+    /** Makes the button open and close the row, after onPress() if there's one. picks: the row's makePicks(). Gives back open(isOpen), which does the same. */
+    function makeRow(row, button, picks, onPress = () => {}) {
         const open = (isOpen) => {
             if (row.hidden !== isOpen) return;
             const hadFocus = row.contains(document.activeElement);
             row.hidden = !isOpen;
             button.setAttribute('aria-expanded', String(isOpen));
-            if (isOpen) (row.querySelector('[aria-pressed="true"]') ?? row.querySelector('button'))?.focus(); // which also scrolls the row to it
-            else if (hadFocus) button.focus({ preventScroll: true }); // the card that was pressed is gone
+            if (isOpen) {
+                picks.roll(button);
+                (row.querySelector('[aria-pressed="true"]') ?? row.querySelector('.farm-pick'))?.focus({ preventScroll: true });
+            }
+            else if (hadFocus) button.focus({ preventScroll: true }); // the square that was pressed is gone
         };
         button.addEventListener('click', () => {
             const isOpening = row.hidden; // before onPress(), as setTool() closes it
@@ -1207,8 +1325,10 @@
     const handButton = toolButtons.find((button) => button.dataset.farmTool === 'hand');
     const buildRow = find('build-row');
     const buildButton = find('build-open');
-    const openSeeds = makeRow(seedRow, handButton, () => setTool('hand'));
-    const openBuild = makeRow(buildRow, buildButton);
+    const seedPicks = makePicks(seedRow);
+    const buildPicks = makePicks(buildRow);
+    const openSeeds = makeRow(seedRow, handButton, seedPicks, () => setTool('hand'));
+    const openBuild = makeRow(buildRow, buildButton, buildPicks);
 
     function closeRows() {
         openSeeds(false);
@@ -1232,7 +1352,7 @@
         handButton.classList.toggle('is-used', isFed); // no tool is, then
     }
 
-    // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as cards that choose
+    // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as squares that choose
     // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs,
     // and the Weedkiller from the pantry, which both go on a root. From chapter 10 it has the next greenhouse, and one to draw
 
@@ -1256,7 +1376,7 @@
         }
     }
 
-    /** Its button, with what's in the hand (BUILD_LABELS) or how many there are to put down in all, and the cards in its row. */
+    /** Its button, with what's in the hand (BUILD_LABELS) or how many there are to put down in all, and the squares in its row. */
     function renderBuild() {
         if ((tool === FENCE && !canFence()) || (tool === SPRAY && !canSpray())) tool = 'hand'; // the vines are gone
         if (tool === HOUSE && moving === -1 && !canBuildHouse()) tool = 'hand'; // that was the last one
@@ -1273,13 +1393,12 @@
             if (id === HOUSE) return plural(R.cost(state, HOUSE), 'coin');
             return id === CUSTOM ? `From ${plural(R.customCost([[[0, 1]]]), 'coin')}` : `${number(buildCount(id))} left`;
         };
-        fillList(find('builds'), left, (id) => makeButton('farm-fertiliser', icon(aboutBuild(id).icon), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => setTool(id)), (button, id) => {
+        fillList(find('builds'), left, (id) => makePick(icon(aboutBuild(id).icon), () => setTool(id)), (button, id) => {
             button.dataset.farmHint = `build-${id}`;
             const { name, text } = aboutBuild(id);
-            button.title = `${text} (5)`;
-            button.setAttribute('aria-pressed', String(tool === id));
-            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': buildPrice(id) });
+            writePick(button, { name, count: isPaidFor(id) ? '' : number(buildCount(id)), says: [[buildPrice(id).replace(/^From/, 'from'), ''], [inLine(text), '']], isOn: tool === id });
         });
+        buildPicks.update();
     }
 
     // ----- Lists of buttons: the seeds, the fertilizer, the silo and the Shop. The buttons stay the same ones while the list changes, so
@@ -1318,6 +1437,9 @@
         }
         put('drones-coins', plural(coins, 'coin'));
     }
+
+    /** A sentence as the end of a line: "Keeps the..." as "keeps the...". */
+    const inLine = (text) => text.charAt(0).toLowerCase() + text.slice(1);
 
     /** Makes the list have one button for each key, in that order. make(key) makes one, update(button, key) fills it in. */
     function fillList(list, keys, make, update) {
@@ -1441,29 +1563,33 @@
         const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
         const now = clock();
         const hot = R.hotCrop(now, state);
-        const parts = ['farm-seed-name', 'farm-seed-hot', 'farm-seed-text', 'farm-seed-sells', 'farm-seed-price'];
         const inBag = [...open, ...strainIds()].filter((id) => R.hasSeed(state, id));
         find('seeds-empty').hidden = inBag.length > 0;
         find('seeds').hidden = inBag.length === 0;
-        fillList(find('seeds'), inBag, (id) => makeButton('farm-seed', seedIcon(id), parts, () => {
+        fillList(find('seeds'), inBag, (id) => makePick(seedIcon(id), () => {
             seed = id;
             say(seedText(id));
             setTool('hand');
         }), (button, id) => {
             button.dataset.farmHint = `seed-${id}`;
             const { crop } = seedOf(id);
-            button.setAttribute('aria-pressed', String(tool !== 'fertiliser' && seed === id));
-            write(button, {
-                'farm-seed-name': seedName(id),
-                'farm-seed-hot': hot === crop ? 'Hot ×2' : '',
-                'farm-seed-text': `${plural(state.seeds[id], 'seed')} · ${duration(growTime(id))}${CROPS[crop].night ? ' of night' : ''}`,
-                'farm-seed-sells': `Sells for ${sellsFor(crop, now)}`,
-                'farm-seed-price': priceText(crop, now),
+            writePick(button, {
+                name: seedName(id),
+                count: number(state.seeds[id]),
+                says: [
+                    ...(hot === crop ? [['hot ×2', 'farm-picks-hot']] : []),
+                    [plural(state.seeds[id], 'seed'), ''],
+                    [`ripe in ${duration(growTime(id))}${CROPS[crop].night ? ' of night' : ''}`, ''],
+                    [`sells for ${sellsFor(crop, now)} at ${priceText(crop, now)}`, `is-${wayOf(crop)}`],
+                ],
+                isOn: tool !== 'fertiliser' && seed === id,
+                isHot: hot === crop,
             });
         });
+        seedPicks.update();
     }
 
-    // The fertilizer the player has, as cards that choose it like a tool (F on the keyboard goes through them)
+    // The fertilizer the player has, as squares that choose it like a tool (F on the keyboard goes through them)
 
     const handFertilisers = Object.keys(FERTILISERS).filter((id) => id !== CONFIG.purge); // Purge Powder is only for the drones
     const fertilisersLeft = () => handFertilisers.filter((id) => state.fertilisers[id] > 0);
@@ -1483,11 +1609,12 @@
     function renderFertilisers() {
         const left = fertilisersLeft();
         find('fertilisers').hidden = left.length === 0;
-        fillList(find('fertilisers'), left, (id) => makeButton('farm-fertiliser', icon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseFertiliser(id)), (button, id) => {
-            button.title = `${FERTILISERS[id].text} (F)`;
-            button.setAttribute('aria-pressed', String(tool === 'fertiliser' && fertiliser === id));
-            write(button, { 'farm-fertiliser-name': FERTILISERS[id].name, 'farm-fertiliser-count': `${number(state.fertilisers[id])} left` });
+        fillList(find('fertilisers'), left, (id) => makePick(icon(id), () => chooseFertiliser(id)), (button, id) => {
+            const { name, text } = FERTILISERS[id];
+            const count = number(state.fertilisers[id]);
+            writePick(button, { name, count, says: [[`${count} left`, ''], [inLine(text), '']], isOn: tool === 'fertiliser' && fertiliser === id });
         });
+        seedPicks.update();
     }
 
     // ----- The Shop: one popup with a tab for the seeds, the fertilizer, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab). Each
@@ -2766,18 +2893,22 @@
     function makeBrush(key) {
         const id = key.split(':')[1];
         const picture = seedOf(id) ? seedIcon(id) : icon({ clear: 'eraser', all: 'noWork' }[id] ?? id);
-        return makeButton('farm-fertiliser', picture, ['farm-fertiliser-name', 'farm-fertiliser-count'], () => chooseBrush(id));
+        return makePick(picture, () => chooseBrush(id));
     }
 
-    /** A brush's [name, how many the player has, whether it's chosen]. */
+    /** What writePick() fills a brush in with: its name, how many the player has, and whether it's chosen. */
     function brushText(id) {
         const brush = brushes[layer];
-        if (id === 'clear') return [layer === 'avoid' ? 'Clear zone' : 'Clear', '', brush === null];
-        if (id === 'all') return ['All drones', '', brush !== null && isForAll(brush)];
-        if (layer === 'planCrop') return [seedName(id), plural(state.seeds[id] ?? 0, 'seed'), brush === id];
-        if (layer === 'planFed') return [FERTILISERS[id].name, `${number(state.fertilisers[id] ?? 0)} left`, brush === id];
-        return [DRONES[id].name, `You have ${number(R.droneCount(state, id))}`, brush !== null && !isForAll(brush) && brush.includes(id)];
+        const some = (name, count, text, isOn) => ({ name, count: number(count), says: [[text, '']], isOn });
+        if (id === 'clear') return { name: layer === 'avoid' ? 'Clear zone' : 'Clear', says: [], isOn: brush === null };
+        if (id === 'all') return { name: 'All drones', says: [], isOn: brush !== null && isForAll(brush) };
+        if (layer === 'planCrop') return some(seedName(id), state.seeds[id] ?? 0, plural(state.seeds[id] ?? 0, 'seed'), brush === id);
+        if (layer === 'planFed') return some(FERTILISERS[id].name, state.fertilisers[id] ?? 0, `${number(state.fertilisers[id] ?? 0)} left`, brush === id);
+        const count = R.droneCount(state, id);
+        return some(DRONES[id].name, count, `you have ${number(count)}`, brush !== null && !isForAll(brush) && brush.includes(id));
     }
+
+    const planPicks = makePicks(find('plan-row'));
 
     function renderPlan() {
         find('plan-open').hidden = state.drones.length === 0;
@@ -2792,11 +2923,8 @@
             planFed: handFertilisers.filter((id) => R.isOnSale(state, id)),
             avoid: ['all', ...ALL_DRONES.filter((id) => R.isDroneOnSale(state, id))],
         }[layer];
-        fillList(find('plan-brushes'), [...open, 'clear'].map((id) => `${layer}:${id}`), makeBrush, (button, key) => {
-            const [name, count, isChosen] = brushText(key.split(':')[1]);
-            button.setAttribute('aria-pressed', String(isChosen));
-            write(button, { 'farm-fertiliser-name': name, 'farm-fertiliser-count': count });
-        });
+        fillList(find('plan-brushes'), [...open, 'clear'].map((id) => `${layer}:${id}`), makeBrush, (button, key) => writePick(button, brushText(key.split(':')[1])));
+        planPicks.update();
     }
 
     function setPlanning(isOn) {
@@ -2809,7 +2937,9 @@
             if (seedOf(seed)) brushes.planCrop = seed; // what's in the hand is most likely what's planned first
             if (fertiliser) brushes.planFed = fertiliser;
         }
-        swapTools(['plan-tools', 'plan'], isOn, () => (isOn ? layerButtons.find((button) => button.dataset.farmPlanLayer === layer) : find('plan-open')));
+        const layerButton = layerButtons.find((button) => button.dataset.farmPlanLayer === layer);
+        swapTools(['plan-tools', 'plan'], isOn, () => (isOn ? layerButton : find('plan-open')));
+        if (isOn) planPicks.roll(layerButton);
     }
 
     /**
@@ -2834,9 +2964,11 @@
     const layerButtons = [...root.querySelectorAll('[data-farm-plan-layer]')];
     for (const button of layerButtons) {
         button.addEventListener('click', () => {
+            const isOther = layer !== button.dataset.farmPlanLayer;
             layer = button.dataset.farmPlanLayer;
             message.until = 0;
             render();
+            if (isOther) planPicks.roll(button);
         });
     }
     find('plan-open').addEventListener('click', () => setPlanning(true));
@@ -6717,6 +6849,7 @@
         find('effects-note').hidden = !isCalm && !isBare;
         find('fps').hidden = !settings.fps;
         root.classList.toggle('is-plain', isPlain());
+        root.classList.toggle('is-still', isStill());
         isDirty = true;
     }
     renderSettings();

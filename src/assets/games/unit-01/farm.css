@@ -132,7 +132,7 @@
   pointer-events: none;
 }
 
-.farm-hud :is(button, .farm-goal, .farm-vines, .farm-talk, .farm-belt, .farm-plan-hint, .farm-stick, .farm-zoom) {
+.farm-hud :is(button, .farm-goal, .farm-vines, .farm-talk, .farm-belt, .farm-picks-scroll, .farm-plan-hint, .farm-stick, .farm-zoom) {
   pointer-events: auto;
 }
 
@@ -690,7 +690,7 @@
   --farm-slot: 64px; /* a tool's width and height */
   grid-area: dock;
   width: 100%;
-  max-width: 1000px;
+  max-width: 1180px; /* 19 seeds, with the fertilizer */
   min-width: 0;
   justify-self: center;
   display: grid;
@@ -716,6 +716,7 @@
 }
 
 .farm-note {
+  max-width: min(1000px, 100%);
   margin: 0;
   padding: 6px 14px;
   border-radius: 12px;
@@ -842,9 +843,212 @@
   }
 }
 
-/* One row that scrolls when there's more than fits */
+/* The seeds and the fertilizer, what to build and the drone plan's brushes: a second row of squares over the tools, with a line over it about the one that's
+   pointed at (makePicks() in farm.js, which also rolls them out from the tool). They get narrower before the row scrolls */
+.farm-picks {
+  width: 100%;
+  min-width: 0;
+  padding-top: 30px; /* the line */
+  box-sizing: border-box;
+  position: relative;
+}
+
+.farm-note-space > .farm-picks {
+  transition: display 0.13s allow-discrete, opacity 0.13s ease-in, translate 0.13s ease-in;
+}
+
+/* On its way down behind the tools again. It takes no room meanwhile, so what's over it or opens instead is in place at once */
+.farm-note-space > .farm-picks[hidden] {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  translate: 0 40px;
+}
+
+.farm-note-space > .farm-picks[hidden] * {
+  pointer-events: none;
+}
+
+.farm.is-still .farm-note-space > .farm-picks {
+  transition: none;
+}
+
+.farm-picks-scroll {
+  --back: #000; /* faded towards an end with more */
+  --more: #000;
+  display: flex;
+  justify-content: safe center;
+  gap: 4px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, var(--back), #000 44px calc(100% - 44px), var(--more));
+}
+
+.farm-picks-scroll.has-back { --back: transparent; }
+.farm-picks-scroll.has-more { --more: transparent; }
+
+.farm-picks-list {
+  display: contents; /* so the squares of both lists share the row */
+  list-style: none;
+}
+
+.farm-picks-list > li {
+  min-width: 57px;
+  max-width: var(--farm-slot);
+  flex: 1 1 var(--farm-slot);
+}
+
+/* A bit away from the seeds */
+.farm-picks-list:not([hidden]) + .farm-picks-list > li:first-child {
+  margin-left: 10px;
+}
+
+.farm-pick {
+  width: 100%;
+  height: var(--farm-slot);
+  padding: 2px 0 0;
+  box-sizing: border-box;
+  position: relative; /* for the numbers in the corners */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--farm-panel);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: var(--farm-point);
+}
+
+.farm-pick:hover {
+  background: var(--farm-panel-hover);
+}
+
+.farm-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+/* Inside, as the row cuts off what's outside it */
+.farm-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.farm-pick .farm-icon {
+  width: calc(var(--farm-slot) - 30px);
+  height: calc(var(--farm-slot) - 30px);
+}
+
+/* Two lines at most, in the middle of what's left under the picture */
+.farm-pick-name {
+  width: 100%;
+  max-height: 2.1em;
+  margin: auto 0;
+  overflow: hidden;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.farm-pick-count,
+.farm-pick-hot {
+  padding: 1px 3px;
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--secondary) 80%, transparent); /* over the picture's corner */
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-pick-hot {
+  right: auto;
+  left: 1px;
+  font-size: 0.8rem; /* the × is small in this font */
+  color: var(--casino-gold);
+}
+
+/* What's pointed at, in one line with a point down to it (--at, from farm.js) */
+.farm-picks-tip {
+  max-width: 100%;
+  margin: 0;
+  padding: 2px 12px;
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 9px;
+  background: var(--secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.farm-picks-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(var(--at) - 6px);
+  border: 6px solid transparent;
+  border-top-color: var(--secondary);
+  border-bottom: 0;
+}
+
+.farm-picks-name { font-weight: 800; }
+.farm-picks-hot { color: var(--casino-gold); }
+.farm-picks-tip .is-rising { color: #9fdc6c; }
+.farm-picks-tip .is-falling { color: #ff9b8e; }
+
+.farm-picks-more {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  position: absolute;
+  right: -8px;
+  bottom: calc(var(--farm-slot) / 2 - 18px);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  cursor: var(--farm-point);
+}
+
+.farm-picks-more.is-back {
+  right: auto;
+  left: -8px;
+  scale: -1 1;
+}
+
+.farm-picks-more:hover {
+  filter: brightness(1.08);
+}
+
+.farm-picks-more svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The crops another farm can stay out of: one row of cards that scrolls when there's more than fits */
 .farm-belt {
-  min-height: 66px; /* a seed's card */
+  min-height: 66px;
   display: flex;
   align-items: stretch;
   justify-content: safe center;
@@ -881,7 +1085,7 @@
   display: block;
 }
 
-/* The tools, the seeds and the fertilizer: the chosen one has the accent's border */
+/* The tools, and the cards: the chosen one has the accent's border */
 .farm-tools {
   display: flex;
   align-items: center;
@@ -890,7 +1094,6 @@
 }
 
 .farm-tool,
-.farm-seed,
 .farm-fertiliser {
   padding: 8px 12px;
   box-sizing: border-box;
@@ -998,29 +1201,26 @@
 }
 
 .farm-tool:hover,
-.farm-seed:hover,
 .farm-fertiliser:hover {
   background: color-mix(in srgb, var(--text) 8%, var(--background));
 }
 
 /* On the farm they're see-through like the rest there */
-.farm-hud :is(.farm-tool, .farm-seed, .farm-fertiliser) {
+.farm-hud :is(.farm-tool, .farm-fertiliser) {
   background: var(--farm-panel);
 }
 
-.farm-hud :is(.farm-tool, .farm-seed, .farm-fertiliser, .farm-tile):hover {
+.farm-hud :is(.farm-tool, .farm-fertiliser, .farm-tile):hover {
   background: var(--farm-panel-hover);
 }
 
 .farm-tool[aria-pressed="true"],
 .farm-held.is-used,
-.farm-seed[aria-pressed="true"],
 .farm-fertiliser[aria-pressed="true"] {
   border-color: var(--accent);
 }
 
 .farm-tool:focus-visible,
-.farm-seed:focus-visible,
 .farm-fertiliser:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -1028,7 +1228,7 @@
 
 /* Inside, as the rows and the sides scroll, which would cut it off */
 .farm-tile:focus-visible,
-.farm-belt :is(.farm-seed, .farm-fertiliser):focus-visible {
+.farm-belt .farm-fertiliser:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -4px;
 }
@@ -1079,7 +1279,7 @@
   opacity: 0.8;
 }
 
-/* In the row with the seeds, and what to build in its own, as tall as the seeds are */
+/* In the row on another farm, as tall as the row */
 .farm-cards .farm-fertiliser {
   height: 100%;
   display: grid;
@@ -1099,11 +1299,13 @@
   grid-row: 1 / 3;
 }
 
-/* The drone plan: its brushes are cards like the fertilizer's, over its own buttons. On touch screens the
+/* The drone plan: its brushes are squares like the seeds', over its own buttons. On touch screens the
    stick goes away, as it would be over the tiles to drag on */
 .farm-plan-hint.casino-hint {
   width: fit-content;
-  margin: 6px auto 0;
+  max-width: 1000px;
+  box-sizing: border-box;
+  margin: 0 auto 6px;
   padding: 6px 14px;
   border-radius: 12px;
   background: var(--farm-panel);
@@ -1147,7 +1349,7 @@
 }
 
 .farm-visit .farm-plan-hint {
-  margin-top: 0;
+  margin-bottom: 0;
 }
 
 .farm-visit .farm-belt {
@@ -1161,52 +1363,8 @@
   }
 }
 
-/* A seed: its picture, and beside it its name with the hot crop's tag, how many there are, and what it sells for */
-.farm-seed {
-  height: 100%;
-  padding: 4px 10px 4px 8px;
-  display: grid;
-  grid-template-columns: auto auto auto;
-  align-content: center;
-  justify-content: start;
-  gap: 0 8px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-seed .farm-icon {
-  grid-row: 1 / 4;
-  align-self: center;
-}
-
-.farm-seed-name {
-  font-size: 0.85rem;
-}
-
-.farm-seed-name:has(+ .farm-seed-hot[hidden]),
-.farm-seed-text {
-  grid-column: 2 / -1;
-}
-
-.farm-seed-name,
 .farm-item-name {
   font-weight: 700;
-}
-
-.farm-seed-hot {
-  justify-self: end;
-  color: var(--casino-gold);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.farm-seed-text,
-.farm-seed-sells,
-.farm-seed-price {
-  font-size: 0.75rem;
-  line-height: 1.35;
-  letter-spacing: -0.02em;
-  opacity: 0.8;
 }
 
 .farm-item-text {
@@ -1222,7 +1380,7 @@
 }
 
 /* The seeds and the sides scroll, which would cut a ring around them off */
-.farm :is(.farm-seed, .farm-tile, .farm-belt .farm-fertiliser).is-hinted {
+.farm :is(.farm-pick, .farm-tile).is-hinted {
   box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent);
   animation-name: farm-hint-inside;
 }

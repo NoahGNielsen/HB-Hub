@@ -172,28 +172,34 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="games-visually-hidden" aria-live="polite" data-farm-talk-said></p>
                     <!-- What just happened, what's on the tile, or what to do next, which has Niels' face while he teaches someone new -->
                     <p class="farm-note"><canvas class="farm-note-face" width="64" height="64" aria-hidden="true" data-farm-note-face hidden></canvas><span aria-live="polite" data-farm-note></span></p>
-                    <!-- The seeds and the fertilizer there are, in one row that scrolls. Only there while choosing (openSeeds() in farm.js) -->
-                    <div class="farm-belt" id="farm-seed-row" data-farm-seed-row hidden>
+                    <!-- The seeds and the fertilizer there are, as a second row of squares that rolls out of the Omni-tool. Only there while choosing (openSeeds() and makePicks() in farm.js) -->
+                    <div class="farm-picks" id="farm-seed-row" data-farm-seed-row hidden>
                         <h2 class="games-visually-hidden">Seeds and fertilizer</h2>
-                        <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Shop.</p>
-                        <ul class="farm-cards" aria-label="Seeds" data-farm-seeds></ul>
-                        <ul class="farm-cards" aria-label="Fertilizer" data-farm-fertilisers></ul>
+                        <div class="farm-picks-scroll" data-farm-picks-scroll>
+                            <p class="farm-belt-empty" data-farm-seeds-empty hidden>You have no seeds. Get some in the Shop.</p>
+                            <ul class="farm-picks-list" aria-label="Seeds" data-farm-seeds></ul>
+                            <ul class="farm-picks-list" aria-label="Fertilizer" data-farm-fertilisers></ul>
+                        </div>
                     </div>
                     <!-- What's bought and not put down yet, and what's paid for when it's built, in the same kind of row, for the Build tool -->
-                    <div class="farm-belt" id="farm-build-row" data-farm-build-row hidden>
+                    <div class="farm-picks" id="farm-build-row" data-farm-build-row hidden>
                         <h2 class="games-visually-hidden">Build</h2>
-                        <p class="farm-belt-empty" data-farm-build-empty hidden>You have nothing to build. Buy a sprinkler or a scarecrow in the Shop.</p>
-                        <ul class="farm-cards" aria-label="What to build" data-farm-builds></ul>
+                        <div class="farm-picks-scroll" data-farm-picks-scroll>
+                            <p class="farm-belt-empty" data-farm-build-empty hidden>You have nothing to build. Buy a sprinkler or a scarecrow in the Shop.</p>
+                            <ul class="farm-picks-list" aria-label="What to build" data-farm-builds></ul>
+                        </div>
                     </div>
                 </div>
                 <!-- The brushes for the chosen part of the drone plan, instead of the seeds while planning -->
                 <div class="farm-plan" data-farm-plan hidden>
                     <h2 class="games-visually-hidden">What to plan</h2>
-                    <div class="farm-belt"><ul class="farm-cards" data-farm-plan-brushes></ul></div>
                     <p class="casino-hint farm-plan-hint">
                         Crops and fertilizer that look faint aren't planned: you put them there yourself last, and the drones do
                         the same again. <span class="farm-plan-mouse">Drag with the right mouse button to clear.</span>
                     </p>
+                    <div class="farm-picks" data-farm-plan-row>
+                        <div class="farm-picks-scroll" data-farm-picks-scroll><ul class="farm-picks-list" data-farm-plan-brushes></ul></div>
+                    </div>
                 </div>
                 <!-- On one of the other farms the player has bought, instead of the tools: what its farmer says, in the same kind of box as Niels', and the crops it can be asked to stay out of (see "Visiting a farm" in farm.js) -->
                 <div class="farm-visit" data-farm-visit hidden>
