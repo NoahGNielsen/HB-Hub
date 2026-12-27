@@ -1238,22 +1238,76 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </section>
         </aside>
 
-        <!-- Settings: kept in this browser only (localStorage, see "Settings" in farm.js) -->
-        <dialog class="games-dialog farm-popup" data-farm-popup="settings" aria-labelledby="farm-settings-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- Settings: kept in this browser only (localStorage, see "Settings" in farm.js). Niels' kitchen window: each pane shows what its switch under it does on
+             the farm, and the radio on the sill has the music. The look is "Settings" in farm.css -->
+        <dialog class="farm-window farm-sill" data-farm-popup="settings" aria-labelledby="farm-settings-title">
+            <div class="farm-curtain" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-settings-title">Settings</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <label class="farm-setting"><input type="checkbox" data-farm-setting="story"> <?= HBHUB_FARM_OWNER['name'] ?> comes by and tells you things</label>
-                <label class="farm-setting"><input type="checkbox" data-farm-setting="tips"> Show tips on what to do next</label>
-                <label class="farm-setting"><input type="checkbox" data-farm-setting="bars"> Show how far the crops are with a bar</label>
-                <label class="farm-setting"><input type="checkbox" data-farm-setting="music"> Play music</label>
-                <label class="farm-setting">Music volume <input type="range" min="0" max="100" step="5" data-farm-volume></label>
-                <p class="casino-hint">
-                    These are saved in this browser. How much the farm moves is the <strong>Effects</strong> choice under
-                    <a href="/settings#block">Gambling and Games</a> in your settings.
-                </p>
+                <div class="farm-window-scroll">
+                    <div class="farm-panes" data-farm-panes>
+                        <label class="farm-pane">
+                            <span class="farm-pane-view" aria-hidden="true">
+                                <svg class="farm-pane-land" viewBox="0 0 120 100" preserveAspectRatio="xMidYMax slice">
+                                    <path class="farm-pane-far" d="M0 63Q30 49 82 72V100H0Z"/><path class="farm-pane-near" d="M46 88Q60 62 96 62Q112 62 120 66V100H0V92Z"/>
+                                </svg>
+                                <canvas class="farm-pane-on" width="528" height="440" data-farm-settings-face></canvas>
+                            </span>
+                            <input type="checkbox" role="switch" aria-labelledby="farm-setting-story" aria-describedby="farm-setting-story-text" data-farm-setting="story">
+                            <span class="farm-pane-name" id="farm-setting-story"><?= HBHUB_FARM_OWNER['name'] ?></span>
+                            <span class="farm-pane-text" id="farm-setting-story-text">Comes by, tells you things and helps when you ask.</span>
+                        </label>
+                        <label class="farm-pane">
+                            <span class="farm-pane-view" aria-hidden="true">
+                                <svg class="farm-pane-land" viewBox="0 0 120 100" preserveAspectRatio="xMidYMax slice">
+                                    <path class="farm-pane-far" d="M0 65Q40 50 120 60V100H0Z"/><path class="farm-pane-near" d="M0 78Q50 60 120 70V100H0Z"/>
+                                    <use href="<?= hbHubFarmIconsUrl() ?>#plotSoil" x="36" y="50" width="48" height="48"/>
+                                    <use href="<?= hbHubFarmIconsUrl() ?>#carrot" x="46" y="51" width="28" height="28"/>
+                                    <path class="farm-pane-on farm-pane-arrow" d="M60 47L47 31.600H54.700V15H65.300V31.600H73Z"/>
+                                </svg>
+                            </span>
+                            <input type="checkbox" role="switch" aria-labelledby="farm-setting-tips" aria-describedby="farm-setting-tips-text" data-farm-setting="tips">
+                            <span class="farm-pane-name" id="farm-setting-tips">Tips</span>
+                            <span class="farm-pane-text" id="farm-setting-tips-text">Show you what to do next. Turn off and on to see them all again.</span>
+                        </label>
+                        <label class="farm-pane">
+                            <span class="farm-pane-view" aria-hidden="true">
+                                <svg class="farm-pane-land" viewBox="0 0 120 100" preserveAspectRatio="xMidYMax slice">
+                                    <path class="farm-pane-far" d="M0 60Q60 50 120 66V100H0Z"/><path class="farm-pane-near" d="M0 70Q70 60 120 76V100H0Z"/>
+                                    <?php foreach ([['corn', 32, 44, 0.9], ['pumpkin', 88, 24, 0.45]] as [$crop, $x, $size, $part]): // the middle of its tile, how big the plant is, and how full its bar ?>
+                                        <use href="<?= hbHubFarmIconsUrl() ?>#plotSoil" x="<?= $x - 27 ?>" y="36" width="54" height="54"/>
+                                        <use href="<?= hbHubFarmIconsUrl() ?>#<?= $crop ?>" x="<?= $x - $size / 2 ?>" y="<?= 70 - $size * 0.86 ?>" width="<?= $size ?>" height="<?= $size ?>"/>
+                                        <g class="farm-pane-on farm-pane-bar">
+                                            <path d="M<?= $x - 20 ?> 75h40v7h-40z"/><path class="farm-pane-grown" d="M<?= $x - 18.5 ?> 76.500h<?= 37 * $part ?>v4h-<?= 37 * $part ?>z"/>
+                                        </g>
+                                    <?php endforeach; ?>
+                                </svg>
+                            </span>
+                            <input type="checkbox" role="switch" aria-labelledby="farm-setting-bars" aria-describedby="farm-setting-bars-text" data-farm-setting="bars">
+                            <span class="farm-pane-name" id="farm-setting-bars">Growth bars</span>
+                            <span class="farm-pane-text" id="farm-setting-bars-text">Show how far each crop has grown.</span>
+                        </label>
+                    </div>
+                    <div class="farm-ledge">
+                        <div class="farm-radio" data-farm-radio>
+                            <span class="farm-radio-speaker" aria-hidden="true"></span>
+                            <label class="farm-radio-music"><input type="checkbox" role="switch" aria-labelledby="farm-setting-music" data-farm-setting="music"> <span id="farm-setting-music">Music</span></label>
+                            <label class="farm-radio-dial">
+                                <span>Volume <span data-farm-volume-text></span></span>
+                                <input type="range" min="0" max="100" step="5" aria-label="Music volume" data-farm-volume>
+                            </label>
+                        </div>
+                    </div>
+                    <p class="farm-sill-note">
+                        These are saved in this browser. How much the farm moves is the <strong>Effects</strong> choice under
+                        <a href="/settings#block">Gambling and Games</a> in your settings.
+                    </p>
+                </div>
             </div>
         </dialog>
 

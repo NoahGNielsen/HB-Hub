@@ -6633,6 +6633,7 @@
     /** Opens that popup. tab: which of the Shop's to show, or the one the tips sent them there for, or else the one it had open. */
     function openPopup(name, tab = step.press === 'shop' ? step.tab : undefined) {
         if (name === 'stats') renderStats();
+        if (name === 'settings') drawPanes();
         if (name === 'contracts' && state.outbreak && lookedAt !== state.outbreaks.made) showContractsTab('help'); // the first time it's there
         if (name === 'shop' && tab) showShopTab(tab);
         if (name === 'goods') {
@@ -6682,6 +6683,13 @@
         });
     }
 
+    /** What's outside the window in Settings (each pane's own thing comes and goes in farm.css): Niels, and day or night as on the farm. */
+    function drawPanes() {
+        const isNight = !R.isDay(clock());
+        find('panes').classList.toggle('is-night', isNight);
+        hbHubFarmScene.ownerPicture(find('settings-face'), { isNight });
+    }
+
     const volume = find('volume');
     volume.value = settings.volume;
     volume.addEventListener('input', () => {
@@ -6706,6 +6714,7 @@
     /** Tells it what to play, and how loud. Without a game to play, as before it's there or when it's played somewhere else, that's nothing. */
     function playMusic() {
         volume.disabled = !settings.music;
+        find('volume-text').textContent = `${settings.volume}%`;
         if (isPlaying) music.update(musicMood(), settings.music, settings.volume);
         else music.update(null, false, settings.volume);
     }
