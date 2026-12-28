@@ -13,6 +13,7 @@
 8. Free play, when you tap the "New Game" button, it should ask you if you want to play "Free play" (no story and everything unlocked already - so no chapters, no progress tab, no vines, and so on. However, big hoe, big water can, better gloves, steady grip, hand tiller, jump boots, Battery Backpack, bigger silo, bigger barn, long arms, seed bag, weelbarrow, and autotrader should be inside the shop under farm). However "Free play" should only unlock after atleast one story mode has been completet up to chapter 10 (more chapters are in the work - so dont use all chapters completet). Remember to remove the story mode option in settings.
 9. You should be able to work on the farms you own. Eg. how the field is made up. Add greenhouses, buy drones etc. And also set sell prices.
 10. Difrent title screen farms, instead of it is forced to be Unit 02, make atleast 10 difrent farms it can be with other drones that has difrent hats and paint jobs. And also let it be random witch crops they all grow and how long they are. Even on the same farm
+11. When click and grab the map to move it. The standert grab cursor comes, please add an custom also.
 
 
 ## Things to remove
@@ -29,6 +30,8 @@
 6. When you zoom in and out or just move the camera in general on a big farm. Its a bit laggy, however when you walk this doesnt apply.
 7. When you hover the mouse over a greenhouse, every thing becouse a bit transparent - except the water hoses, also apply the effect there.
 8. You shouldn't be able to pay for vines fences in emergency contracts. Only build them for fiber.
+9. When you start the game, the omni tool should have "Nothing Selected" as default and not wheat.
+10. After you have a fertilizer drone, and have purge power in the barn. Don't aleart the player about a sick tile.
 
 
 ## Things that works but still needs to be redone
@@ -40,3 +43,4 @@
 6. The DNA Lab notes also need some rework, the notes just dont fit in the story.
 7. The DNA Lab tap also needs some rework. Its style doesnt really fit the game.
 8. Some of the dialog from Niels needs rework, so his tone is more warm than now.
+9. Harvest animation needs to be reworked.
