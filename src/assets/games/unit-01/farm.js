@@ -105,7 +105,7 @@
 
     let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine, fence, greenhouse or fertiliser
     const isShown = (what) => R.isShown(state, what); // whether someone new has been told about that yet (see "What a new player is shown" in farmRules.js)
-    let seed = 'wheat';
+    let seed = null; // what the Omni-tool plants: a crop's or a strain's id, or null when nothing is selected, as when the game starts
     let fertiliser = null; // the one the fertilizer tool puts on
     let mouse = null; // where the mouse is on the canvas, [x, y]
     let isByKeys = false; // the keyboard was used last, so the tile the android stands on has the outline
@@ -507,13 +507,20 @@
         return `${kind === 'heart' ? `The heart of the ${plantCalled()}` : again ? `A root of the ${plantCalled()} that came back` : `A root of the ${plantCalled()}`}: ${plural(needs - done, 'more hit')}. ${whyShut(tile) || 'It is open. Hit it!'}${soaked ? ` The Weedkiller works for ${plural(soaked, 'more hit')}.` : ''}${fence ? ` Its fence holds back ${plural(fence, 'more vine')}.` : ''}${below}`;
     }
 
-    /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at. */
+    /** What the Omni-tool does on that tile: ["t"], ["p", seed] or ["h"], or null when it's only to look at, as tilled soil is while no seed is chosen. */
     function handMove(tile) {
         const { crop, tilled } = state.tiles[tile];
         if (R.isDead(state.tiles[tile]) || R.isDying(state.tiles[tile], clock()) || R.isTaken(state.tiles[tile])) return null;
         if (crop !== null) return R.isReady(state, tile, clock()) ? ['h'] : null;
-        return tilled ? ['p', seed] : ['t'];
+        if (!tilled) return ['t'];
+        return seed === null ? null : ['p', seed];
     }
+
+    /** Whether that's soil to plant on, but no seed is chosen. Sick soil has something else to say. */
+    const lacksSeed = (tile) => {
+        const { crop, tilled, sick } = state.tiles[tile];
+        return seed === null && tilled && crop === null && !sick && !R.isTaken(state.tiles[tile]) && !R.isDying(state.tiles[tile], clock());
+    };
 
     /** Whether the chosen seed only grows in a greenhouse, and that tile isn't in one. */
     const isWrongPlace = (tile, id = seed) => R.needsGlass(state, id) && R.houseOf(state, tile) === -1;
@@ -721,7 +728,7 @@
     function useHand(tile) {
         const move = handMove(tile);
         if (!move) {
-            say(describe(tile));
+            say(lacksSeed(tile) ? noSeedChosen() : describe(tile));
             return;
         }
         if (move[0] === 'h') {
@@ -737,6 +744,12 @@
         if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
         else scene.burst(tile, 'leaf');
     }
+
+    /** The seeds the player has, as ids: the crops' first, and then the strains'. */
+    const seedsInBag = () => [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()].filter((id) => R.hasSeed(state, id));
+
+    /** What to do on tilled soil with nothing selected. */
+    const noSeedChosen = () => (seedsInBag().length ? 'Nothing selected. Press the Omni-tool and choose a seed to plant.' : 'You have no seeds to plant. Get some in the Shop. Wheat seeds are free.');
 
     /** What to do without seeds for the chosen crop. */
     function outOfSeeds() {
@@ -1375,9 +1388,11 @@
         const isFed = tool === 'fertiliser';
         setPicture(handButton, isFed ? fertiliser : 'hand');
         const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
-        put('held', isFed ? FERTILISERS[fertiliser].name : seedName(seed));
-        put('held-count', `(${number(count)})`); // on its own, as only a long name is cut off
+        const isNothing = !isFed && seed === null;
+        put('held', isFed ? FERTILISERS[fertiliser].name : isNothing ? NOTHING : seedName(seed));
+        put('held-count', isNothing ? '' : `(${number(count)})`); // on its own, as only a long name is cut off
         handButton.classList.toggle('is-used', isFed); // no tool is, then
+        handButton.classList.toggle('is-nothing', isNothing);
     }
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as squares that choose
@@ -1586,19 +1601,28 @@
         ].filter(Boolean).join(', ') + '.';
     }
 
-    /** The crops and the strains there are seeds for. The others, and what opens next, are in the Shop and the DNA Lab. */
+    const NOTHING = 'Nothing selected';
+    const NO_SEED = 'none'; // its square's key in the row
+
+    /** Chooses what the Omni-tool plants. id: null for nothing. */
+    function chooseSeed(id) {
+        seed = id;
+        say(id === null ? `${NOTHING}: the Omni-tool still tills and harvests, but it doesn't plant.` : seedText(id));
+        setTool('hand');
+    }
+
+    /** Nothing, and the crops and the strains there are seeds for. The others, and what opens next, are in the Shop and the DNA Lab. */
     function renderSeeds() {
-        const open = Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
         const now = clock();
         const hot = R.hotCrop(now, state);
-        const inBag = [...open, ...strainIds()].filter((id) => R.hasSeed(state, id));
+        const inBag = seedsInBag();
         find('seeds-empty').hidden = inBag.length > 0;
-        find('seeds').hidden = inBag.length === 0;
-        fillList(find('seeds'), inBag, (id) => makePick(seedIcon(id), () => {
-            seed = id;
-            say(seedText(id));
-            setTool('hand');
-        }), (button, id) => {
+        find('seeds').hidden = inBag.length === 0 && seed === null; // with a seed that has run out in the hand, it can still be put away
+        fillList(find('seeds'), [NO_SEED, ...inBag], (id) => makePick(id === NO_SEED ? icon('hand') : seedIcon(id), () => chooseSeed(id === NO_SEED ? null : id)), (button, id) => {
+            if (id === NO_SEED) {
+                writePick(button, { name: NOTHING, says: [['only tills and harvests', '']], isOn: tool !== 'fertiliser' && seed === null });
+                return;
+            }
             button.dataset.farmHint = `seed-${id}`;
             const { crop } = seedOf(id);
             writePick(button, {
@@ -1689,8 +1713,9 @@
 
     function buySeeds(id, count) {
         if (act('g', id, count)) {
-            seed = id; // what was just bought is what's planted next
-            say(`You got ${plural(count, `${seedCalled(id)} seed`)}.`);
+            const isFirst = seed === null && state.sown === 0; // someone new learns to choose a seed (firstStep())
+            if (!isFirst) seed = id; // what was just bought is what's planted next
+            say(`You got ${plural(count, `${seedCalled(id)} seed`)}.${isFirst ? ` Press the Omni-tool to choose ${count === 1 ? 'it' : 'them'}.` : ''}`);
         }
         render();
     }
@@ -5460,8 +5485,8 @@
         if (!marketPopup.open) return;
         const now = clock();
         const ids = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter); // what grows in the vines is a surprise until then
-        // The first time, it's the crop in the silo that's worth the most, or else the one that was planted last
-        quote ??= ids.filter((id) => state.silo[id] > 0).map((id) => [id, R.saleValue(state, id, state.silo[id], now)]).sort(([, a], [, b]) => b - a)[0]?.[0] ?? seedOf(seed).crop;
+        // The first time, it's the crop in the silo that's worth the most, or else the one that's planted now, or the first one
+        quote ??= ids.filter((id) => state.silo[id] > 0).map((id) => [id, R.saleValue(state, id, state.silo[id], now)]).sort(([, a], [, b]) => b - a)[0]?.[0] ?? seedOf(seed)?.crop ?? ids[0];
         put('market-next', isMoving(now) ? `Prices move in ${duration(state.roundAt - now)}` : 'Prices move again after your next move');
 
         const isOpen = (id) => R.isUnlocked(state, id) || state.silo[id] > 0;
@@ -6613,6 +6638,14 @@
     /** Whether Niels is about to say what to do next, so the arrow doesn't get there before him. It's there for his last line about the rest of the field, which is what it points at. */
     const isNielsFirst = () => settings.story && (isDue('planted') || (isDue('rest') && !isLastLine('rest')));
 
+    /** To choose a seed, for someone new with nothing selected: the wheat, or what they have. Or to get some first. */
+    function seedStep() {
+        const [id] = seedsInBag(); // wheat is the first
+        if (!id) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shop', tab: 'seeds' };
+        const name = seedCalled(id);
+        return { text: seedRow.hidden ? `Press the Omni-tool to choose the ${name}, so it knows what to plant.` : `Choose the ${name}.`, press: `seed-${id}` };
+    }
+
     /** Up to the first harvest. */
     function firstStep() {
         const now = clock();
@@ -6622,6 +6655,7 @@
         const dry = closestDry(now);
         if (closestTile((tile) => tile.crop !== null) === -1) {
             if (bare === -1) return withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the Omni-tool to till the soil.');
+            if (seed === null) return seedStep();
             if (!R.hasSeed(state, seed)) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shop', tab: 'seeds' };
             return withTool('hand', bare, 'Tap the tilled soil to plant wheat.', 'Choose the Omni-tool to plant.');
         }
@@ -6630,6 +6664,7 @@
         if (dry !== -1 && isShown('can') && !hasWatered()) {
             return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: dry crops only grow at half speed.');
         }
+        if (bare !== -1 && seed === null) return seedStep();
         if (bare !== -1 && !R.hasSeed(state, seed)) return { text: 'Get more wheat seeds in the Shop, so you can plant the rest.', press: 'shop', tab: 'seeds' };
         if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose the Omni-tool again to plant some more.');
         if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose the Omni-tool again to plant some more.');
@@ -6696,12 +6731,14 @@
             const dry = closestDry(now);
             if (dry !== -1 && isShown('can')) return withTool('can', dry, 'Water them while you wait.', 'Choose the watering can: dry crops only grow at half speed.');
         }
-        const isRadishNext = seed === 'wheat' && hasRadish && !isNext('carrot');
+        const isRadishNext = (seed === null || seed === 'wheat') && hasRadish && !isNext('carrot');
         if (isRadishNext && R.hasSeed(state, 'radish')) return { text: 'You have radish seeds. Choose them to plant them.', press: 'seed-radish' };
         if (isRadishNext && state.coins >= radishCoins) {
             return { text: `You can afford radish seeds now. Radishes usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}. Open the Shop.`, press: 'shop', tab: 'seeds' };
         }
-        if (closestTile((tile) => tile.tilled && tile.crop === null) !== -1 && !R.hasSeed(state, seed)) {
+        const hasBare = closestTile((tile) => tile.tilled && tile.crop === null) !== -1;
+        if (hasBare && seed === null) return seedStep();
+        if (hasBare && !R.hasSeed(state, seed)) {
             return { text: outOfSeeds(), press: state.coins < seedOf(seed).price && R.hasSeed(state, 'wheat') ? 'seed-wheat' : 'shop', tab: 'seeds' };
         }
         if (closestTile((tile) => tile.crop !== null) === -1) {
@@ -6760,7 +6797,7 @@
 
     function render() {
         const now = clock();
-        if (!seedOf(seed)) seed = 'wheat'; // its strain was thrown out
+        if (seed !== null && !seedOf(seed)) seed = null; // its strain was thrown out
         if (brushes.planCrop !== null && !seedOf(brushes.planCrop)) brushes.planCrop = 'wheat';
         const combo = state.combo.until > now ? R.comboPercent(state) : 0;
         put('buffs', [
@@ -7245,6 +7282,7 @@
         setDrafting(false);
         goHome();
         closeRows();
+        seed = null; // as whenever the game starts
         letGo();
         fingers.clear();
         if (root.classList.contains('is-chatting')) root.querySelector('[data-farm-chat-close]').click(); // or what's written there would count as read
@@ -7858,7 +7896,6 @@
     /** The first save's answer is here: the farm is played, unless the start screen is still there (then play() comes later, or now when they've pressed something already). */
     function start() {
         for (const key of leftKeys) localStorage.removeItem(key); // only there when storage works
-        seed = [...Object.keys(CROPS).filter((id) => R.isUnlocked(state, id)), ...strainIds()].find((id) => R.hasSeed(state, id)) ?? seed;
         if (!state.told.length && !state.sown) { // a new game, or one that was reset: the lessons start over, and so do the tips
             settings.seen = [];
             saveSettings();

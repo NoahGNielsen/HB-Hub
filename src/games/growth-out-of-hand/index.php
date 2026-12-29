@@ -172,7 +172,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="games-visually-hidden" aria-live="polite" data-farm-talk-said></p>
                     <!-- What just happened, what's on the tile, or what to do next, which has Niels' face while he teaches someone new -->
                     <p class="farm-note"><canvas class="farm-note-face" width="64" height="64" aria-hidden="true" data-farm-note-face hidden></canvas><span aria-live="polite" data-farm-note></span></p>
-                    <!-- The seeds and the fertilizer there are, as a second row of squares that rolls out of the Omni-tool. Only there while choosing (openSeeds() and makePicks() in farm.js) -->
+                    <!-- Nothing (what's chosen when the game starts), the seeds and the fertilizer there are, as a second row of squares that rolls out of the Omni-tool. Only there while choosing (openSeeds() and makePicks() in farm.js) -->
                     <div class="farm-picks" id="farm-seed-row" data-farm-seed-row hidden>
                         <h2 class="games-visually-hidden">Seeds and fertilizer</h2>
                         <div class="farm-picks-scroll" data-farm-picks-scroll>

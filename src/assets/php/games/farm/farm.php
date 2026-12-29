@@ -744,7 +744,8 @@ const HBHUB_FARM_STORY = [
     ]],
     'tilled' => ['chapter' => 1, 'when' => ['what' => 'tilled', 'count' => 1], 'unless' => ['what' => 'planted', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['proud', 'Look at that. Neater than I ever managed.'],
-        ['happy', 'Now it needs a seed. Wheat is free in the Shop, and don\'t ask me how they make money on that. Get some, and then tap the soil to plant it.'],
+        ['happy', 'Now it needs a seed. Wheat is free in the Shop, and don\'t ask me how they make money on that. Go and get some.'],
+        ['happy', 'Then press the Omni-tool and choose the wheat. It\'s a clever thing, but it can\'t guess what you\'d like to plant. After that, just tap the soil.'],
     ]],
     'planted' => ['chapter' => 1, 'when' => ['what' => 'planted', 'count' => 1], 'opens' => ['can'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['worried', 'Poor thing, it\'s thirsty. It\'s struggling to grow.'],

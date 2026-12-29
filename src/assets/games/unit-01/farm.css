@@ -1168,6 +1168,16 @@
   text-overflow: ellipsis;
 }
 
+/* "Nothing selected" is on two lines, as it says nothing when it's cut off. The picture makes room for them */
+.farm-held.is-nothing .farm-held-now {
+  white-space: normal;
+}
+
+.farm-dock .farm-held.is-nothing .farm-icon {
+  width: calc(var(--farm-slot) - 36px);
+  height: calc(var(--farm-slot) - 36px);
+}
+
 /* The Omni-tool and Build, which open a row with the seeds and the fertilizer, or what to build, with an arrow in the corner that turns over while it's open */
 .farm-held-arrow {
   width: 10px;
