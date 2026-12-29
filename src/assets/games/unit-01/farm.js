@@ -2508,20 +2508,166 @@
     /** "Tasty (corn)", or "Peekaboo" */
     const stickerCalled = ({ name, of }) => (of ? `${name} (${of.toLowerCase()})` : name);
 
-    /** The pictures on a sticker. The kinds of the crops' are different by them too, not only by their shape and colour. */
-    function stickerPictures(sticker, kind) {
-        const [page, id] = sticker.split('.');
-        if (kind === 'gene') {
-            const flask = makeFlask();
-            fillFlask(flask, 1);
-            return [flask];
+    // The stickers are drawn on small canvases by the processor, not shown as <svg>s. The graphics card has to make a program for each new way of drawing a shape, and
+    // the stickers have so many of them that opening the book for the first time took a second. A canvas is only a picture to
+    // it. The shapes are still the ones in icons.svg and CUTS. Each picture is drawn once, the first time it's needed, and copied
+    // onto every sticker that has it
+
+    // How many of the canvas's pixels there are to each of the drawing's, on an ordinary screen. A bit more than are shown, as the stickers lie askew,
+    // but not many more, as a picture that's made much smaller gets blurred
+    const SHARPNESS = { small: 1.5, big: 2 }; // seven in a row on a page, and the ones with a name or on a page as wide as the book
+    const pagesBeside = matchMedia('(min-width: 861px)'); // as farm.css has them
+    const drawings = new Map(); // their pixels, by what's on them and how big they are
+    let iconFile = null; // a promise of the text in icons.svg, which the page has already loaded, so it comes from the browser's cache
+    let iconText = null; // and the text, once it's here
+
+    function loadIconFile() {
+        iconFile ??= fetch(root.dataset.icons).then(async (response) => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            iconText = await response.text();
+        });
+        return iconFile;
+    }
+
+    /** Puts a drawing on the canvas, if it isn't there already. units: how wide the drawing is. draw(context) draws it, in those units. */
+    function putDrawing(canvas, name, units, draw, isSmall = canvas.closest('.farm-sticker-row') !== null) {
+        const size = Math.round(units * SHARPNESS[isSmall && pagesBeside.matches ? 'small' : 'big'] * devicePixelRatio);
+        const key = `${name} ${size}`;
+        if (canvas.dataset.drawn === key) return;
+        canvas.width = canvas.height = size;
+        const context = canvas.getContext('2d', { willReadFrequently: true }); // which is what keeps it off the graphics card
+        if (drawings.has(key)) context.putImageData(drawings.get(key), 0, 0);
+        else {
+            context.scale(size / units, size / units);
+            draw(context);
+            drawings.set(key, context.getImageData(0, 0, size, size));
         }
-        if (['night', 'vine', 'glass'].includes(kind)) return [icon(CONFIG[`${kind}Stickers`][id].icon)];
-        const picture = cropIcon(page);
-        if (kind === 'strain') picture.append(icon('dna').firstChild); // the DNA Lab's mark, as on a strain's seeds
-        if (kind === 'lots') return [cropIcon(page), cropIcon(page), picture]; // a pile
-        if (kind === 'titan') return [picture, cropIcon(page)]; // a big one, with an ordinary one in front of it
-        return kind === 'tasty' ? [picture, icon('flavourFeed')] : [picture];
+        canvas.dataset.drawn = key;
+    }
+
+    /** Draws a part of an icon with everything in it. look: the attributes it has from the parts it's in. Only knows what the icons on the stickers use. */
+    function drawIconPart(context, part, look) {
+        const own = { ...look };
+        for (const { name, value } of part.attributes) own[name] = value;
+        const num = (name) => Number(part.getAttribute(name));
+        context.save();
+        for (const [, how, numbers] of (part.getAttribute('transform') ?? '').matchAll(/(\w+)\(([^)]*)\)/g)) {
+            const [x, y, z] = numbers.trim().split(/[\s,]+/).map(Number);
+            if (how === 'translate') context.translate(x, y ?? 0);
+            if (how === 'scale') context.scale(x, y ?? x);
+            if (how === 'rotate') {
+                context.translate(y ?? 0, z ?? 0);
+                context.rotate(x * Math.PI / 180);
+                context.translate(-(y ?? 0), -(z ?? 0));
+            }
+        }
+        const path = new Path2D(part.localName === 'path' ? part.getAttribute('d') : '');
+        if (part.localName === 'rect') path.roundRect(num('x'), num('y'), num('width'), num('height'), num('rx'));
+        if (part.localName === 'circle') path.arc(num('cx'), num('cy'), num('r'), 0, Math.PI * 2);
+        if (part.localName === 'ellipse') path.ellipse(num('cx'), num('cy'), num('rx'), num('ry'), 0, 0, Math.PI * 2);
+        const opacity = Number(part.getAttribute('opacity') ?? 1);
+        if (own.fill !== 'none') {
+            context.globalAlpha = opacity * Number(own['fill-opacity'] ?? 1);
+            context.fillStyle = own.fill ?? '#000';
+            context.fill(path);
+        }
+        if ((own.stroke ?? 'none') !== 'none') {
+            Object.assign(context, {
+                globalAlpha: opacity, strokeStyle: own.stroke, lineWidth: Number(own['stroke-width'] ?? 1),
+                lineCap: own['stroke-linecap'] ?? 'butt', lineJoin: own['stroke-linejoin'] ?? 'miter', miterLimit: 4,
+            });
+            context.stroke(path);
+        }
+        const inherited = Object.fromEntries(Object.entries(own).filter(([name]) => /^(fill|stroke)/.test(name)));
+        for (const child of part.children) drawIconPart(context, child, inherited);
+        context.restore();
+    }
+
+    /** Draws the icons in canvas.dataset.icons over each other. */
+    function drawIcons(canvas, isSmall) {
+        const names = canvas.dataset.icons;
+        putDrawing(canvas, names, 32, (context) => {
+            for (const name of names.split(' ')) {
+                const from = iconText.indexOf('>', iconText.indexOf(`<symbol id="${name}"`)) + 1;
+                const drawn = iconText.slice(from, iconText.indexOf('</symbol>', from));
+                drawIconPart(context, new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${drawn}</svg>`, 'image/svg+xml').documentElement, {});
+            }
+        }, isSmall);
+    }
+
+    /** Draws the paper of a sticker, or the dashed outline that's in its place when it's missing. Its colours are the canvas's fill and stroke in farm.css. */
+    function drawPaper(canvas, { dataset: { kind, key = '' } }, isMissing) {
+        putDrawing(canvas, `paper ${kind} ${key} ${isMissing}`, 64, (context) => {
+            const [cut, print = ''] = CUTS[kind].map((d) => new Path2D(d));
+            context.lineJoin = 'round';
+            const lay = (fill, stroke, width) => {
+                Object.assign(context, { fillStyle: fill, strokeStyle: stroke, lineWidth: width });
+                context.fill(cut);
+                context.stroke(cut);
+            };
+            if (isMissing) {
+                context.setLineDash([3.5, 3]);
+                lay('rgba(74, 52, 26, 0.07)', 'rgba(74, 52, 26, 0.5)', 1.4);
+                return;
+            }
+            const { fill, stroke } = getComputedStyle(canvas);
+            lay('#fff', '#fff', 7);
+            lay(fill, fill, 1);
+            if (!print) return;
+            Object.assign(context, { strokeStyle: stroke, lineWidth: 1.6, lineCap: 'round', lineJoin: 'miter', miterLimit: 4 });
+            context.stroke(print);
+        });
+    }
+
+    /** A picture on a sticker, of those icons over each other. */
+    function stickerPicture(...names) {
+        const canvas = make('canvas', '', 'farm-icon');
+        canvas.dataset.icons = names.join(' ');
+        if (!iconText) { // or else writeSticker() draws it
+            loadIconFile().then(() => drawIcons(canvas), () => { // the file couldn't be loaded: the icons themselves then, and it's tried again for the next ones
+                iconFile = null;
+                const svg = icon(names[0]);
+                for (const name of names.slice(1)) svg.append(icon(name).firstChild);
+                canvas.replaceWith(svg);
+            });
+        }
+        return canvas;
+    }
+
+    /** A copy of a page of the book, with what's on its canvases too. */
+    function copyPage(page) {
+        const copy = page.cloneNode(true);
+        for (const canvas of copy.querySelectorAll('canvas[data-drawn]')) { // the others are still waiting for the icons
+            canvas.getContext('2d', { willReadFrequently: true }).putImageData(drawings.get(canvas.dataset.drawn), 0, 0);
+        }
+        return copy;
+    }
+
+    /** The same, but with the page's own rows of stickers, which are quicker to move than to copy. For a page that gets new ones. */
+    function takePage(page) {
+        const copy = page.cloneNode(false);
+        for (const part of page.children) copy.append(part.cloneNode(false));
+        [...page.children].forEach((part, n) => copy.children[n].append(...(part.matches('ul') ? part.children : part.cloneNode(true).childNodes)));
+        return copy;
+    }
+
+    /** The pictures on a sticker, but for a gene's: for each, the icons that are over each other in it. The kinds of the crops' are different by them too, not only by their shape and colour. */
+    function stickerIcons(sticker) {
+        const [page, id] = sticker.split('.');
+        if (['night', 'vine', 'glass'].includes(page)) return [[CONFIG[`${page}Stickers`][id].icon]];
+        return {
+            strain: [[page, 'dna']], // with the DNA Lab's mark, as on a strain's seeds
+            lots: [[page], [page], [page]], // a pile
+            titan: [[page], [page]], // a big one, with an ordinary one in front of it
+            tasty: [[page], ['flavourFeed']],
+        }[id] ?? [[page]];
+    }
+
+    function stickerPictures(sticker, kind) {
+        if (kind !== 'gene') return stickerIcons(sticker).map((names) => stickerPicture(...names));
+        const flask = makeFlask();
+        fillFlask(flask, 1);
+        return [flask];
     }
 
     /** A sticker, or the empty place for it. isBig: with its name under it. */
@@ -2531,13 +2677,10 @@
         button.type = 'button';
         button.dataset.kind = kind;
         if (kind === 'gene') button.dataset.key = sticker.split('.')[1]; // its colour
-        const [cut, print = ''] = CUTS[kind];
-        const paper = shape('svg', { viewBox: '0 0 64 64', 'aria-hidden': 'true' }, 'farm-sticker-cut');
-        paper.append(shape('path', { d: cut }, 'farm-sticker-edge'), shape('path', { d: cut }, 'farm-sticker-face'), shape('path', { d: print }, 'farm-sticker-print'));
         const picture = make('i', '', 'farm-sticker-picture');
         picture.append(...stickerPictures(sticker, kind));
         const both = make('i', '', 'farm-sticker-both');
-        both.append(paper, picture);
+        both.append(make('canvas', '', 'farm-sticker-cut'), picture); // writeSticker() draws the paper
         button.append(both);
         if (isBig) button.append(make('b', name));
         button.addEventListener('click', () => {
@@ -2552,6 +2695,8 @@
         const isNew = freshStickers.has(sticker);
         button.classList.toggle('is-missing', !about.has);
         button.classList.toggle('is-new', isNew);
+        drawPaper(button.querySelector('.farm-sticker-cut'), button, !about.has);
+        if (iconText) button.querySelectorAll('canvas[data-icons]').forEach((canvas) => drawIcons(canvas));
         button.setAttribute('aria-pressed', String(sticker === chosenSticker));
         const label = `${stickerCalled(about)}, ${about.has ? (globalBook ? 'collected' : 'in your book') : 'missing'}${isNew ? ', new' : ''}`;
         if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
@@ -2598,14 +2743,59 @@
         toast(what + bonus);
     }
 
+    /** The stickers on the two pages at that place in the book. */
+    function stickersOn([tab, part], book) {
+        if (tab !== 'crops') return bookStickers(book)[tab];
+        return cropPages(book).slice(part * 2, part * 2 + 2).flat().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`));
+    }
+
+    let drawAheadNow = 0; // the last time it was asked for something else
+
+    /**
+     * Draws what's on the pages that are likely to be shown next, a picture at a time, so that they're shown without a wait.
+     * isSoon: they can be there any moment, so it doesn't wait for the browser to have nothing else to do.
+     */
+    async function drawAhead(place, book, isSoon = false) {
+        const now = ++drawAheadNow;
+        const icons = new Set(stickersOn(place, book).filter((sticker) => !sticker.startsWith('gene.')).flatMap(stickerIcons).map((names) => names.join(' ')));
+        try {
+            await loadIconFile();
+        } catch {
+            return; // stickerPicture() takes care of it
+        }
+        const spare = document.createElement('canvas');
+        for (const names of icons) {
+            await new Promise((done) => (window.requestIdleCallback && !isSoon ? requestIdleCallback(done, { timeout: 100 }) : setTimeout(done)));
+            if (now !== drawAheadNow) return;
+            spare.dataset.icons = names;
+            drawIcons(spare, place[0] === 'crops');
+        }
+    }
+
+    /** Where the first new sticker is, as a place in bookSpreads(), or null when there's none. */
+    function newestPlace() {
+        const first = ownStickers().find((sticker) => !settings.stickers.includes(sticker));
+        if (!first) return null;
+        const [crop] = first.split('.');
+        return [partOf(first), Math.max(0, Math.floor(cropPages().findIndex((page) => page.includes(crop)) / 2))];
+    }
+
+    // On the way to the button already, so the pictures are there as soon as the book is
+    for (const type of ['pointerenter', 'pointerdown', 'focus']) {
+        find('book-open').addEventListener(type, () => {
+            if (state && !bookPopup.open) drawAhead(newestPlace() ?? [bookTab, bookPart], null, true);
+        });
+        find('menu-collection').addEventListener(type, () => loadIconFile().catch(() => {}));
+    }
+
     /** Opens it where the first new sticker is, or else where it was. */
     function openBook() {
-        const first = ownStickers().find((sticker) => !settings.stickers.includes(sticker));
-        if (first) {
-            const [crop] = first.split('.');
-            opensAt = Math.max(0, Math.floor(cropPages().findIndex((page) => page.includes(crop)) / 2));
-            showBookTab(partOf(first));
+        const place = newestPlace();
+        if (place) {
+            [, opensAt] = place;
+            showBookTab(place[0]);
         }
+        renderBook(true); // before it's shown, so the browser only has to work out the page once
         bookPopup.showModal();
     }
 
@@ -2613,13 +2803,14 @@
     function openGlobalBook({ stickers, parts }) {
         globalBook = { stickers: new Set(stickers), parts: new Set(parts) };
         showBookTab('crops');
+        renderBook(true);
         bookPopup.showModal();
-        renderBook();
     }
 
     bookPopup.addEventListener('close', () => {
         freshStickers.clear();
         bookShown = null;
+        drawAheadNow++; // nothing more is drawn while it's closed
         if (globalBook) showBookTab('crops'); // the farm's own may not have the part it was at
         globalBook = null;
     });
@@ -2644,7 +2835,7 @@
     function turnLeaf(from, way) {
         const to = pagesOf(bookTab);
         if (hbHubEffects.reducedMotion.matches || to[0].offsetTop !== to[1].offsetTop) return; // under each other, there's no page to turn
-        const [stays, front, back] = way === 1 ? [from[0], from[1], to[0].cloneNode(true)] : [from[1], from[0], to[1].cloneNode(true)];
+        const [stays, front, back] = way === 1 ? [from[0], from[1], copyPage(to[0])] : [from[1], from[0], copyPage(to[1])];
         const turn = make('div', '', `farm-leaf-over ${way === 1 ? 'is-on' : 'is-back'}`);
         turn.setAttribute('aria-hidden', 'true');
         turn.inert = true;
@@ -2667,7 +2858,8 @@
         mark.replaceChildren(count > 99 ? '99+' : String(count), make('span', ' new', 'games-visually-hidden'));
     }
 
-    function renderBook() {
+    /** isOpen: also true right before it's shown. */
+    function renderBook(isOpen = bookPopup.open) {
         const book = globalBook;
         if (!hasPart(bookTab, book)) { // the game was reset with the book open there
             bookShown = null;
@@ -2679,16 +2871,17 @@
             if (stickersHad && isShown('book')) tellStickers(own); // someone new hears about the first ones once Niels has told them what the book is
             find('book-open').hidden = own.length === 0 || !isShown('book');
         }
-        if (bookPopup.open) {
+        if (isOpen) {
             const spreads = bookSpreads(book);
             const at = spreads.findIndex(([tab, part]) => tab === bookTab && part === bookPart);
-            const before = bookShown !== null && bookShown !== at ? pagesOf(spreads[bookShown][0]).map((page) => page.cloneNode(true)) : null;
+            const before = bookShown !== null && bookShown !== at ? pagesOf(spreads[bookShown][0]).map(spreads[bookShown][0] === 'crops' && bookTab === 'crops' ? takePage : copyPage) : null;
             const way = Math.sign(at - bookShown);
+            const isTurned = bookShown !== at;
             bookShown = at;
 
             const crops = cropPages(book).slice(bookPart * 2, bookPart * 2 + 2);
             const half = Math.ceil(all[bookTab].length / 2);
-            const shown = bookTab === 'crops' ? crops.flat().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)) : all[bookTab];
+            const shown = stickersOn([bookTab, bookPart], book);
             const unseen = book ? [] : shown.filter((sticker) => own.includes(sticker) && !settings.stickers.includes(sticker));
             if (unseen.length) {
                 for (const sticker of unseen) freshStickers.add(sticker);
@@ -2710,6 +2903,7 @@
             find('book-back').disabled = at === 0;
             find('book-on').disabled = at === spreads.length - 1;
             writeAbout();
+            if (isTurned && spreads[at + 1]) drawAhead(spreads[at + 1], book);
         }
         const unseen = book ? [] : own.filter((sticker) => !settings.stickers.includes(sticker)); // nothing is marked as new in the global one
         if (!book) markNew('all', unseen.length);
