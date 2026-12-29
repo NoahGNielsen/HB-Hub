@@ -1339,8 +1339,16 @@
             const [x, y] = beside(col, row);
             for (const [turn, tall, colour] of [[-0.8, 11, COLOURS.weed], [0.75, 10, COLOURS.weed], [-0.3, 15, COLOURS.weedLight], [0.35, 13, COLOURS.weedLight]]) b.leaf(x, y, tall * size, 2.2 * size, turn, colour);
         };
+        /** The shadow of something low that lies on the ground from and to those columns and rows: a narrow one, darkest right by it, as a wide one makes it look like it's floating. size: smaller for something flat. */
+        const rest = ([left, right], [back, front], size = 1) => {
+            for (const out of [0.065 * size, 0.025 * size]) b.shape(COLOURS.shadow, beside(left, back), beside(right + out, back), beside(right + out, front + out), beside(left, front + out));
+        };
+        const foot = (col, row) => { // the shadow where a leg or a post stands on the ground
+            const [x, y] = beside(col, row);
+            b.blob(x + 1, y + 0.8, 4, 2, COLOURS.shadow);
+        };
         const planks = (col, row, count) => { // a pile of them along the front
-            b.shape(COLOURS.shadow, beside(col - 0.04, row - 0.12, -2), beside(col + 0.74, row - 0.12, -2), beside(col + 0.74, row + 0.2, -2), beside(col - 0.04, row + 0.2, -2));
+            rest([col, col + 0.64], [row - 0.1, row + 0.12]);
             for (let n = 0; n < count; n++) {
                 const start = col + (n % 2) * 0.05;
                 paintBlock(b, [start, start + 0.64], [row - 0.1, row + 0.12], [n * 3, n * 3 + 2.4], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
@@ -1348,19 +1356,20 @@
         };
         const ladder = (feet, head) => { // feet, head: [column, row, up] of the left side, and how far the right one is from it
             const [[col, row], [toCol, toRow, up], [asideCol, asideRow]] = [feet, head, feet[2]];
+            for (const isRight of [0, 1]) foot(col + isRight * asideCol, row + isRight * asideRow);
             const rail = (part, isRight) => beside(col + (toCol - col) * part + isRight * asideCol, row + (toRow - row) * part + isRight * asideRow, up * part);
             for (let n = 1; n < 9; n++) b.line(COLOURS.wood, 1.6, rail(n / 9, 0), rail(n / 9, 1));
             for (const isRight of [0, 1]) b.line(COLOURS.straw, 2.2, rail(0, isRight), rail(1, isRight));
         };
         const bucket = (col, row, colour) => {
             const [x, y] = beside(col, row);
-            b.blob(x + 1, y + 1, 6, 3, COLOURS.shadow);
+            b.blob(x + 1.2, y + 0.2, 5.2, 2.2, COLOURS.shadow);
             b.shape(COLOURS.metalDark, [x - 4.6, y - 9], [x + 4.6, y - 9], [x + 3.6, y], [x - 3.6, y]);
             b.shape(COLOURS.metal, [x - 4.6, y - 9], [x, y - 9], [x - 0.4, y + 0.8], [x - 3.6, y]);
             b.blob(x, y - 9, 4.8, 2.4, COLOURS.metal);
             b.blob(x, y - 9, 3.7, 1.7, colour);
         };
-        return { weed, planks, ladder, bucket };
+        return { weed, rest, foot, planks, ladder, bucket };
     }
 
     /**
@@ -2039,13 +2048,16 @@
         }
 
         // What lies around it
-        const { weed, planks, ladder, bucket } = yardPen(b);
-        const stack = (col, row, count, [face, shade, up]) => { // roof tiles on top of each other
-            b.shape(COLOURS.shadow, at(col - 0.12, row - 0.12, -2), at(col + 0.2, row - 0.12, -2), at(col + 0.2, row + 0.2, -2), at(col - 0.12, row + 0.2, -2));
+        const { weed, rest, foot: stand, planks, ladder, bucket } = yardPen(b);
+        const stack = (col, row, count, [face, shade, up]) => { // roof tiles on top of each other. The one furthest back is drawn first, or its shadow falls on the one in front
+            rest([col - 0.1, col + 0.12], [row - 0.1, row + 0.12]);
             for (let n = 0; n < count; n++) paintBlock(b, [col - 0.1, col + 0.12], [row - 0.1, row + 0.12], [n * 2.4, n * 2.4 + 1.8], [up, face, shade]);
+            const high = count * 2.4 - 0.6;
+            b.line(shade, 0.7, at(col - 0.1, row + 0.12, high), at(col - 0.1, row - 0.1, high), at(col + 0.12, row - 0.1, high)); // so its top can be told from the stack behind it
         };
         const post = (col, row, tall, colours = [COLOURS.wood, COLOURS.woodDark], tilt = 0) => {
             const [x, y] = at(col, row);
+            stand(col, row);
             b.line(colours[1], 4, [x, y], [x + tilt, y - tall]);
             b.line(colours[0], 2.2, [x - 0.8, y], [x + tilt - 0.8, y - tall]);
         };
@@ -2054,30 +2066,34 @@
         if (isRuin) {
             for (const [col, row, size] of [[-0.98, 0.74, 1.1], [-0.6, 0.76, 0.8], [0.42, 0.75, 1], [0.86, 0.76, 1.2], [1.08, 0.3, 1], [1.1, -0.35, 1.2], [-1.5, 0.3, 1], [0.6, 1.35, 1.1], [-0.9, 1.5, 0.9]]) weed(col, row, size);
             for (const [col, row] of [[0.24, 0.92], [0.36, 1.06], [0.62, 0.95], [-0.72, 0.95], [-0.5, 0.88], [0.5, 1.12]]) { // tiles that fell down
-                b.shape(COLOURS.shadow, at(col, row, -1), at(col + 0.14, row, -1), at(col + 0.14, row + 0.09, -1), at(col, row + 0.09, -1));
+                rest([col, col + 0.12], [row + 0.01, row + 0.09], 0.5);
+                b.shape(COLOURS.tileOldDark, at(col, row), at(col + 0.12, row + 0.02), at(col + 0.12, row + 0.1), at(col, row + 0.08));
                 b.shape(COLOURS.tileOld, at(col, row, 1), at(col + 0.12, row + 0.02, 1), at(col + 0.12, row + 0.1, 1), at(col, row + 0.08, 1));
             }
             // What's left of the fence: a few posts, and a rail that has fallen down on one side
             b.line(COLOURS.woodDark, 2.6, at(sideCol, -0.45, 11), at(sideCol, 0.1, 1));
             for (const [col, row, tall, tilt] of [[sideCol, -0.5, 15, 1], [sideCol, 0.1, 13, -5], [-1.2, frontRow, 14, 4], [0.2, frontRow, 10, -2], [endCol, frontRow, 15, 3]]) post(col, row, tall, undefined, tilt);
+            b.line(COLOURS.shadow, 3, at(-1.05, frontRow + 0.06, -1.4), at(-0.4, frontRow - 0.03, -1));
             b.line(COLOURS.woodDark, 2.6, at(-1.05, frontRow + 0.06), at(-0.4, frontRow - 0.03, 1));
         } else if (stage === 1) {
             for (const [col, row] of [[1.08, 0.3], [1.1, -0.35], [-1.5, 0.3]]) weed(col, row);
             ladder([0.5, long + 0.5, [0.17, 0]], [0.5, over, eave + 9]);
             planks(0.7, 1.25, 4);
-            stack(-0.62, 0.84, 5, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
             stack(-0.9, 0.84, 3, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
+            stack(-0.62, 0.84, 5, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
         } else if (stage === 2) {
-            stack(1.36, 0.4, 3, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]); // the old tiles
-            stack(1.36, 0.05, 5, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]);
+            stack(1.36, 0.05, 5, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]); // the old tiles
+            stack(1.36, 0.4, 3, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]);
             planks(0.7, 1.25, 2);
             for (const col of [0.36, 0.44]) { // new window frames against the wall
                 const [from, to] = [col, col + 0.3];
+                b.line(COLOURS.shadow, 3, at(from, long + 0.2, -1.4), at(to, long + 0.2, -1.4));
                 b.line(COLOURS.plaster, 2.2, at(from, long + 0.2), at(to, long + 0.2), at(to, long + 0.06, 17), at(from, long + 0.06, 17), at(from, long + 0.2));
             }
         } else if (stage === 3) {
             // A trestle with a board on it, and mortar
             for (const col of [0.52, 1.02]) {
+                for (const row of [1.08, 1.3]) stand(col, row);
                 b.line(COLOURS.woodDark, 2, at(col, 1.08), at(col, 1.18, 11), at(col, 1.3));
             }
             paintBlock(b, [0.42, 1.12], [1.09, 1.27], [11, 13], [COLOURS.woodLight, COLOURS.wood, COLOURS.woodDark]);
