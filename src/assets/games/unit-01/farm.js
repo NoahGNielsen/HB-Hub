@@ -5462,11 +5462,6 @@
             item.append(icon(sign), make('span', fact));
             return item;
         });
-
-        const size = R.marketSize(state);
-        const grown = Math.floor(size / 100) / 10; // 1.8, and only what it has reached
-        const most = size === CONFIG.marketMost ? ', and that\'s the most they will' : '';
-        put('market-size', `The market grows with time, so the factories need more and more of the same crops, and the other farms bring more too.${grown > 1 ? ` They now take ${number(grown)} times as many as at the start${most}.` : ''}`);
         renderQuoteSale(now);
     }
 

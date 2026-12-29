@@ -322,22 +322,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden>
                         <p>Drones work the farm by themselves, until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last move, also with the game closed.</p>
                         <p data-farm-drones-now hidden></p>
-                        <details class="farm-shop-more">
-                            <summary>How drones work</summary>
-                            <p>
-                                On a tile where you planted a crop by hand, they plant the same crop again with your seeds, and the
-                                fertilizer you put there by hand again with yours. Digging a crop up makes them forget that tile.
-                                With the <strong>Drone controller</strong>, the last of your tools, you draw what goes where yourself,
-                                and where they stay away.
-                            </p>
-                            <p>
-                                They run on electricity. A full battery does <?= number_format(HBHUB_FARM_DRONE_CHARGE) ?> jobs, and then the
-                                drone flies off to charge. The plug in the barn charges one drone at a time, in
-                                <?= intdiv(HBHUB_FARM_BARN_CHARGE_MS, 60000) ?> minutes, and the others wait in line. Charging stations
-                                charge more of them at once, and faster. Once you have a drone, <strong>Drones</strong>, by the
-                                Market, is where you upgrade, paint and sell it.
-                            </p>
-                        </details>
                         <ul class="farm-shelf" data-farm-shop-drones></ul>
                         <h3>Charging stations</h3>
                         <ul class="farm-shelf" data-farm-shop-chargers></ul>
@@ -510,17 +494,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <ul class="farm-dishes" aria-label="Crop" data-farm-lab-crops></ul>
                         <h3>Add genes you have researched</h3>
                         <ul class="farm-rack" aria-label="Genes" data-farm-lab-genes></ul>
-                        <details class="farm-shop-more">
-                            <summary>How strains work</summary>
-                            <p>The more points you use, the more coins and time it takes to make the strain, and the more its seeds cost. The lab makes one strain at a time, also while the game is closed. Most genes also make the crop unstable, so more of its seeds fail.</p>
-                            <p>
-                                A seed that fails grows for a while first, and then one of four things goes wrong. Of those that fail,
-                                <?= HBHUB_FARM_FAIL_KINDS['wilted'] ?>% wilt and have to be dug up, by you or a Tiller Drone,
-                                <?= HBHUB_FARM_FAIL_KINDS['stunted'] ?>% are stunted and give <?= intdiv(HBHUB_FARM_STUNTED_HARVEST, 10) ?>% of the harvest,
-                                <?= HBHUB_FARM_FAIL_KINDS['wild'] ?>% run wild, so weeds come up around them and the crops next to them, and
-                                <?= HBHUB_FARM_FAIL_KINDS['sick'] ?>% get sick, which spreads.
-                            </p>
-                        </details>
                     </section>
                     <!-- What was found under the vines, once there's one (renderNotes() in farm.js) -->
                     <section id="farm-lab-notes" role="tabpanel" aria-labelledby="farm-lab-tab-notes" hidden>
@@ -863,27 +836,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p data-farm-power-order>When there isn't enough power for all of them, the last one goes dark first. Move the one that matters most to the top.</p>
                         <ul data-farm-power-houses></ul>
                     </section>
-                    <details class="farm-shop-more">
-                        <summary>How power works</summary>
-                        <p>
-                            A greenhouse uses <?= HBHUB_FARM_GREENHOUSE_USES ?> kW while its lamps are on, and a custom one that's bigger 1 kW more for every <?= HBHUB_FARM_CUSTOM_GLASS['perKw'] ?> tiles. With them on, it's always sunny in there and the soil stays wet.
-                            Without power it only keeps the weather, the crows and the moles out: ordinary crops grow on as if it was cloudy and
-                            have to be watered, and strawberries and vanilla stand still. Nothing dies from it.
-                        </p>
-                        <p>
-                            A solar panel makes <?= HBHUB_FARM_WEATHER['sun']['panel'] ?> kW in the sun, <?= HBHUB_FARM_WEATHER['clear']['panel'] ?> when it's cloudy and <?= HBHUB_FARM_WEATHER['rain']['panel'] ?> in the rain, and nothing at night.
-                            A wind turbine makes <?= HBHUB_FARM_WEATHER['sun']['turbine'] ?> kW under a clear sky, <?= HBHUB_FARM_WEATHER['clear']['turbine'] ?> under clouds and <?= HBHUB_FARM_WEATHER['rain']['turbine'] ?> in the rain, and
-                            <?= HBHUB_FARM_NIGHT_WIND ?> more at night. 1 kW for an hour is 1 kWh, which is what the batteries count.
-                        </p>
-                        <p>
-                            So the greenhouses don't blink, each one after the first goes dark while there are still <?= HBHUB_FARM_POWER_RESERVE ?> kWh left for each one before it, and
-                            gets its light back when there are <?= HBHUB_FARM_POWER_RESERVE ?> more than that. A bigger one counts for as much more as it uses.
-                        </p>
-                        <p>
-                            The lamps go out <?= intdiv(HBHUB_FARM_LAMPS_AWAY_MS, 3600000) ?> hours after your last move, also with the game closed, and on again when you're back.
-                            The batteries go on charging until they're full, or for <?= intdiv(HBHUB_FARM_POWER_AWAY_MS, 86400000) ?> days. The drones' chargers have their own power, and use none of this.
-                        </p>
-                    </details>
                 </div>
                 <div class="farm-window-foot">
                     <button type="button" class="casino-btn" data-farm-power-shop>Get panels and turbines</button>
@@ -1003,21 +955,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         </table>
                         <h4>What comes next</h4>
                         <ul class="farm-quote-facts" data-farm-quote-facts></ul>
-                        <details class="farm-shop-more">
-                            <summary>How the market works</summary>
-                            <p>
-                                What you sell goes to the factory that pays the most. The less a factory has of a crop, the more it
-                                pays, and each one you sell fills it up a bit, so the price falls until the factory has used some of
-                                it. When two factories need a crop badly, they outbid each other. Now and then one gets a big order
-                                and wants a lot, or has a quiet time and wants little. The other farms sell too, and go after the
-                                crops that pay well, so a high price doesn't last.
-                            </p>
-                            <p data-farm-market-size></p>
-                            <p>
-                                Prices move once a minute. They stand still from <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour
-                                after your last move until you're back, and that time isn't in the graph.
-                            </p>
-                        </details>
                     </div>
                 </div>
                 <div class="farm-window-foot">
@@ -1071,26 +1008,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <h3 tabindex="-1" data-farm-contracts-none-title>Waiting for new contracts</h3>
                             <p data-farm-contracts-next></p>
                         </div>
-                        <details class="farm-shop-more">
-                            <summary>How contracts work</summary>
-                            <p>
-                                The factories order crops from you here, and goods once you can make some, and pay at least <?= intdiv(HBHUB_FARM_CONTRACT_PAY, 10) ?>% of their
-                                usual price for them, whatever the market pays. You have one contract at a time, and get
-                                <?= intdiv(HBHUB_FARM_CONTRACT_UPFRONT, 10) ?>% of the money upfront, and the rest once all of it is in.
-                            </p>
-                            <p>
-                                What your silo or pantry has for it goes in right away, also what you keep back, and so does what you and your
-                                drones harvest and your machines make for it, also when there is no more room.
-                            </p>
-                            <p>
-                                Breaking a contract costs a fine of <?= intdiv(HBHUB_FARM_CONTRACT_FINE, 10) ?>% of what it pays in all. If it runs out, you only
-                                pay back what you got upfront. Either way, what you delivered is gone. New ones come
-                                <?= HBHUB_FARM_CONTRACT_WAIT[0] ?>-<?= HBHUB_FARM_CONTRACT_WAIT[1] ?> minutes after a contract ends.
-                            </p>
-                            <p>
-                                Like the market, contracts stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last move.
-                            </p>
-                        </details>
                     </section>
                     <!-- Another farm that needs help with the vines (see "Outbreaks" in farmRules.js) -->
                     <section id="farm-contracts-help" role="tabpanel" aria-labelledby="farm-contracts-tab-help" hidden>
@@ -1110,35 +1027,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <h3 tabindex="-1" data-farm-contracts-help-none-title>All quiet out there</h3>
                             <p>If the vines get to one of the other farms, it asks for help here.</p>
                         </div>
-                        <details class="farm-shop-more">
-                            <summary>How emergencies work</summary>
-                            <p>
-                                Now and then another farm has an outbreak and needs a few small things at once. You have
-                                <?= HBHUB_FARM_OUTBREAK_ROUNDS ?> minutes, and each job pays <?= intdiv(HBHUB_FARM_OUTBREAK_PAY, 1000) ?> times what the things are
-                                worth. Doing all of them pays <?= intdiv(HBHUB_FARM_OUTBREAK_BONUS, 10) ?>% more on top.
-                            </p>
-                            <p>
-                                Nothing goes in by itself: you choose what to deliver. You pay for a fence with what it costs to build, so there's nothing to
-                                have ready. A job you don't do costs nothing, and none of it touches your contract or your reputation.
-                            </p>
-                        </details>
                     </section>
                     <section id="farm-contracts-reputation" role="tabpanel" aria-labelledby="farm-contracts-tab-reputation" hidden>
                         <ul class="farm-standings" data-farm-contracts-reputation></ul>
-                        <details class="farm-shop-more">
-                            <summary>How reputation works</summary>
-                            <p>
-                                Each factory has its own. Every contract you do for one adds <?= intdiv(HBHUB_FARM_REPUTATION_STEP, 10) ?>%, and the higher it
-                                is, the bigger and better paid its contracts get: at 100% they're <?= intdiv(HBHUB_FARM_REPUTATION_SIZE, 10) ?>% bigger, last
-                                that much longer and pay <?= intdiv(HBHUB_FARM_CONTRACT_PAY + HBHUB_FARM_REPUTATION_PAY, 10) ?>%. Breaking one or letting it run
-                                out takes <?= intdiv(HBHUB_FARM_REPUTATION_LOSS, 10) ?>% off.
-                            </p>
-                            <p>
-                                After <?= intdiv(HBHUB_FARM_REPUTATION_WAIT_MS, 3600000) ?> hours of playing without a contract done for a
-                                factory, its reputation starts falling, from 100% to empty in
-                                <?= intdiv(HBHUB_FARM_REPUTATION_FALL_MS, 3600000) ?> more hours of playing. Time away from the game doesn't count.
-                            </p>
-                        </details>
                     </section>
                 </div>
                 <div class="farm-window-foot">
@@ -1167,23 +1058,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-window-scroll">
                     <ul class="farm-portraits" aria-label="Choose a farm" data-farm-buyout></ul>
-                    <details class="farm-shop-more">
-                        <summary>How it works</summary>
-                        <p>
-                            The number by each farm is what a load of its crop pays you now. Each farm sells one crop, a load every <?= HBHUB_FARM_FARM_HARVEST ?> minutes
-                            to the factory that pays the most. Buy one, and it goes on as before, but you get <?= HBHUB_FARM_COMMISSION / 100 ?>% of what each of its loads
-                            sells for. Every farm you buy makes the next one cost more, whichever it is. They change crops when the prices do, so how long one
-                            takes to pay for itself is from what the loads of all the farms pay on average now.
-                        </p>
-                        <p>
-                            You can visit the ones you own, and ask each of them to stay out of up to <?= HBHUB_FARM_AVOIDS_MOST ?> crops. Then it
-                            doesn't sell what you live off yourself, so the price stays higher. One farm makes a small difference, and many make a big one.
-                        </p>
-                        <p>
-                            Like the market, they stand still <?= intdiv(HBHUB_FARM_MARKET_AWAY_MS, 3600000) ?> hour after your last move, also with
-                            the game closed, and go on with your next one.
-                        </p>
-                    </details>
                 </div>
                 <section class="farm-neighbour" aria-labelledby="farm-buyout-name">
                     <canvas width="224" height="224" aria-hidden="true" data-farm-buyout-face></canvas>

@@ -2668,10 +2668,6 @@ button.farm-bay:hover {
   text-align: center;
 }
 
-.farm-lab .farm-shop-more {
-  margin: 20px 0 0;
-}
-
 /* What the new strain comes to: the screen of the machine that makes it, beside its button */
 .farm-console {
   padding: 12px 24px 6px;
@@ -5886,17 +5882,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   outline-offset: 2px;
 }
 
-.farm-power .farm-shop-more {
-  padding: 8px 16px;
-  flex: none;
-  border-radius: 8px;
-  background: rgba(34, 14, 8, 0.72);
-}
-
-.farm-power .farm-shop-more p {
-  margin: 8px 0 6px;
-}
-
 .farm-power .farm-window-foot {
   display: flex;
   flex-wrap: wrap;
@@ -6548,17 +6533,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   line-height: 1.35;
 }
 
-.farm-contracts .farm-shop-more {
-  margin: 16px 0 0;
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: rgba(255, 253, 247, 0.88);
-}
-
-.farm-contracts .farm-shop-more p:last-child {
-  margin-bottom: 6px;
-}
-
 .farm-orders,
 .farm-standings {
   margin: 0;
@@ -6998,7 +6972,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   height: 24px;
 }
 
-.farm-window.farm-contracts :is(button, summary):focus-visible {
+.farm-window.farm-contracts button:focus-visible {
   outline-color: var(--farm-ink);
 }
 
@@ -9198,7 +9172,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: inherit;
 }
 
-.farm-neighbours :is(button, summary):focus-visible {
+.farm-neighbours button:focus-visible {
   outline: 3px solid var(--farm-ink);
 }
 
@@ -9297,10 +9271,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-weight: 800;
   line-height: 1.35;
   transform: translateX(-50%);
-}
-
-.farm-neighbours .farm-shop-more {
-  margin: 10px 0 0;
 }
 
 /* The chosen one */
