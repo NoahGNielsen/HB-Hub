@@ -6711,6 +6711,12 @@
         find('menu-status').classList.toggle('is-error', !menuNote && isError);
     }
 
+    /** Whether the last save got there. */
+    function renderSaving() {
+        if (saveFailures) setStatus(needsReload ? 'Couldn\'t save. Reload the page to carry on.' : 'Couldn\'t save, trying again soon. Don\'t close the tab yet.', true);
+        else setStatus('');
+    }
+
     function render() {
         const now = clock();
         if (!seedOf(seed)) seed = 'wheat'; // its strain was thrown out
@@ -6721,8 +6727,7 @@
             state.growthUntil > now ? `Growth ×${CONFIG.goldenGrowth} for ${duration(state.growthUntil - now)}` : '',
             state.priceUntil > now ? `Prices ×2 for ${duration(state.priceUntil - now)}` : '',
         ].filter(Boolean).join(' · '));
-        if (saveFailures) setStatus(needsReload ? 'Couldn\'t save. Reload the page to carry on.' : 'Couldn\'t save, trying again soon. Don\'t close the tab yet.', true);
-        else setStatus('');
+        renderSaving();
         renderTools();
         renderSeeds();
         renderFertilisers();
@@ -6938,6 +6943,7 @@
     // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, with Unit 02 at work on its own farm there (title, farmTitle.js), while the
     // player's is on its way from the server. Theirs is shown when they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
+    // Quit asks where to go then: to the start screen (quitToTitle()) or to the Games page. On the start screen it's a link to the Games page
     //
     // Save and Load open the save slots, which are copies of the farm on the server (assets/php/games/farm/slots.php). The farm they play is saved by itself
     // (see "Saving"), and is what Continue goes on with. About once a minute the server also puts it in the slot it was last saved in or loaded
@@ -6966,6 +6972,7 @@
     let wanted = null; // what to do once the farm is here, when something was pressed before that
     let slotsFor = 'load'; // or 'save': what the slots were opened for
     let isBusy = false; // saving in a slot, or on the way to another farm
+    let isAsking = false; // Quit was pressed while playing: "Where to?" is there instead of the words
 
     /** Nothing has been done on this farm yet, so there's nothing to continue and nothing to lose. */
     const isUntouched = () => state.told.length === 0 && state.sown === 0 && state.coins === 0 && state.chapter === 1; // the last two for one an admin has moved forward
@@ -7001,9 +7008,11 @@
         put('menu-go-text', isAtStart ? 'Continue' : 'Resume');
         put('menu-now', farm && !isNew ? `${farm.chapter > CHAPTERS.length ? 'Every chapter done' : `Chapter ${farm.chapter}`} · ${plural(farm.coins, 'coin')}` : '');
         find('menu-go').closest('li').hidden = isNew;
-        find('menu-save-plank').hidden = isAtStart;
+        for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
+        find('menu-leave-plank').hidden = !isAtStart;
+        menu.classList.toggle('is-asking', isAsking);
         for (const name of ['menu-go', 'menu-new', 'menu-load']) find(name).disabled = isBusy || wanted !== null;
-        find('menu-save').disabled = isBusy;
+        for (const name of ['menu-save', 'menu-title']) find(name).disabled = isBusy;
         find('menu-go').classList.toggle('is-first', !isNew);
         find('menu-new').classList.toggle('is-first', isNew);
         pointAt(pointedWord); // the first one can be another now
@@ -7011,11 +7020,12 @@
 
     const wood = find('menu-wood');
     let pointedWord = null; // the word it's on, or null for the first one
+    const firstWord = () => find(isAsking ? 'menu-where' : 'menu-words').querySelector('.is-first');
 
     /** Puts the plank on that word, or on the first one with null (.farm-plank-wood in farm.css). It glides there from another one. */
     function pointAt(word) {
         pointedWord = word;
-        const on = word ?? menu.querySelector('.is-first');
+        const on = word ?? firstWord();
         if (!on || on.classList.contains('is-on')) return;
         for (const one of menu.querySelectorAll('.farm-plank')) one.classList.toggle('is-on', one === on);
         placeWood(true);
@@ -7038,13 +7048,53 @@
 
     function openMenu() {
         menuNote = '';
-        pointAt(null);
+        isAsking = false;
+        pointedWord = null;
         renderMenu();
         if (!isAtStart) menu.showModal();
         else {
             menu.show(); // over the farm only, so the site's own menu can be used
-            menu.querySelector('.is-first').focus({ preventScroll: true }); // so Enter starts the game
+            firstWord().focus({ preventScroll: true }); // so Enter starts the game
         }
+    }
+
+    /** Asks where to go, or goes back to the menu's own words. */
+    function askWhere(isOn) {
+        isAsking = isOn;
+        const word = find(!isOn ? 'menu-quit' : isBusy ? 'menu-leave' : 'menu-title'); // while another farm is on its way there's only one of them
+        pointedWord = word;
+        renderMenu();
+        word.focus({ preventScroll: true });
+    }
+
+    /**
+     * Stops playing and shows the start screen again. The farm is saved right away, and if that goes wrong it's tried again from there (canSave()). Until then
+     * it's in this page and in the browser's storage, so Continue goes on with it as it is.
+     */
+    function quitToTitle() {
+        if (!isPlaying || isBusy) return;
+        // What the farm shouldn't be in the middle of when they're back
+        setPlanning(false);
+        setDrafting(false);
+        goHome();
+        closeRows();
+        letGo();
+        fingers.clear();
+        if (root.classList.contains('is-chatting')) root.querySelector('[data-farm-chat-close]').click(); // or what's written there would count as read
+        for (const box of find('clear').querySelectorAll('.toast')) box.remove(); // it's still the first of toasts, so play() shows it again
+        menu.close();
+        isPlaying = false;
+        isAtStart = true;
+        root.classList.add('is-at-start');
+        for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = true;
+        title = hbHubFarmTitle(canvas, CONFIG);
+        openMenu();
+        sizePicture();
+        title.scene.fit(title.farm);
+        fadeIn();
+        keepKnown();
+        sendRest().then(() => save({ closing: true })); // without waiting for retryAt
+        readSlots();
     }
 
     /** Leaves the start screen. */
@@ -7176,6 +7226,7 @@
         renderSlots();
         const answer = await saveWith(SLOTS_URL, { action: 'save', slot });
         isBusy = false;
+        renderMenu(); // the slots may have been closed meanwhile
         put('slots-status', answer ? `Saved in slot ${slot}.${isOwn ? '' : ' Your farm saves itself there from now on.'}` : 'Couldn\'t save. Please try again.');
         if (answer) await readSlots();
         else renderSlots();
@@ -7199,8 +7250,18 @@
     find('menu-save').addEventListener('click', () => openSlots('save'));
     find('menu-load').addEventListener('click', () => openSlots('load'));
     menu.addEventListener('click', (event) => {
-        if (event.target === menu && !isAtStart) menu.close(); // beside the words
+        if (event.target !== menu || isAtStart) return;
+        if (isAsking) askWhere(false); // beside the words
+        else menu.close();
     });
+    menu.addEventListener('cancel', (event) => { // Escape
+        if (!isAsking) return;
+        event.preventDefault();
+        askWhere(false);
+    });
+    find('menu-quit').addEventListener('click', () => askWhere(true));
+    find('menu-title').addEventListener('click', quitToTitle);
+    find('menu-back').addEventListener('click', () => askWhere(false));
     menu.addEventListener('focusin', (event) => pointAt(event.target.closest('.farm-plank')));
     menu.addEventListener('pointerover', (event) => {
         const word = event.target.closest('.farm-plank:enabled, a.farm-plank');
@@ -7249,6 +7310,9 @@
     let saveFailures = 0; // in a row
     let retryAt = 0; // no save before this (performance.now())
     let needsReload = false; // the hosting's bot protection turned the last save away
+
+    /** Whether there's a farm to save: while playing, and on the start screen once it's here, as what's left from before can still be on its way. */
+    const canSave = () => isPlaying || (isAtStart && state !== null);
 
     /** What earlier pages never got to save: [their keys, the moves]. */
     function readRuns() {
@@ -7312,7 +7376,7 @@
      * after these moves (see saveWith()). Gives back the server's answer, or null when there was none.
      */
     async function save({ claim = false, closing = false, evenEmpty = false, extra = null } = {}) {
-        if (isSending || (!isPlaying && !claim)) return null;
+        if (isSending || (!canSave() && !claim)) return null;
         if (!claim && !closing && !extra && performance.now() < retryAt) return null;
         if (!claim && !evenEmpty && !extra && pending.length === 0) return null;
         let answer = null;
@@ -7400,7 +7464,7 @@
      * carries on from the game it gets back. Gives back the answer, or null when it couldn't be done.
      */
     async function saveWith(url, fields) {
-        if (!await sendRest() || !isPlaying) return null;
+        if (!await sendRest() || !canSave()) return null;
         lastAt = Math.max(clock(), state.time, lastAt + 1); // so what's done from now on comes after it
         return save({ extra: { url, fields: { ...fields, at: lastAt } } });
     }
@@ -7460,12 +7524,12 @@
     document.addEventListener('farm:toast', ({ detail }) => toast(detail));
 
     setInterval(() => {
-        if (!isPlaying) return;
+        if (!canSave()) return;
         writeRun();
         if (document.hidden) R.advance(state, clock()); // no frames in the background, so this is what keeps the game going, and there's nothing to catch up with after
         if (!document.hidden && (saveFailures || Date.now() - lastSentAt >= CONFIG.saveSeconds * 1000)) save();
     }, 1000);
-    document.addEventListener('visibilitychange', () => save({ evenEmpty: !document.hidden }));
+    document.addEventListener('visibilitychange', () => save({ evenEmpty: isPlaying && !document.hidden }));
     addEventListener('pagehide', () => {
         if (isPlaying) keepKnown(); // not on the way to another farm
         save({ closing: true });
@@ -7479,7 +7543,7 @@
     const frames = { since: 0, count: 0 }; // for the frame rate on the screen
     let rendered = 0;
     let painted = 0;
-    let title = null; // the farm behind the start screen, or null when it's been left
+    let title = null; // the farm behind the start screen, or null while it isn't there
 
     /** Tells the scene how big the picture is, and which part of it has no buttons over it. */
     function sizePicture() {
@@ -7523,6 +7587,7 @@
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;
+            if (state) renderSaving();
             playMusic();
         }
     }
@@ -7650,7 +7715,7 @@
         setStatus('');
         renderMenu();
         renderSlots();
-        if (document.activeElement === document.body || document.activeElement === menu || document.activeElement.closest('[hidden]')) menu.querySelector('.is-first').focus({ preventScroll: true }); // the first one can be another now
+        if (document.activeElement === document.body || document.activeElement === menu || document.activeElement.closest('[hidden]')) firstWord().focus({ preventScroll: true }); // the first one can be another now
         what?.();
         readSlots(); // so they're known the next time, and up to date when Load is pressed
     }

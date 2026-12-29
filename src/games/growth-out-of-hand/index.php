@@ -249,18 +249,30 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </div>
 
         <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): the game's logo with a word under it for each thing to
-             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open -->
+             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open. While playing, Quit asks where to go, with other
+             words in the same place (is-asking). On the start screen it's a link, as there's only one place to go from there -->
         <dialog class="farm-post" aria-labelledby="farm-post-title" data-farm-menu>
             <div class="farm-post-body">
                 <h2 class="farm-post-title" id="farm-post-title"><img src="/assets/images/games/growthOutOfHandLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/growthOutOfHandLogo.svg') ?>" alt="Growth out of hand" width="940" height="472"></h2>
-                <ul class="farm-planks">
-                    <li><button type="button" class="farm-plank" data-farm-menu-go><span data-farm-menu-go-text>Continue</span><span class="farm-plank-more" data-farm-menu-now></span></button></li>
-                    <li><button type="button" class="farm-plank" data-farm-menu-new>New game</button></li>
-                    <li data-farm-menu-save-plank hidden><button type="button" class="farm-plank" data-farm-menu-save aria-haspopup="dialog">Save</button></li>
-                    <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog">Load</button></li>
-                    <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
-                    <li><a class="farm-plank" href="/games/">Quit</a></li>
-                </ul>
+                <div class="farm-post-words">
+                    <ul class="farm-planks" data-farm-menu-words>
+                        <li><button type="button" class="farm-plank" data-farm-menu-go><span data-farm-menu-go-text>Continue</span><span class="farm-plank-more" data-farm-menu-now></span></button></li>
+                        <li><button type="button" class="farm-plank" data-farm-menu-new>New game</button></li>
+                        <li data-farm-menu-save-plank hidden><button type="button" class="farm-plank" data-farm-menu-save aria-haspopup="dialog">Save</button></li>
+                        <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog">Load</button></li>
+                        <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
+                        <li data-farm-menu-leave-plank><a class="farm-plank" href="/games/">Quit</a></li>
+                        <li data-farm-menu-quit-plank hidden><button type="button" class="farm-plank" data-farm-menu-quit>Quit</button></li>
+                    </ul>
+                    <div class="farm-post-where" role="group" aria-labelledby="farm-post-where" data-farm-menu-where>
+                        <h3 class="farm-post-question" id="farm-post-where">Where to?</h3>
+                        <ul class="farm-planks">
+                            <li><button type="button" class="farm-plank is-first" data-farm-menu-title>Title Screen</button></li>
+                            <li><a class="farm-plank" href="/games/" data-farm-menu-leave>Quit Game</a></li>
+                            <li><button type="button" class="farm-plank" data-farm-menu-back>Back</button></li>
+                        </ul>
+                    </div>
+                </div>
                 <div class="farm-plank-wood" aria-hidden="true" data-farm-menu-wood></div>
                 <p class="farm-post-status" role="status" data-farm-menu-status></p>
             </div>
