@@ -7048,7 +7048,7 @@
     // sound in act(), as every move goes through there, and a tap on a button that does nothing else has one too. What happens on the farm by itself
     // is looked for a few times a second (listen()), and is heard from where it is in the picture. The drones are in it all the time, so theirs are quiet
 
-    const sounds = hbHubFarmSounds();
+    const sounds = hbHubFarmSounds(root.dataset.sounds);
     const HERE = { near: 1, aside: 0 }; // for what happens by itself but isn't anywhere in the picture
     const PEST_LEAST = 0.35; // how well a crow or a mole can be heard at the least, as somebody has to come and chase it away
     const COVERED = 0.4; // how much is heard of the farm behind a popup

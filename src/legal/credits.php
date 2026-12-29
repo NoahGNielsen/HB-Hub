@@ -1,5 +1,5 @@
 <?php
-// Credits: the third-party icons, code, link lists, dictionaries, fonts and music HB Hub uses, and who made them. Built like the frontpage (index.php) - its
+// Credits: the third-party icons, code, link lists, dictionaries, fonts, music and sounds HB Hub uses, and who made them. Built like the frontpage (index.php) - its
 // top bar (homeNav.php), a dark hero, a grid of cards and a dark last call - with homepage.css plus legal.css.
 // Open to everyone, like the frontpage, and so in Danish like every public page. The Flaticon attributions ('text',
 // 'title') stay word for word as Flaticon gives them.
@@ -7,6 +7,7 @@ $hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/music.php'; // HBHUB_FARM_MUSIC
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/sounds.php'; // HBHUB_FARM_SOUND_PACKS
 
 $creditsUser = $hbHubUser ?? null;
 
@@ -454,11 +455,11 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
             </div>
         </section>
 
-        <!-- Music: the songs in Growth out of hand, straight from the game's own list (HBHUB_FARM_MUSIC), so a new one is here too -->
+        <!-- Music and sounds: the songs and the recorded sound effects in Growth out of hand, straight from the game's own lists (HBHUB_FARM_MUSIC and HBHUB_FARM_SOUND_PACKS), so a new one is here too -->
         <section class="credits-section" id="music" aria-labelledby="credits-music-title">
-            <p class="home-kicker credits-kicker">Musik</p>
-            <h2 id="credits-music-title">Sangene på gården.</h2>
-            <p class="credits-section-lead">Musikken i spillet Growth out of hand. Alle sangene er fundet på OpenGameArt og ligger på HB Hubs egen server.</p>
+            <p class="home-kicker credits-kicker">Musik og lyde</p>
+            <h2 id="credits-music-title">Sangene og lydene på gården.</h2>
+            <p class="credits-section-lead">Musikken og lydeffekterne i spillet Growth out of hand. Sangene og de optagede lyde er fundet på OpenGameArt og ligger på HB Hubs egen server.</p>
             <div class="credits-library">
                 <!-- A record with a green label, turning on hover -->
                 <div class="credits-record" aria-hidden="true">
@@ -476,6 +477,28 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <ul class="credits-songs">
                         <?php foreach (HBHUB_FARM_MUSIC as $creditsSong): ?>
                             <li><a href="https://opengameart.org/content/<?= htmlspecialchars($creditsSong['page']) ?>?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($creditsSong['name']) ?></a> af <?= htmlspecialchars($creditsSong['by']) ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <p class="credits-license">CC0 1.0 (public domain)</p>
+                </div>
+            </div>
+            <div class="credits-library">
+                <!-- The same record with a sound wave on its label -->
+                <div class="credits-record" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="94" height="94">
+                        <circle class="credits-record-disc" cx="32" cy="32" r="30"/>
+                        <circle class="credits-record-groove" cx="32" cy="32" r="24"/>
+                        <circle class="credits-record-groove" cx="32" cy="32" r="18"/>
+                        <circle class="credits-record-label" cx="32" cy="32" r="11"/>
+                        <path class="credits-record-note" d="M25 31V33 M28.5 28V36 M32 25.500V38.500 M35.5 28V36 M39 31V33"/>
+                    </svg>
+                </div>
+                <div class="credits-library-text">
+                    <h3>Lydeffekterne</h3>
+                    <p>Tak til dem, der har optaget lydene og givet dem fri. Vi har klippet dem til, sat nogle af dem sammen og samlet dem i én fil. Resten af spillets lyde laver vi selv.</p>
+                    <ul class="credits-songs">
+                        <?php foreach (HBHUB_FARM_SOUND_PACKS as $creditsPack): ?>
+                            <li><a href="https://opengameart.org/content/<?= htmlspecialchars($creditsPack['page']) ?>?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($creditsPack['name']) ?></a> af <?= htmlspecialchars($creditsPack['by']) ?></li>
                         <?php endforeach; ?>
                     </ul>
                     <p class="credits-license">CC0 1.0 (public domain)</p>

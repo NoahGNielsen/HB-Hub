@@ -21,7 +21,7 @@
 // address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file, and the Global Collection's collection.php.
 //
 // The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php). The sound effects are farmSounds.js,
-// which makes them itself.
+// which makes some of them itself and has the rest in the file at data-sounds (hbHubFarmSoundsUrl() in assets/php/games/farm/sounds.php).
 //
 // The chat with everyone who plays is a panel beside the farm, and farmChat.js does all of it. Its JSON is
 // chat.php, next to this file.
@@ -30,6 +30,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/chat.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/music.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/sounds.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/slots.php'; // HBHUB_FARM_SLOTS
 hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 ?>
@@ -49,7 +50,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games farm is-at-start" data-farm data-tab="<?= bin2hex(random_bytes(16)) ?>" data-user="<?= (int) $hbHubUser['userId'] ?>"
-          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>" data-music="<?= htmlspecialchars(json_encode(hbHubFarmMusicFiles())) ?>">
+          data-icons="<?= htmlspecialchars(hbHubFarmIconsUrl()) ?>" data-config="<?= htmlspecialchars(json_encode(hbHubFarmConfig())) ?>" data-rules="<?= hbHubFarmRulesId() ?>" data-music="<?= htmlspecialchars(json_encode(hbHubFarmMusicFiles())) ?>"
+          data-sounds="<?= htmlspecialchars(hbHubFarmSoundsUrl()) ?>">
         <h1 class="games-visually-hidden">Growth out of hand</h1>
         <!-- On a phone this is all there is: farm.css hides the rest, and farm.js doesn't start the game -->
         <p class="farm-phone">Please use a computer.</p>

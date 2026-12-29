@@ -1,7 +1,8 @@
 // Growth out of hand's sound effects: short sounds for what the player does and what happens on the farm, and a few that go on for as long as
-// something does (the drones' hum, a truck, the rain). None of them is a file: each is made here with Web Audio the first time the page may play something.
+// something does (the drones' hum, a truck, the rain). Each is made here with Web Audio the first time the page may play something. The work the player
+// does is recordings instead (RECORDED), all in one file: until it's loaded, or if it can't be, the ones made here are heard.
 //
-// farm.js makes it with hbHubFarmSounds() and decides what is heard when (see "The sounds" there). It gives back:
+// farm.js makes it with hbHubFarmSounds(address of the file with the recordings, hbHubFarmSoundsUrl() in assets/php/games/farm/sounds.php) and decides what is heard when (see "The sounds" there). It gives back:
 //   update(isWanted, percent)      the player's settings: sound effects on or off, and how loud, 0 to 100. The music has its own (farmMusic.js)
 //   play(name, place, isBack)      plays one of SOUNDS. place: {near, aside} for something out on the farm: how loud it is there, 0 to 1, and how far to the left
 //                                  (-1) or the right (1), as earshot() in farmScene.js says. Without a place it's an answer to what the player just did.
@@ -137,6 +138,36 @@
             for (const hz of [262, 523, 659, 784, 1047]) { bell(kit, hz, 0.42, 1.9, 0.6); kit.tone(hz, { at: 0.42, long: 1.7, attack: 0.03, loud: 0.3, type: 'triangle' }); }
         } },
         talk: { long: 0.42, loud: 0.45, isTune: true, gap: 800, make: (kit) => { for (const [hz, at] of [[175, 0], [208, 0.15]]) kit.tone(hz, { to: hz * 0.93, at, long: 0.24, attack: 0.03, type: 'sawtooth', through: { type: 'lowpass', hz: 750, to: 500 } }); } },
+    };
+
+    // The sounds that are recordings, and where each version is in the file: [from, long] in seconds. They're played as their namesakes in SOUNDS say (gap),
+    // but have as many versions as there are here, and are as loud as they should be in the file already. Who recorded them is in assets/php/games/farm/sounds.php. The other sounds are only the ones made here
+    const RECORDED = {
+        till: [[0.0, 0.32], [0.34, 0.3], [0.66, 0.28], [0.96, 0.31]],
+        plant: [[1.29, 0.28], [1.59, 0.24], [1.85, 0.28]],
+        water: [[2.15, 0.43], [2.6, 0.44], [3.06, 0.45], [3.53, 0.43]],
+        harvest: [[3.98, 0.3], [4.3, 0.31], [4.63, 0.32], [4.97, 0.31]],
+        weed: [[5.3, 0.31], [5.63, 0.34], [5.99, 0.32]],
+        dig: [[6.33, 0.4], [6.75, 0.38], [7.15, 0.35]],
+        feed: [[7.52, 0.24], [7.78, 0.26], [8.06, 0.35]],
+        spray: [[8.43, 0.26], [8.71, 0.22]],
+        step: [[8.95, 0.27], [9.24, 0.26], [9.52, 0.27], [9.81, 0.27], [10.1, 0.29], [10.41, 0.29]],
+        place: [[10.72, 0.29], [11.03, 0.27]],
+        lift: [[11.32, 0.31], [11.65, 0.31]],
+        build: [[11.98, 0.54]],
+        glass: [[12.54, 0.64]],
+        raze: [[13.2, 0.88]],
+        cut: [[14.1, 0.33], [14.45, 0.35]],
+        hit: [[14.82, 0.16], [15.0, 0.15], [15.17, 0.15]],
+        root: [[15.34, 0.82]],
+        sell: [[16.18, 0.52], [16.72, 0.43], [17.17, 0.53]],
+        buy: [[17.72, 0.37], [18.11, 0.25]],
+        take: [[18.38, 0.26], [18.66, 0.34]],
+        throw: [[19.02, 0.37]],
+        stamp: [[19.41, 0.16]],
+        cook: [[19.59, 0.68]],
+        lab: [[20.29, 0.76]],
+        wear: [[21.07, 0.36], [21.45, 0.42]],
     };
 
     // What goes on. long: how many seconds it is before it starts over, which can't be heard: every note in it fits that a whole number of times
@@ -280,7 +311,21 @@
         return buffer;
     }
 
-    window.hbHubFarmSounds = () => {
+    /** The versions of each sound in RECORDED, cut out of the file: {name: [buffer, ...]}. */
+    async function loadRecorded(address, context) {
+        const response = await fetch(address);
+        if (!response.ok) throw new Error('No sounds');
+        const file = await context.decodeAudioData(await response.arrayBuffer());
+        const rate = file.sampleRate;
+        return Object.fromEntries(Object.entries(RECORDED).map(([name, places]) => [name, places.map(([from, long]) => {
+            const samples = file.getChannelData(0).slice(Math.round(from * rate), Math.round((from + long) * rate));
+            const buffer = new AudioBuffer({ length: samples.length, sampleRate: rate });
+            buffer.copyToChannel(samples, 0);
+            return buffer;
+        })]));
+    }
+
+    window.hbHubFarmSounds = (address) => {
         let context = null; // made at the first click or key
         let bus = null; // where they all go: it holds them down when many are loud at once, and then comes the player's volume
         let loudness = null;
@@ -319,8 +364,10 @@
             loudness = context.createGain();
             loudness.gain.value = volume;
             bus.connect(loudness).connect(context.destination);
+            const recorded = loadRecorded(address, context).catch(() => ({})); // without them the ones made here stay
             (async () => {
                 for (const name of [...Object.keys(SOUNDS), ...Object.keys(LOOPS)]) await prepare(name);
+                Object.assign(made, await recorded); // last, so none of the ones made here takes their place again
             })();
         }
         for (const what of ['pointerdown', 'pointerup', 'click', 'keydown']) document.addEventListener(what, wake, true);
