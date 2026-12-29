@@ -710,7 +710,7 @@
                     tool = 'hand';
                     say(`That was your last ${FERTILISERS[fertiliser].name}. Buy more in the Shop.`);
                 }
-                if (result.sick && isSicknessNew()) say(`That fertilizer was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
+                if (result.sick && isSicknessNew() && !isPurged(state.tiles[tile])) say(`That fertilizer was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
             }
         } else {
             useHand(tile);
@@ -2687,13 +2687,42 @@
     }
 
     // A sick tile is only warned about until the first sickness is gone: after that they know what the purple mould is, and what
-    // to do about it. A tile still says it's sick when it's pointed at or tapped
+    // to do about it. A tile still says it's sick when it's pointed at or tapped. One that a drone takes care of isn't warned
+    // about at all (isPurged()): then they're only told once what it is
 
     const isSicknessNew = () => !settings.seen.includes('sick');
 
-    /** Remembers that they've been through a sickness. It's worked out from the farm, so it's also right in another browser. */
+    /** The drones that would put Purge Powder on that sick tile: none without powder, in a no-work zone for them or under a vine. The same as canPurge() in farmRules.js. */
+    const purgersOf = (tile) => (state.fertilisers[CONFIG.purge] > 0 && !tile.vine
+        ? state.drones.filter(({ kind }) => DRONES[kind].jobs.includes('k') && !tile.avoid.includes(kind)) : []);
+
+    /** Whether one of them can do it now, and isn't at a charger. One that's resting counts too, as the next move wakes it. */
+    const isPurged = (tile) => purgersOf(tile).some(({ plug, chargedAt }) => plug === -1 || chargedAt <= clock());
+
+    /** The sick tiles that the player has to do something about. */
+    const sickToDig = () => state.tiles.filter((tile) => tile?.sick && !isPurged(tile));
+
+    let isSickWarned = false; // whether they've been warned since the page was loaded, and so know about the shovel
+    let isSickTold = false; // and whether they've been told what it is, by that or by tellSickness()
+
+    /**
+     * Remembers that they've been through a sickness. It's worked out from the farm, so it's also right in another browser. One
+     * that only the drones dealt with doesn't count: the first time they can't, it's still new to the player.
+     */
     function watchSickness() {
-        if (state.sickened > 0 && state.sickAt === 0) see('sick');
+        if (state.sickened > 0 && state.sickAt === 0 && (isSickWarned || state.droneDone.k === 0)) see('sick');
+    }
+
+    /** The first sickness: nextStep() warns about it, or when the drones take care of it all, this tells once what it is. */
+    function tellSickness() {
+        if (state.sickAt === 0 || !isSicknessNew()) return;
+        if (sickToDig().length) {
+            isSickWarned = true;
+            isSickTold = true;
+        } else if (!isSickTold && state.droneDone.k === 0) { // after the first purge they know, see watchPurges()
+            isSickTold = true;
+            toast('That purple mould is a sickness. What\'s sick can\'t be harvested, and it spreads to the crops next to it. Your Fertilizer Drones stop it with Purge Powder, so you don\'t have to do anything.');
+        }
     }
 
     // A modified crop that fails says so, with bits flying from its tile
@@ -2713,7 +2742,8 @@
             const failed = state.tiles.flatMap((tile, i) => (tile?.dna?.failed && tile.dna.failsAt > failsSeen.at ? [i] : []));
             for (const i of failed) scene.burst(i, FAILED[state.tiles[i].dna.failed][0]);
             if (failed.length) soundAt('sick', failed[0]);
-            const isKnown = failed.length === 1 && state.tiles[failed[0]].dna.failed === 'sick' && !isSicknessNew(); // see watchSickness()
+            const isKnown = failed.every((i) => state.tiles[i].dna.failed === 'sick') // see watchSickness()
+                && (!isSicknessNew() || !failed.some((i) => state.tiles[i].sick && !isPurged(state.tiles[i])));
             if (failed.length && !isKnown && (message.until <= clock() || message.text === failsSeen.text)) {
                 const { crop, dna } = state.tiles[failed[0]];
                 failsSeen.text = failed.length === 1 ? `Your modified ${CROPS[crop].name.toLowerCase()} failed: ${FAILED[dna.failed][1]}` : `${number(failed.length)} of your modified crops failed.`;
@@ -2723,7 +2753,8 @@
         failsSeen = { ...failsSeen, count, at: state.time };
     }
 
-    // A drone that purges a sick tile (the job "k") says so too, as it kills the healthy crops around it as well, and what's to do after that
+    // The first time a drone purges a sick tile (the job "k") the game says so, as it kills the healthy crops around it as well, and
+    // what's to do after that. Later it's only told when that was the last of the powder, and what's still sick then
 
     let purgesSeen = null; // how many there had been in the last frame
     let burnsSeen = 0; // and how many hits the roots and the heart had taken, as the powder is for them too
@@ -2733,12 +2764,17 @@
         const burns = R.vineHeads(state).reduce((sum, r) => sum + vineOn(r).hits, 0);
         const left = state.fertilisers[CONFIG.purge];
         const { name } = FERTILISERS[CONFIG.purge];
+        const sick = state.tiles.filter((tile) => tile?.sick).length;
+        const still = sick ? ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} still sick: dig ${sick === 1 ? 'it' : 'them'} up with the shovel, or buy more in the Shop.` : '';
+        const ranOut = left ? '' : ` That was your last ${name}${still ? `.${still}` : ': buy more in the Shop.'}`;
         if (purgesSeen !== null && count > purgesSeen && burns > burnsSeen) {
-            say(`A Fertilizer Drone put ${name} on a root: that's a hit, and the vines around it are gone. The crops there wilt.${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
-        } else if (purgesSeen !== null && count > purgesSeen) {
+            say(`A Fertilizer Drone put ${name} on a root: that's a hit, and the vines around it are gone. The crops there wilt.${ranOut}`);
+        } else if (purgesSeen === 0 && count > 0) {
             const healthy = state.sickAt === 0 ? ' Your farm is healthy again.' : '';
             const clearing = state.drones.some(({ kind }) => DRONES[kind].clears) ? 'your Tiller Drone clears it' : 'it has to be dug up, by you or a Tiller Drone';
-            say(`A Fertilizer Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}. The next crop there grows slower and is low quality.${healthy}${left ? '' : ` That was your last ${name}: buy more in the Shop.`}`);
+            say(`A Fertilizer Drone purged a sick tile. What grows there and around it wilts in ${duration(CONFIG.purgeMs)}, and then ${clearing}. The next crop there grows slower and is low quality.${healthy}${ranOut}`);
+        } else if (purgesSeen !== null && count > purgesSeen && !left) {
+            say(`A Fertilizer Drone purged a sick tile.${ranOut}`);
         }
         purgesSeen = count;
         burnsSeen = burns;
@@ -6519,12 +6555,12 @@
         }
         if (tool === FENCE) return { text: `Tap a root or the heart to put a fence around it for ${fenceCosts()}. It holds back the next ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} vines it sends out.` };
         if (tool === SPRAY) return { text: `Tap a root or the heart to soak it in Weedkiller. After each of the next ${CONFIG.vineSpray} hits it opens again in half the time.` };
-        if (state.sickAt > 0 && isSicknessNew()) { // the longer it's left, the more there is to dig up
-            const sick = state.tiles.filter((tile) => tile?.sick).length;
-            const isPurging = canPurge() && state.fertilisers[CONFIG.purge] > 0;
-            const [them, it] = sick === 1 ? ['A tile is', 'it'] : [`${number(sick)} tiles are`, 'them'];
-            const text = `${them} sick, and it spreads! ${isPurging ? `Your Fertilizer Drones purge ${it} when they can, or dig ${it} up yourself` : `Dig ${it} up`} with the shovel.`;
-            return { text, tile: closestTile((tile) => tile.sick), press: tool === 'shovel' ? undefined : 'shovel' };
+        const sick = state.sickAt > 0 && isSicknessNew() ? sickToDig() : [];
+        if (sick.length) { // the longer it's left, the more there is to dig up
+            const isCharging = sick.every((tile) => purgersOf(tile).length > 0);
+            const [them, it] = sick.length === 1 ? ['A tile is', 'it'] : [`${number(sick.length)} tiles are`, 'them'];
+            const text = `${them} sick, and it spreads! ${isCharging ? `Your Fertilizer Drones purge ${it} once they have charged, or dig ${it} up yourself` : `Dig ${it} up`} with the shovel.`;
+            return { text, tile: closestTile((tile) => sick.includes(tile)), press: tool === 'shovel' ? undefined : 'shovel' };
         }
         if (R.siloCount(state) >= R.siloCap(state)) {
             if (Object.keys(CROPS).some((id) => R.forSale(state, id) > 0)) return { text: REFUSED.siloFull, press: 'sell' };
@@ -7768,6 +7804,7 @@
         if (isPlaying) { // on the start screen nobody is told anything yet
             watchPests();
             watchSickness();
+            tellSickness();
             watchFailures();
             watchLab();
             watchMachines();
@@ -7894,7 +7931,8 @@
         else if (growing) waiting = `${plural(growing, 'crop')} ${growing === 1 ? 'is' : 'are'} still growing.`;
         const wilted = state.tiles.filter((tile) => tile && R.isDead(tile)).length - sick;
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
-        if (sick && isSicknessNew()) waiting += ` ${plural(sick, 'tile')} ${sick === 1 ? 'is' : 'are'} sick: dig ${sick === 1 ? 'it' : 'them'} up before it spreads.`;
+        const toDig = sickToDig().length;
+        if (toDig && isSicknessNew()) waiting += ` ${plural(toDig, 'tile')} ${toDig === 1 ? 'is' : 'are'} sick: dig ${toDig === 1 ? 'it' : 'them'} up before it spreads.`;
         if (state.vines.on.length) waiting += ` The vines stood still, and cover ${coveredNow()}% of your farm.`;
         toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures}${power} ${waiting} ${CROPS[R.hotCrop(now, state)].name} sells for twice as much today.`);
     }
