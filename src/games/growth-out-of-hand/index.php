@@ -18,7 +18,7 @@
 // Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, and Playing somewhere else).
 //
 // The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with another farm behind it, where Unit 02 is at work (farmTitle.js), and nothing else on top (is-at-start). With #play in the
-// address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file.
+// address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file, and the Global Collection's collection.php.
 //
 // The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php). The sound effects are farmSounds.js,
 // which makes them itself.
@@ -261,6 +261,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <li><button type="button" class="farm-plank" data-farm-menu-new>New game</button></li>
                         <li data-farm-menu-save-plank hidden><button type="button" class="farm-plank" data-farm-menu-save aria-haspopup="dialog">Save</button></li>
                         <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog">Load</button></li>
+                        <li data-farm-menu-collection-plank><button type="button" class="farm-plank" data-farm-menu-collection aria-haspopup="dialog">Global Collection</button></li>
                         <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
                         <li data-farm-menu-leave-plank><a class="farm-plank" href="/games/">Quit</a></li>
                         <li data-farm-menu-quit-plank hidden><button type="button" class="farm-plank" data-farm-menu-quit>Quit</button></li>
@@ -527,17 +528,18 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 
         <!-- The Collection Book (see "The Collection Book" in farm.js, which puts the stickers in): an album with a denim cover, two paper pages beside each
              other, and bookmarks for tabs. The crops go on for more than two pages, so there are buttons that turn them, on both sides of what's
-             said about the chosen sticker. All parts but the crops are hidden until the player knows about what they're for (HAS_PAGE in farm.js) -->
+             said about the chosen sticker. All parts but the crops are hidden until the player knows about what they're for (HAS_PAGE in farm.js).
+             The Global Collection on the start screen is this one too, with the stickers of all the player's farms -->
         <dialog class="farm-window farm-book" data-farm-popup="book" aria-labelledby="farm-book-title">
             <div class="farm-window-body">
                 <div class="farm-window-head">
-                    <h2 id="farm-book-title">Collection Book</h2>
+                    <h2 id="farm-book-title" data-farm-book-title>Collection Book</h2>
                     <p class="farm-book-count" data-farm-book-count></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
-                <div class="farm-shop-tabs" role="tablist" aria-label="Collection Book" data-farm-book-tabs>
+                <div class="farm-shop-tabs" role="tablist" aria-label="Parts of the book" data-farm-book-tabs>
                     <button type="button" class="farm-tool" role="tab" id="farm-book-tab-crops" aria-controls="farm-book-crops" aria-selected="true" data-farm-book-tab="crops"><?= hbHubFarmIcon('wheat') ?> Crops <span class="farm-new" data-farm-book-new="crops" hidden></span></button>
                     <button type="button" class="farm-tool" role="tab" id="farm-book-tab-genes" aria-controls="farm-book-genes" aria-selected="false" tabindex="-1" data-farm-book-tab="genes" hidden><?= hbHubFarmIcon('testTube') ?> Genes <span class="farm-new" data-farm-book-new="genes" hidden></span></button>
                     <button type="button" class="farm-tool" role="tab" id="farm-book-tab-night" aria-controls="farm-book-night" aria-selected="false" tabindex="-1" data-farm-book-tab="night" hidden><?= hbHubFarmIcon('clearNight') ?> Night life <span class="farm-new" data-farm-book-new="night" hidden></span></button>
@@ -548,7 +550,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <section id="farm-book-crops" class="farm-spread" role="tabpanel" aria-labelledby="farm-book-tab-crops">
                         <div class="farm-page">
                             <h3>Crops</h3>
-                            <p>Fill a row, and you sell that crop for <?= intdiv(HBHUB_FARM_STICKER_BONUS, 10) ?>% more from then on.</p>
+                            <p data-farm-book-crops-about></p>
                             <ul class="farm-sticker-rows"></ul>
                         </div>
                         <div class="farm-page"><ul class="farm-sticker-rows"></ul></div>

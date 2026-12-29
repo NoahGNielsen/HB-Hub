@@ -83,6 +83,7 @@
     const SAVE_URL = '/games/growth-out-of-hand/save';
     const TRADE_URL = '/games/growth-out-of-hand/trade';
     const SLOTS_URL = '/games/growth-out-of-hand/slots';
+    const COLLECTION_URL = '/games/growth-out-of-hand/collection';
     const TAB = root.dataset.tab;
 
     let state = null; // the game, with everything done here so far
@@ -2391,6 +2392,10 @@
     // the chosen one. A sticker is called "corn.tasty", "gene.speed", "night.mole", "vine.heart" or "glass.power". Which ones they have looked at is in
     // settings.stickers, and the rest are counted on the button and the bookmarks until their page has been open. The parts after the crops only
     // come once the player knows about what they're for, and until then nothing in the book says that they're there (HAS_PAGE)
+    //
+    // The Global Collection is the same book, opened from the start screen, with the stickers of all the player's farms, also the ones that are gone
+    // (assets/php/games/farm/collection.php). globalBook is what the server said is in it, while it's open. The functions that a book is made with take it as `book`,
+    // and it's null for the farm's own. So nothing in them may look at the farm (state) when there's a book: it may not be here yet
 
     const STICKERS = CONFIG.stickers;
     const BOOK_ROWS = 4; // how many crops there's room for on a page, and one less on the first, which has the title
@@ -2426,13 +2431,14 @@
     let stickersHad = null; // the ones they had the last time it was looked at, to tell of new ones
     const freshStickers = new Set(); // the ones that are new until the book is closed again
 
+    let globalBook = null; // {stickers, parts}, each a Set, while the open book is the Global Collection
     let opensAt = 0; // the bookPart that the next bookmark opens at
     const showBookTab = makeTabs('book', (name) => {
         bookTab = name;
         bookPart = opensAt;
         opensAt = 0;
         chosenSticker = null;
-        if (isPlaying) renderBook();
+        if (isPlaying || globalBook) renderBook();
     });
 
     /** Whether there's a page about the vines, which are a surprise until their chapter. */
@@ -2447,54 +2453,56 @@
         glass: () => state.chapter >= TREE[HOUSE].chapter,
     };
     const BOOK_PARTS = Object.keys(HAS_PAGE); // in the order they're in
+    const hasPart = (part, book) => (book ? part === 'crops' || book.parts.has(part) : HAS_PAGE[part]());
 
     /** The crops with a row in it. What grows in the vines is a surprise here too. */
-    const bookCrops = () => Object.keys(CROPS).filter((id) => R.isTraded(state, id) || hasVinePage());
+    const bookCrops = (book) => Object.keys(CROPS).filter((id) => (book ? !CROPS[id].stump : R.isTraded(state, id)) || hasPart('vines', book));
 
     /** The stickers there are, for each part of the book, and none for a part that isn't there yet. The rare gene isn't there before the vines are either. */
-    function bookStickers() {
+    function bookStickers(book) {
         const all = {
-            crops: bookCrops().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
-            genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasVinePage()).map((id) => `gene.${id}`),
+            crops: bookCrops(book).flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)),
+            genes: Object.keys(GENES).filter((id) => !GENES[id].rare || hasPart('vines', book)).map((id) => `gene.${id}`),
             night: Object.keys(CONFIG.nightStickers).map((id) => `night.${id}`),
             vines: Object.keys(CONFIG.vineStickers).map((id) => `vine.${id}`),
             glass: Object.keys(CONFIG.glassStickers).map((id) => `glass.${id}`),
         };
-        return Object.fromEntries(BOOK_PARTS.map((part) => [part, HAS_PAGE[part]() ? all[part] : []]));
+        return Object.fromEntries(BOOK_PARTS.map((part) => [part, hasPart(part, book) ? all[part] : []]));
     }
 
     /** The crops on each page. */
-    function cropPages() {
-        const crops = bookCrops();
+    function cropPages(book) {
+        const crops = bookCrops(book);
         const pages = [crops.splice(0, BOOK_ROWS - 1)];
         while (crops.length) pages.push(crops.splice(0, BOOK_ROWS));
         return pages;
     }
 
     /** What the book opens at, two pages at a time: [the part, which two of its pages]. */
-    const bookSpreads = () => BOOK_PARTS.filter((part) => HAS_PAGE[part]())
-        .flatMap((part) => Array.from({ length: part === 'crops' ? Math.ceil(cropPages().length / 2) : 1 }, (_, n) => [part, n]));
+    const bookSpreads = (book) => BOOK_PARTS.filter((part) => hasPart(part, book))
+        .flatMap((part) => Array.from({ length: part === 'crops' ? Math.ceil(cropPages(book).length / 2) : 1 }, (_, n) => [part, n]));
 
-    /** Everything about a sticker: {kind: its shape, name, of: the crop's name or '', text: how to get it, got and needs: how far they are, has}. */
-    function aboutSticker(sticker) {
+    /** Everything about a sticker: {kind: its shape, name, of: the crop's name or '', text: how to get it, got and needs: how far they are, has}. The Global Collection only knows whether they have it. */
+    function aboutSticker(sticker, book) {
         const [page, id] = sticker.split('.');
+        const isThere = Boolean(book?.stickers.has(sticker));
         if (page === 'gene') {
             const { name, most, rare } = GENES[id];
-            const got = R.researched(state, id);
-            const text = rare && state.vines.won === 0 ? 'Nobody has made this gene. Bring down the heart of the vines to find it, and then research it' : `Research ${most > 1 ? `all ${most} levels of it` : 'it'} in the DNA Lab`;
+            const got = book ? (isThere ? most : 0) : R.researched(state, id);
+            const text = rare && (book ? !isThere : state.vines.won === 0) ? 'Nobody has made this gene. Bring down the heart of the vines to find it, and then research it' : `Research ${most > 1 ? `all ${most} levels of it` : 'it'} in the DNA Lab`;
             return { kind: 'gene', name, of: '', text, got, needs: most, has: got >= most };
         }
         if (['night', 'vine', 'glass'].includes(page)) {
             const { name, text, count: needs = 1 } = CONFIG[`${page}Stickers`][id];
-            const [got, has] = {
+            const [got, has] = book ? [isThere ? needs : 0, isThere] : {
                 night: () => [R.nightCount(state, id), R.hasNightSticker(state, id)], vine: () => [R.vineCount(state, id), R.hasVineSticker(state, id)], glass: () => [R.glassCount(state, id), R.hasGlassSticker(state, id)],
             }[page]();
             return { kind: page, name, of: '', text: text.replace('{n}', number(needs)), got, needs, has };
         }
         const { name, text } = STICKERS[id];
-        const has = R.hasSticker(state, page, id);
+        const has = book ? isThere : R.hasSticker(state, page, id);
         const needs = id === 'lots' ? CONFIG.stickerLots[page] : 1;
-        return { kind: id, name, of: CROPS[page].name, text: text.replace('{n}', number(needs)), got: id === 'lots' ? state.picked[page] ?? 0 : Number(has), needs, has };
+        return { kind: id, name, of: CROPS[page].name, text: text.replace('{n}', number(needs)), got: id === 'lots' && !book ? state.picked[page] ?? 0 : has ? needs : 0, needs, has };
     }
 
     /** "Tasty (corn)", or "Peekaboo" */
@@ -2518,7 +2526,7 @@
 
     /** A sticker, or the empty place for it. isBig: with its name under it. */
     function makeSticker(sticker, isBig = false) {
-        const { kind, name } = aboutSticker(sticker);
+        const { kind, name } = aboutSticker(sticker, globalBook);
         const button = make('button', '', 'farm-sticker');
         button.type = 'button';
         button.dataset.kind = kind;
@@ -2540,12 +2548,12 @@
     }
 
     function writeSticker(button, sticker) {
-        const about = aboutSticker(sticker);
+        const about = aboutSticker(sticker, globalBook);
         const isNew = freshStickers.has(sticker);
         button.classList.toggle('is-missing', !about.has);
         button.classList.toggle('is-new', isNew);
         button.setAttribute('aria-pressed', String(sticker === chosenSticker));
-        const label = `${stickerCalled(about)}, ${about.has ? 'in your book' : 'missing'}${isNew ? ', new' : ''}`;
+        const label = `${stickerCalled(about)}, ${about.has ? (globalBook ? 'collected' : 'in your book') : 'missing'}${isNew ? ', new' : ''}`;
         if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
     }
 
@@ -2562,10 +2570,11 @@
 
     function writeStickerRow(row, crop) {
         const ids = R.rowOf(crop);
-        const isFull = R.isRowFull(state, crop);
+        const has = ids.filter((id) => aboutSticker(`${crop}.${id}`, globalBook).has).length;
+        const isFull = has === ids.length;
         write(row.querySelector('.farm-sticker-row-head'), {
-            'farm-sticker-row-count': isFull ? '' : `${ids.filter((id) => R.hasSticker(state, crop, id)).length} of ${ids.length}`,
-            'farm-stamp': isFull ? `Sells for ${CONFIG.stickerBonus / 10}% more` : '',
+            'farm-sticker-row-count': isFull ? '' : `${has} of ${ids.length}`,
+            'farm-stamp': !isFull ? '' : globalBook ? 'All collected' : `Sells for ${CONFIG.stickerBonus / 10}% more`,
         });
         fillList(row.querySelector('ul'), ids.map((id) => `${crop}.${id}`), (sticker) => makeSticker(sticker), writeSticker);
     }
@@ -2574,7 +2583,7 @@
     const partOf = (sticker) => ({ gene: 'genes', night: 'night', vine: 'vines', glass: 'glass' })[sticker.split('.')[0]] ?? 'crops';
 
     /** The stickers they have. */
-    const ownStickers = () => Object.values(bookStickers()).flat().filter((sticker) => aboutSticker(sticker).has);
+    const ownStickers = (book) => Object.values(bookStickers(book)).flat().filter((sticker) => aboutSticker(sticker, book).has);
 
     /** Tells of the ones they got since the last time, all of them in one message, once there's no other one being shown. */
     function tellStickers(own) {
@@ -2600,14 +2609,24 @@
         bookPopup.showModal();
     }
 
+    /** Opens the Global Collection, with what the server says is in it: {stickers, parts}. */
+    function openGlobalBook({ stickers, parts }) {
+        globalBook = { stickers: new Set(stickers), parts: new Set(parts) };
+        showBookTab('crops');
+        bookPopup.showModal();
+        renderBook();
+    }
+
     bookPopup.addEventListener('close', () => {
         freshStickers.clear();
         bookShown = null;
+        if (globalBook) showBookTab('crops'); // the farm's own may not have the part it was at
+        globalBook = null;
     });
 
     /** Turns to the next two pages, or the ones before. */
     function turnTo(by) {
-        const next = bookSpreads()[bookShown + by];
+        const next = bookSpreads(globalBook)[bookShown + by];
         if (!next) return;
         [, opensAt] = next;
         showBookTab(next[0]);
@@ -2649,25 +2668,28 @@
     }
 
     function renderBook() {
-        if (!HAS_PAGE[bookTab]()) { // the game was reset with the book open there
+        const book = globalBook;
+        if (!hasPart(bookTab, book)) { // the game was reset with the book open there
             bookShown = null;
             showBookTab('crops');
         }
-        const all = bookStickers();
-        const own = ownStickers();
-        if (stickersHad && isShown('book')) tellStickers(own); // someone new hears about the first ones once Niels has told them what the book is
-        find('book-open').hidden = own.length === 0 || !isShown('book');
+        const all = bookStickers(book);
+        const own = ownStickers(book);
+        if (!book) {
+            if (stickersHad && isShown('book')) tellStickers(own); // someone new hears about the first ones once Niels has told them what the book is
+            find('book-open').hidden = own.length === 0 || !isShown('book');
+        }
         if (bookPopup.open) {
-            const spreads = bookSpreads();
+            const spreads = bookSpreads(book);
             const at = spreads.findIndex(([tab, part]) => tab === bookTab && part === bookPart);
             const before = bookShown !== null && bookShown !== at ? pagesOf(spreads[bookShown][0]).map((page) => page.cloneNode(true)) : null;
             const way = Math.sign(at - bookShown);
             bookShown = at;
 
-            const crops = cropPages().slice(bookPart * 2, bookPart * 2 + 2);
+            const crops = cropPages(book).slice(bookPart * 2, bookPart * 2 + 2);
             const half = Math.ceil(all[bookTab].length / 2);
             const shown = bookTab === 'crops' ? crops.flat().flatMap((crop) => R.rowOf(crop).map((id) => `${crop}.${id}`)) : all[bookTab];
-            const unseen = shown.filter((sticker) => own.includes(sticker) && !settings.stickers.includes(sticker));
+            const unseen = book ? [] : shown.filter((sticker) => own.includes(sticker) && !settings.stickers.includes(sticker));
             if (unseen.length) {
                 for (const sticker of unseen) freshStickers.add(sticker);
                 settings.stickers.push(...unseen);
@@ -2682,15 +2704,17 @@
             });
             if (before) turnLeaf(before, way);
 
+            put('book-title', book ? 'Global Collection' : 'Collection Book');
+            put('book-crops-about', book ? 'The stickers of all your farms together. They stay here when a farm is gone.' : `Fill a row, and you sell that crop for ${CONFIG.stickerBonus / 10}% more from then on.`);
             put('book-count', `${number(own.length)} of ${plural(Object.values(all).flat().length, 'sticker')}`);
             find('book-back').disabled = at === 0;
             find('book-on').disabled = at === spreads.length - 1;
             writeAbout();
         }
-        const unseen = own.filter((sticker) => !settings.stickers.includes(sticker));
-        markNew('all', unseen.length);
+        const unseen = book ? [] : own.filter((sticker) => !settings.stickers.includes(sticker)); // nothing is marked as new in the global one
+        if (!book) markNew('all', unseen.length);
         for (const tab of Object.keys(all)) markNew(tab, unseen.filter((sticker) => partOf(sticker) === tab).length);
-        for (const part of BOOK_PARTS) root.querySelector(`[data-farm-book-tab="${part}"]`).hidden = !HAS_PAGE[part]();
+        for (const part of BOOK_PARTS) root.querySelector(`[data-farm-book-tab="${part}"]`).hidden = !hasPart(part, book);
     }
 
     /** The line at the bottom: what the chosen sticker is, how to get it and how far they are. */
@@ -2701,13 +2725,13 @@
             put('book-has', '');
             return;
         }
-        const about = aboutSticker(chosenSticker);
+        const about = aboutSticker(chosenSticker, globalBook);
         const [crop] = chosenSticker.split('.');
-        const isLocked = about.of !== '' && !R.isUnlocked(state, crop);
+        const isLocked = !globalBook && about.of !== '' && !R.isUnlocked(state, crop);
         put('book-name', about.of ? `${about.of}: ${lower(about.name)}` : about.name);
         put('book-hint', `${about.text}.${isLocked ? ` ${about.of}: ${lower(howToOpen(crop))}.` : ''}`);
-        const missing = about.needs > 1 ? `${number(about.got)} / ${number(about.needs)}` : 'Not yet';
-        put('book-has', about.has ? 'In your book' : missing);
+        const missing = about.needs > 1 && !globalBook ? `${number(about.got)} / ${number(about.needs)}` : 'Not yet';
+        put('book-has', about.has ? (globalBook ? 'Collected' : 'In your book') : missing);
         find('book-has').classList.toggle('is-missing', !about.has);
     }
 
@@ -7149,6 +7173,8 @@
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
     // Quit asks where to go then: to the start screen (quitToTitle()) or to the Games page. On the start screen it's a link to the Games page
     //
+    // Global Collection is only on the start screen, and opens the book with the stickers of all their farms (see "The Collection Book").
+    //
     // Save and Load open the save slots, which are copies of the farm on the server (assets/php/games/farm/slots.php). The farm they play is saved by itself
     // (see "Saving"), and is what Continue goes on with. About once a minute the server also puts it in the slot it was last saved in or loaded
     // from (state.slot). Loading a slot or starting over puts another farm in its place there, and then the page loads
@@ -7202,6 +7228,7 @@
             return;
         }
         wanted = what;
+        menuNote = '';
         renderMenu();
         setStatus('Loading your farm…');
     }
@@ -7213,9 +7240,9 @@
         put('menu-now', farm && !isNew ? `${farm.chapter > CHAPTERS.length ? 'Every chapter done' : `Chapter ${farm.chapter}`} · ${plural(farm.coins, 'coin')}` : '');
         find('menu-go').closest('li').hidden = isNew;
         for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
-        find('menu-leave-plank').hidden = !isAtStart;
+        for (const name of ['menu-leave-plank', 'menu-collection-plank']) find(name).hidden = !isAtStart;
         menu.classList.toggle('is-asking', isAsking);
-        for (const name of ['menu-go', 'menu-new', 'menu-load']) find(name).disabled = isBusy || wanted !== null;
+        for (const name of ['menu-go', 'menu-new', 'menu-load', 'menu-collection']) find(name).disabled = isBusy || wanted !== null;
         for (const name of ['menu-save', 'menu-title']) find(name).disabled = isBusy;
         find('menu-go').classList.toggle('is-first', !isNew);
         find('menu-new').classList.toggle('is-first', isNew);
@@ -7445,6 +7472,35 @@
             else replaceFarm(`Load slot ${n + 1}?`, () => (isAtStart && state.slot === n + 1 ? play() : changeFarm({ action: 'load', slot: n + 1 }))); // the farm they have is the one in its own slot, only newer
         });
     }
+    // ----- The Global Collection (openGlobalBook() shows it). It doesn't need the farm, so it can be opened while that's still on its way
+
+    let isCollecting = false; // it's on its way from the server
+
+    async function getCollection() {
+        if (isCollecting) return;
+        isCollecting = true;
+        menuNote = 'Getting your collection…'; // as what's in setStatus() goes away with every save
+        setStatus('');
+        let collection = null;
+        try {
+            if (state && pending.length + inflight.length) { // just back from the farm: what was done there last can have given a sticker
+                await sendRest();
+                await save({ closing: true });
+            }
+            const response = await fetch(COLLECTION_URL, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            collection = await response.json();
+        } catch {
+            // said below
+        }
+        isCollecting = false;
+        if (!isAtStart || isBusy || wanted) return; // they went on to something else meanwhile
+        menuNote = collection ? '' : 'Couldn\'t get your Global Collection. Please try again.';
+        setStatus('');
+        if (collection && !document.querySelector('dialog:modal')) openGlobalBook(collection);
+    }
+
+    find('menu-collection').addEventListener('click', getCollection);
     find('menu-open').addEventListener('click', openMenu);
     find('menu-go').addEventListener('click', () => (isAtStart ? whenLoaded(play) : menu.close()));
     find('menu-new').addEventListener('click', () => {

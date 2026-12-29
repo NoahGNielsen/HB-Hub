@@ -634,6 +634,20 @@ CREATE TABLE `HBHub-FarmSlots` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-FarmCollections`
+--
+
+CREATE TABLE `HBHub-FarmCollections` (
+  `userId` int UNSIGNED NOT NULL,
+  `collectionIsTest` tinyint(1) NOT NULL DEFAULT '0' COMMENT '1 for the farms on the test sites (HBHub-FarmDevSaves)',
+  `collectionStickers` json NOT NULL COMMENT 'Every sticker they have had on any of their farms: ["corn.tasty", ...]. Only ever added to',
+  `collectionParts` json NOT NULL COMMENT 'The parts of the book they know about besides the crops: ["genes", ...]',
+  `collectionBook` char(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'Which stickers there were when the save slots were last looked through (hbHubFarmBookId())'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='Growth out of hand''s Global Collection: the stickers of all the player''s farms, kept when a farm or slot is gone (src/assets/php/games/farm/collection.php)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-FarmTrades`
 --
 
@@ -1730,6 +1744,12 @@ ALTER TABLE `HBHub-FarmSlots`
   ADD PRIMARY KEY (`userId`,`slotIsTest`,`slotNumber`);
 
 --
+-- Indexes for table `HBHub-FarmCollections`
+--
+ALTER TABLE `HBHub-FarmCollections`
+  ADD PRIMARY KEY (`userId`,`collectionIsTest`);
+
+--
 -- Indexes for table `HBHub-FarmTrades`
 --
 ALTER TABLE `HBHub-FarmTrades`
@@ -2587,6 +2607,12 @@ ALTER TABLE `HBHub-FarmDevSaves`
 --
 ALTER TABLE `HBHub-FarmSlots`
   ADD CONSTRAINT `fk_farmslots_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmCollections`
+--
+ALTER TABLE `HBHub-FarmCollections`
+  ADD CONSTRAINT `fk_farmcollections_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-FarmTrades`

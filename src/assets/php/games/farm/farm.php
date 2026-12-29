@@ -13,11 +13,13 @@
 //    their own in HBHub-FarmDevSaves (hbHubFarmSavesTable()). hbHubFarmSync() is called by games/growth-out-of-hand/save.php, and
 //    by trade.php there when the player trades with another one (trade.php here), and slots.php there when they save in a slot. The slots are
 //    copies of the game in HBHub-FarmSlots (slots.php here), and the one the player is playing in gets a new copy about once a minute.
+//    Every save also puts the farm's stickers in the player's Global Collection, which all their farms share (collection.php here).
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../devSite.php';
 require_once __DIR__ . '/trade.php'; // every save looks for trades that are done
 require_once __DIR__ . '/slots.php'; // and keeps the farm's own slot up to date
+require_once __DIR__ . '/collection.php'; // and the Global Collection
 
 const HBHUB_FARM_VERSION = 2; // of the save's shape (version in it). 2: tiles numbered with a stride of 60, not 10 (hbHubFarmRenumber())
 
@@ -8111,6 +8113,7 @@ function hbHubFarmSync(PDO $db, int $userId, string $tab, bool $claim, int $from
         if ($from > $state['loadedAt']) { // or else they were done on the farm that was there before this one was loaded, and left unsaved in a browser
             hbHubFarmReplay($state, $from, $moves, hbHubFarmNow());
         }
+        hbHubFarmCollect($db, $userId, $state); // before a slot is saved over, as what's in it may not be in the collection yet
         $more = [];
         if ($trade === null) {
             $more['trades'] = hbHubFarmTradesDone($db, $userId, $state);

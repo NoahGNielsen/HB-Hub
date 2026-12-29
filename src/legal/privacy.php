@@ -306,6 +306,12 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 kopi eller starter et nyt spil, erstattes dit nuværende spil, og dine byttetilbud slettes. Vores testsider har deres egne pladser.
                             </li>
                             <li>
+                                Din samlede samling i Growth out of hand (Global Collection på spillets startskærm): hvilke klistermærker du har
+                                haft i samlebogen på alle dine gårde tilsammen, og hvilke dele af bogen du kender til. Den laves ud fra dit gemte spil og dine gemte pladser og
+                                opdateres, når dit spil gemmes. Der bliver kun lagt til den, så den bliver liggende, når du starter et nyt spil, henter et andet eller gemmer oven i
+                                en plads, indtil dit spil nulstilles af en side-admin, eller din konto slettes. Andre brugere kan ikke se den. Vores testsider har deres egen samling.
+                            </li>
+                            <li>
                                 Byttetilbud i Growth out of hand (Trade i spillets chat): hvad du giver, hvad du vil have for det, mønterne, der
                                 udligner forskellen, hvem tilbuddet er til, hvis det kun er til én, hvornår du lavede det, og hvem der tog
                                 det og hvornår. Et tilbud til alle kan ses af alle med adgang til spillet, og et tilbud til én kun af den
@@ -568,14 +574,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser), dine beskeder i chatten og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser og din Global Collection), dine beskeder i chatten og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
                             En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
-                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine gemte pladser og dine byttetilbud og det, der er i dem), Pengeby og Matador og
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine gemte pladser, din Global Collection og dine byttetilbud og det, der er i dem), Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
                             En side-admin kan også rykke dig frem til et senere kapitel i Growth out of hand, fx hvis din gård er gået

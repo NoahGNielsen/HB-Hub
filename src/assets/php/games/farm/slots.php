@@ -13,6 +13,8 @@
 // Trades: what's in an offer has left the farm and is kept in the offer's row (trade.php). If a slot just had the farm as it is, someone could save, load
 // and take the offer down, and have it all twice. So a slot also gets what the player has in their offers, and Load and New game delete them.
 //
+// The stickers of a farm that's gone stay in the Global Collection (collection.php).
+//
 // The test sites have their own slots (slotIsTest), as they have their own farms.
 declare(strict_types=1);
 
@@ -110,6 +112,7 @@ function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot): ?strin
         $state['loadedAt'] = $now;
         $state['slot'] = $slot ?? 0;
         $old = hbHubFarmNormalize(json_decode($row['saveState'], true, 16, JSON_THROW_ON_ERROR));
+        hbHubFarmCollect($db, $userId, $old); // before the old farm or what's in its slot is gone
         if ($old['slot'] !== 0 && $old['slot'] !== $slot) {
             hbHubFarmSlotSave($db, $userId, $old, $old['slot']); // before the offers are gone, as what's in them goes in the copy
         }
