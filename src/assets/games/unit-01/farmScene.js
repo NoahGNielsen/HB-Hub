@@ -22,7 +22,7 @@
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
 //     draft: the player is drawing a greenhouse on the farm
-//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn())
+//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn()) and the first silo (paintOldSilo())
 //     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
@@ -59,7 +59,8 @@
 //                                  While he's there he comes along when the android walks away from him
 //   ownerOpens()                   he comes out of his house and stops on the path in front of it, when he was in it. ownerComes() and ownerLeaves() go on from there
 //   isOwnerHere(), isOwnerAround() whether he stands by the android (or outside his house after ownerOpens()), and whether he's on the farm at all
-//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, hatPicture() and paintPicture() its hats and cans of paint, and ownerPicture(canvas, face) Niels' face, for his talks)
+//   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, hatPicture() and paintPicture() its hats and cans of paint, and ownerPicture(canvas, face) Niels' face, for his talks.
+//   hbHubFarmScene.siloStage(s) is how far Niels is with fixing the first silo in that game: 0 is a bit broken, 1 patched up and 2 finished, from chapter 3)
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherFor(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -220,6 +221,7 @@
         { wide: 24, high: 70, bands: [22, 46], glass: [10, 60], room: 1.1 },
         { wide: 42, high: 128, bands: [26, 58, 90], glass: [16, 106], room: 1.95, hasLadder: true },
     ];
+    const SILO_STAGES = 3; // how many chapters Niels is about fixing the first silo (siloStage()). The ones that are bought are new
     // The pipe along the front of the silos that takes the crops from all of them to the loading station: how far in front of
     // their middle it is, in rows, how high up, and half as thick as it and the short pipe from each silo are
     const SILO_PIPE = { row: 0.76, up: 20, thick: 7, branch: 5.5 };
@@ -2868,6 +2870,83 @@
         b.blob(toX, toY, thick * 0.6, thick, shade, turn);
     }
 
+    /** How far Niels is with fixing the first silo in that game: 0 when it's a bit broken, and SILO_STAGES - 1 when it's finished. */
+    const siloStage = (s) => Math.min(s.chapter, SILO_STAGES) - 1;
+
+    /**
+     * What's wrong with the first silo until Niels has fixed it, painted over the finished one with the middle of its foot at 0, 0. It's never on
+     * the window, which has how full the silo is in it. wide, high, bands: as in SILOS.
+     * stage: 0: rust, a dent, a plate that hangs loose, a hole in the roof and weeds around it. 1: new plates over both holes and most of the rust gone, but
+     * the dent is still there, and his ladder and paint too.
+     */
+    function paintOldSilo(ctx, { wide, high, bands }, stage) {
+        const b = pen(ctx);
+        const { weed, ladder, bucket } = yardPen(b);
+        const isBroken = stage === 0;
+        const on = (part, up) => [part * wide, 10 * (1 - part * part) - up]; // on the wall: from its left side (-1) to its right (1), and how high up
+        const roof = (part, down) => [part * wide, down * 17 - high]; // on the roof: down is -1 at its back and 1 at its front edge
+        const plate = (colour, at, [left, right], [low, up]) => b.shape(colour, at(left, low), at((left + right) / 2, low), at(right, low), at(right, up), at((left + right) / 2, up), at(left, up));
+        const rivets = (at, [left, right], [low, up]) => {
+            for (const part of [left, right]) for (const one of [low, up]) b.blob(...at(part, one), 0.9, 0.9, COLOURS.metalDark);
+        };
+
+        // The rust: it runs down from the bands, and comes up from the ground
+        const runs = isBroken // [where along the wall, the band it comes from, how far down, how wide]
+            ? [[-0.9, 1, 9, 3], [-0.76, 1, 15, 3.4], [-0.62, 1, 6, 3], [-0.46, 1, 10, 2.4], [0.36, 1, 8, 3], [0.5, 1, 4, 3], [-0.84, 0, 8, 3], [-0.7, 0, 13, 3], [-0.54, 0, 5, 3], [0.72, 0, 9, 3.2], [0.88, 0, 5, 3]]
+            : [[-0.84, 1, 8, 2.6], [-0.7, 1, 4, 2.6], [-0.62, 0, 6, 2.6]];
+        for (const [part, band, long, thick] of runs) {
+            b.line(COLOURS.rustLight, thick, on(part, bands[band] - 1), on(part, bands[band] - long));
+            b.line(COLOURS.rust, thick * 0.55, on(part, bands[band] - 1), on(part, bands[band] - long * 0.6));
+        }
+        if (isBroken) {
+            for (const [colour, more] of [[COLOURS.rustLight, 2], [COLOURS.rust, 0]]) {
+                const along = Array.from({ length: 13 }, (_, n) => n / 6 - 1);
+                b.shape(colour, ...along.map((part, n) => on(part, [7, 5, 8, 4, 3, 1, 2, 1, 3, 5, 4, 8, 6][n] + more)), ...along.toReversed().map((part) => [part * wide, 11 * Math.sqrt(1 - part * part)]));
+            }
+        }
+
+        // The dent: the shade in it, and the light on its lower edge
+        const [dentX, dentY] = on(-0.6, 33);
+        b.blob(dentX, dentY, 5.4, 6, COLOURS.shadow, 0.2);
+        b.blob(dentX - 0.8, dentY - 1.2, 3.6, 4, COLOURS.shadow, 0.2);
+        b.bend(COLOURS.metal, 1.4, [dentX - 3.4, dentY + 5], [dentX + 3.6, dentY + 7.6], [dentX + 5.2, dentY + 0.6]);
+
+        // The plate by the ground on the other side, and the one on the roof: off at first, and then new ones
+        const [wallHole, wallUp] = [[0.36, 0.86], [24, 39]];
+        const [roofHole, roofDown] = [[0.2, 0.68], [0.45, -0.25]];
+        if (isBroken) {
+            plate(COLOURS.visor, on, wallHole, wallUp);
+            b.shape(COLOURS.shadow, on(0.42, 37), on(0.98, 29), on(0.9, 13), on(0.36, 21));
+            b.shape(COLOURS.steelOldLight, on(0.38, 38), on(0.94, 31), on(0.88, 15), on(0.34, 22)); // it hangs from the one bolt that's left
+            b.shape(COLOURS.rustLight, on(0.35, 25), on(0.6, 21), on(0.89, 20), on(0.88, 15), on(0.34, 22));
+            b.blob(...on(0.43, 35.5), 1.1, 1.1, COLOURS.visor);
+            for (const [part, down, size] of [[-0.62, 0.35, 6], [-0.05, 0.72, 5], [0.1, -0.62, 5]]) {
+                b.blob(...roof(part, down), size, size * 0.55, COLOURS.rustLight);
+                b.blob(...roof(part + 0.03, down + 0.03), size * 0.55, size * 0.3, COLOURS.rust);
+            }
+            plate(COLOURS.visor, roof, roofHole, roofDown);
+            b.shape(COLOURS.steelOldLight, roof(0.3, 0.62), roof(0.76, 0.5), roof(0.72, 0.02), roof(0.42, 0.12)); // it has slid down a bit
+            b.line(COLOURS.rust, 1.6, roof(0.3, 0.62), roof(0.76, 0.5));
+        } else {
+            for (const [at, across, along] of [[on, wallHole, wallUp], [roof, roofHole, roofDown]]) {
+                const grow = (more, tall) => [[across[0] - more, across[1] + more], [along[0] - tall, along[1] + tall]];
+                const tall = at === on ? 2.4 : -0.14;
+                plate(COLOURS.visor, at, ...grow(0.06, tall));
+                plate(COLOURS.metal, at, ...grow(0.025, tall * 0.55));
+                rivets(at, across, along);
+            }
+        }
+
+        // What lies around it
+        if (isBroken) {
+            for (const [col, row, size] of [[-0.42, 0.3, 0.9], [-0.1, 0.42, 0.7], [0.36, 0.34, 1], [0.58, 0.02, 0.9]]) weed(col, row, size);
+        } else {
+            weed(-0.42, 0.3, 0.8);
+            ladder([0.62, -0.1, [0, 0.17]], [0.3, -0.1, high * 0.86]);
+            bucket(0.5, 0.42, COLOURS.metal);
+        }
+    }
+
     /**
      * The pipe that takes the crops from every silo to the lift, with the middle of the loading station at 0, 0. silos: the one by
      * the station first, each with the column it's in from there. It lies on posts in front of them, each silo has a short pipe
@@ -4943,7 +5022,8 @@
             });
         }
 
-        function drawSilo({ x, y, wide, high, bands, glass: [across, up], hasLadder }) {
+        /** One of silosOf(). stage: how far Niels is with fixing it, which is only for the first one. */
+        function drawSilo({ x, y, wide, high, bands, glass: [across, up], hasLadder }, stage = SILO_STAGES - 1) {
             const size = wide / SILOS[0].wide;
             const top = y - high;
             g.blob(x + 4 * size, y + 3 * size, 36 * size, 16 * size, COLOURS.shadow);
@@ -4961,6 +5041,12 @@
                 for (let rung = 8; rung < high; rung += 8) g.line(COLOURS.visor, 1.6, [left, foot - rung], [right, foot - rung - 1.5]);
                 g.line(COLOURS.visor, 2, [left, foot], [left, top + 11 * size]);
                 g.line(COLOURS.visor, 2, [right, foot - 1.5], [right, top + 9 * size]);
+            }
+            if (stage < SILO_STAGES - 1) {
+                ground.save();
+                ground.translate(x, y);
+                paintOldSilo(ground, { wide, high, bands }, stage);
+                ground.restore();
             }
             g.box(COLOURS.visor, x - across / 2, y - up, across, up - 4, 4);
         }
@@ -5137,7 +5223,7 @@
             drawRoad(s);
             for (const way of [roads.back, roads.front]) if (way) drawMouth(cols + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1]);
             drawHome(s);
-            silosOf(s).reverse().forEach(drawSilo); // the newest is furthest back
+            silosOf(s).map((silo, n) => [silo, n === 0 ? siloStage(s) : undefined]).reverse().forEach((one) => drawSilo(...one)); // the newest is furthest back
             drawStationBack(s);
             drawSiloPipes(s);
             drawFence(cols, rows);
@@ -8313,5 +8399,5 @@
 
         return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
-    Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture });
+    Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture, siloStage });
 })();
