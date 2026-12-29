@@ -2435,7 +2435,7 @@
     /**
      * One part of a greenhouse, around the middle of the tile it's over: the barn's little sister in glass, with its bent roof and cream timber on a brick
      * foot. The house stands over size x size tiles, with its ridge along the rows, so its gables are to the back and to the front, where the door is.
-     * part: 'back' or 'left' for its walls there, 'roof', 'front' or 'right', and 'footFront' or 'footRight' for the bricks under those two.
+     * part: 'back' or 'left' for its walls there, 'roof', 'front' or 'right', and 'footBack', 'footLeft', 'footFront' or 'footRight' for the bricks under those walls.
      * col, row: which of its tiles. light: 'lit', 'dark' without power, or 'ghost' for one that isn't there yet, which looks as a lit one.
      */
     function paintGlass(ctx, part, col, row, size, light) {
@@ -2452,6 +2452,8 @@
         const bricks = (from, to, colour) => paintBricks(b, from, to, colour);
         if (part === 'footFront') return bricks(beside(left, front), beside(right, front), COLOURS.brick);
         if (part === 'footRight') return bricks(beside(right, back), beside(right, front), COLOURS.brickDark);
+        if (part === 'footBack') return bricks(beside(left, back), beside(right, back), COLOURS.brickDark);
+        if (part === 'footLeft') return bricks(beside(left, back), beside(left, front), COLOURS.brickDark);
 
         if (part === 'roof') {
             const at = (c, r, up = 0) => beside(c, r, upAt(c) + up);
@@ -2502,7 +2504,6 @@
             paintBeam(b, isBack ? 3.4 : 4, at(left, upAt(left)), at(right, upAt(right)), isBack);
             if (col === 0) paintBeam(b, 5, at(left, foot + 1), at(left, wall), isBack);
             if (col === last) paintBeam(b, 5, at(right, foot + 1), at(right, wall), isBack);
-            if (isBack) bricks(at(left, 0), at(right, 0), COLOURS.brickDark);
             return;
         }
 
@@ -2514,7 +2515,6 @@
         if (row > 0) paintBeam(b, isFar ? 2.4 : 3.4, at(back, foot + 1), at(back, wall), isFar);
         paintBeam(b, isFar ? 3.4 : 4, at(back, wall), at(front, wall), isFar);
         if (row === last) paintBeam(b, 5, at(front, foot + 1), at(front, wall));
-        if (isFar) bricks(at(back, 0), at(front, 0), COLOURS.brickDark);
     }
 
     // ----- A custom greenhouse, which has whatever shape the player drew. Its roof slopes up from every wall and bends a tile in, as a normal one's
@@ -2668,7 +2668,7 @@
 
     /**
      * One part of a custom greenhouse, around the middle of the tile it's over, in the same glass, timber and brick as a normal one (paintGlass()).
-     * part: 'back' for the walls behind the tile, 'foot' for the bricks in front of it, and 'over' for its roof and the walls in front. tile: from lookOf(). light: as in paintGlass().
+     * part: 'back' or 'left' for its wall there and 'footBack' or 'footLeft' for the bricks under it, 'foot' for the bricks in front of it, and 'over' for its roof and the walls in front. tile: from lookOf(). light: as in paintGlass().
      */
     function paintShape(ctx, part, { c, r, corners, walls, edges, door, vent }, light) {
         const b = pen(ctx);
@@ -2678,6 +2678,10 @@
         const at = ([level, col, row], up = levelUp(level)) => beside(col, row, up);
         const between = (one, other, along) => one.map((n, k) => n + (other[k] - n) * along);
 
+        if (part === 'footBack' || part === 'footLeft') {
+            const [, , from, to] = SIDES[part === 'footBack' ? 0 : 3];
+            return paintBricks(b, at(corners[from], 0), at(corners[to], 0), COLOURS.brickDark);
+        }
         if (part === 'foot') {
             if (walls[2]) paintBricks(b, at(corners[3], 0), at(corners[2], 0), COLOURS.brick);
             if (walls[1]) paintBricks(b, at(corners[1], 0), at(corners[2], 0), COLOURS.brickDark);
@@ -2697,12 +2701,9 @@
             else if (!(side === 2 && door === 'left')) paintBeam(b, isFar ? 2.4 : 3.4, on(0, foot + 1), on(0, wall), isFar);
             if (turnsTo) paintBeam(b, isFar ? 3.4 : 5, on(1, foot + 1), on(1, wall), isFar);
             paintBeam(b, isFar ? 3.4 : 4, on(0, wall), on(1, wall), isFar);
-            if (isFar) paintBricks(b, on(0, 0), on(1, 0), COLOURS.brickDark);
         };
-        if (part === 'back') {
-            for (const side of [0, 3]) if (walls[side]) paintWall(side);
-            return;
-        }
+        if (part === 'back') return paintWall(0);
+        if (part === 'left') return paintWall(3);
 
         // The roof: flat, or a slope to one side, or folded along a line from corner to corner. What slopes to the front and to the right has the most light on it
         const [one, two, three, four] = corners;
@@ -6187,7 +6188,8 @@
         // ----- The greenhouses (see "Greenhouses" in farmRules.js). One stands over its tiles, and what's in it has to be seen and hit
         // as anywhere else. So its glass is almost clear, and fades (see glassSee) while the android is in it or beside it, or the mouse is on one of its tiles.
         // It's drawn a tile at a time by draw(): its back walls before the tiles they're behind, and the roof and the front walls after the ones
-        // under them. A hose hangs from its roof over every tile, and waters it while there's power (drawDrips()).
+        // under them. A hose hangs from its roof over every tile, and waters it while there's power (drawDrips()). All of it fades, except the bricks,
+        // which are too low to hide anything.
         // With power its lamps are on, and at night all of it glows, over the dark and out on the field (drawHouseLights()).
         // In the drone plan it's only a frame around its tiles with its number (drawHousesAbove())
 
@@ -6223,6 +6225,8 @@
             isInHouse = s.greenhouses.length ? (i) => R.houseOf(s, i) !== -1 : () => false;
         }
 
+        const doorSee = ({ see }) => Math.min(1, see + 0.35); // how much of its door is seen: its number can always be read
+        const lampSee = ({ see }) => Math.min(1, see + 0.3); // and of its lamps under the ridge
         const lampColour = ({ lit, on }) => (lit ? COLOURS.isOn : on ? COLOURS.isOut : COLOURS.isOff);
 
         /** One part of a greenhouse, over the tile with its middle at x, y (see paintGlass()). */
@@ -6239,30 +6243,34 @@
         /** The door of a greenhouse with its number, in the middle of its front wall, which is on the left edge of the tile at x, y. */
         function drawHouseDoor(house, x, y) {
             const lamp = lampColour(house);
-            ctx.globalAlpha = Math.min(1, house.see + 0.35); // its number can always be read
+            ctx.globalAlpha = doorSee(house);
             copyPicture(ctx, lens, pictureOf(`door ${house.n} ${lamp}`, DOOR_BOX, (brush) => paintDoor(brush, house.n + 1, lamp)), DOOR_BOX, x, y);
             ctx.globalAlpha = 1;
         }
 
         /** What of a greenhouse is behind the tile in that column and row of it. */
         function drawHouseBack(house, col, row, x, y, light = house.lit ? 'lit' : 'dark') {
-            if (house.look) {
-                const tile = house.look.tileAt(col, row);
-                if (tile.walls[0] || tile.walls[3]) drawShape('back', tile, x, y, light);
-                return;
+            const tile = house.look?.tileAt(col, row);
+            const draw = (part) => (tile ? drawShape(part, tile, x, y, light) : drawGlass(part, col, row, x, y, light));
+            for (const [isThere, part, foot] of [[tile ? tile.walls[0] : row === 0, 'back', 'footBack'], [tile ? tile.walls[3] : col === 0, 'left', 'footLeft']]) {
+                if (!isThere) continue;
+                ctx.globalAlpha = house.see;
+                draw(part);
+                ctx.globalAlpha = 1;
+                draw(foot);
             }
-            if (row === 0) drawGlass('back', col, 0, x, y, light);
-            if (col === 0) drawGlass('left', 0, row, x, y, light);
         }
 
         /** How high up a greenhouse's roof is over that tile of it, that far from the tile's middle. */
         const roofOver = ({ look }, col, row, c, r) => (look ? shapeRoofUp(look.tileAt(col, row), c, r) : roofUp(col - (SIZE - 1) / 2 + c, SIZE / 2 - HOUSE.inside));
 
-        /** The hose over a tile of a greenhouse (see HOSES). It doesn't fade with the glass: it's too thin to hide anything. */
+        /** The hose over a tile of a greenhouse (see HOSES), which fades with the glass. */
         function drawHose(house, col, row, x, y) {
             const picture = pictureOf('hose', HOSE_BOX, paintHose); // a small one, as there can be thousands of them
             const [aside, down] = beside(...HOSES.spot, roofOver(house, col, row, ...HOSES.spot) - 1);
+            ctx.globalAlpha = house.see;
             copyPicture(ctx, lens, picture, HOSE_BOX, x + aside, y + down);
+            ctx.globalAlpha = 1;
         }
 
         /**
@@ -6279,7 +6287,7 @@
             const out = spread * Math.sqrt((k * 0.618) % 1) * part;
             const [aside, down] = beside(spot[0] + Math.cos(k * 2.4) * out, spot[1] + Math.sin(k * 2.4) * out);
             ctx.fillStyle = COLOURS.water;
-            ctx.globalAlpha = 0.85;
+            ctx.globalAlpha = 0.85 * house.see;
             ctx.beginPath();
             addDrop(ctx, x + aside, y + down - high * (1 - part * part), k, part, thick);
             ctx.fill();
@@ -6312,14 +6320,14 @@
         }
 
         /** A lamp on its wire under the ridge, over that point of the ground. top: how high up the roof is there. */
-        function drawHouseLamp({ lit, see }, x, y, top = HOUSE.wall + HOUSE.roof) {
+        function drawHouseLamp(house, x, y, top = HOUSE.wall + HOUSE.roof) {
             const up = Math.min(HOUSE.wall + 12, top - 10);
             leaveFlat();
-            ctx.globalAlpha = Math.min(1, see + 0.3);
+            ctx.globalAlpha = lampSee(house);
             p.line(COLOURS.visor, 1.2, [x, y - top + 2], [x, y - up]);
             p.shape(COLOURS.doorGreen, [x - 3, y - up - 3], [x + 3, y - up - 3], [x + 11, y - up + 4], [x - 11, y - up + 4]);
             p.blob(x, y - up + 4, 11, 3.6, COLOURS.visor);
-            p.blob(x, y - up + 4, 9, 2.7, lit ? COLOURS.sparkle : COLOURS.metalDark);
+            p.blob(x, y - up + 4, 9, 2.7, house.lit ? COLOURS.sparkle : COLOURS.metalDark);
             ctx.globalAlpha = 1;
         }
 
@@ -6468,6 +6476,13 @@
 
         let warmLight = null; // a greenhouse's light, as lampLight
 
+        /** The red lamp on the plate of a greenhouse without enough power, which can be seen in the dark. It fades with the plate. */
+        function drawRedLamp(house, x, y) {
+            ctx.globalAlpha = doorSee(house);
+            p.blob(x, y, 2.9, 2.9, COLOURS.isOut);
+            ctx.globalAlpha = 1;
+        }
+
         /**
          * The greenhouses with power glow in the dark: their light lies on the field around them, each side of the glass is warm, and the lamps
          * are bright in it. One without has only the red lamp on its plate. Drawn over the night (drawNight()), so it's as bright as it gets.
@@ -6484,7 +6499,7 @@
                 const [x, y] = place(house.col + (SIZE - 1) / 2, house.row + (SIZE - 1) / 2);
                 const at = (c, r, up) => { const [aside, down] = beside(c, r, up); return [x + aside, y + down]; };
                 if (!house.lit) {
-                    if (house.on) p.blob(...at(0.13, half, HOUSE_PLATE + 0.2), 2.9, 2.9, COLOURS.isOut);
+                    if (house.on) drawRedLamp(house, ...at(0.13, half, HOUSE_PLATE + 0.2));
                     continue;
                 }
                 if (isPlain()) {
@@ -6516,7 +6531,7 @@
                 warm(0.1, at(half, -half, foot), at(half, half, foot), at(half, half, wall), at(half, -half, wall));
                 for (const row of [-1, 1]) {
                     const [lampX, lampY] = at(0, row, HOUSE.wall + 8);
-                    ctx.globalAlpha = 0.3 * how;
+                    ctx.globalAlpha = 0.3 * how * lampSee(house);
                     ctx.drawImage(warmLight, lampX - 66, lampY - 54, 132, 116);
                 }
                 ctx.globalCompositeOperation = 'source-over';
@@ -6530,7 +6545,7 @@
             if (!house.lit) {
                 const [x, y] = place(house.col + door[0], house.row + door[1]);
                 const [aside, down] = beside(0.13, 0.5 - HOUSE.inside, HOUSE_PLATE + 0.2);
-                if (house.on) p.blob(x + aside, y + down, 2.9, 2.9, COLOURS.isOut);
+                if (house.on) drawRedLamp(house, x + aside, y + down);
                 return;
             }
             if (isPlain()) {
@@ -6554,7 +6569,7 @@
                 ctx.fillStyle = 'rgba(255, 146, 48, 0.15)';
                 ctx.fill(walls);
             });
-            ctx.globalAlpha = 0.3 * how;
+            ctx.globalAlpha = 0.3 * how * lampSee(house);
             const up = HOUSE.wall + 8;
             for (const [x, y] of placesOf(lamps, 66, 180)) ctx.drawImage(warmLight, x - 66, y - up - 54, 132, 116);
             ctx.globalCompositeOperation = 'source-over';
