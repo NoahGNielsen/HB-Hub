@@ -4611,6 +4611,7 @@
 
     // ----- The greenhouses and their power (see "Greenhouses" and "Power" in farmRules.js). A greenhouse is built and moved with the Build tool:
     // the picture shows where it would stand, and on a touch screen, where nothing shows that before the tap, the first tap only marks the place.
+    // New ones, normal and custom, are only built from there.
     // The popup is the inside of the Power House (farm.css), and is there from the first greenhouse, also without the building: a switchboard with
     // what the sun and the wind make, what's in the batteries and what the greenhouses use, a line that says when that changes, the
     // next hours, and a switch for each greenhouse with its number, which is on its front too. The order is who keeps the light the longest
@@ -4619,6 +4620,7 @@
     let aim = -1; // where the first tap was on a touch screen: the top left tile of the house there, or -1
 
     const canBuildHouse = () => R.isReached(state, HOUSE) && R.cost(state, HOUSE) !== null;
+    const missingForHouse = () => (moving === -1 ? Math.max(0, R.cost(state, HOUSE) - state.coins) : 0); // how many more coins the one in the hand takes. Moving one is free
 
     /** The shape of the greenhouse in the hand: null for a normal one. */
     const shapeInHand = () => state.greenhouses[moving]?.shape ?? null;
@@ -4662,7 +4664,7 @@
     /** Builds a greenhouse over that tile, or moves the one that's being moved there. */
     function putHouse(tile) {
         const at = houseSpot(tile);
-        if (!mouse && !isByKeys && aim !== at && !R.cantGlass(state, at, moving, shapeInHand())) {
+        if (!mouse && !isByKeys && aim !== at && !missingForHouse() && !R.cantGlass(state, at, moving, shapeInHand())) {
             aim = at;
             say(`Tap there again to ${moving === -1 ? 'build' : 'move'} it there.`);
             return;
@@ -4759,7 +4761,7 @@
         const [gives, uses, cap] = [R.givesAt(state, now), R.usedNow(state), R.batteryCap(state)];
         const { stored } = R.powerAt(state, now);
         const isAny = state.greenhouses.some(({ on }) => on);
-        if (!state.greenhouses.length) return 'Build a greenhouse first: it is what the power is for.';
+        if (!state.greenhouses.length) return 'Choose a greenhouse under Build first: it is what the power is for.';
         if (!makers()) return `Nothing makes power${stored ? '' : ' yet'}. Put solar panels or a wind turbine on the farm.`;
         if (state.power.resting) return 'The lamps rest while you are away, and the batteries charge.';
         if (state.greenhouses.some(isShort)) {
@@ -4954,25 +4956,11 @@
         find('power-none').hidden = state.greenhouses.length > 0;
         find('power-order').hidden = state.greenhouses.length < 2;
         fillList(find('power-houses'), state.greenhouses.map(({ at }) => String(at)), makeBreaker, (row, key) => writeBreaker(row, key, ahead));
-        const cost = R.cost(state, HOUSE);
-        const build = find('power-build');
-        build.hidden = cost === null;
-        build.disabled = cost !== null && state.coins < cost;
-        if (cost !== null) put('power-build', `Build a greenhouse for ${plural(cost, 'coin')}`);
         put('power-houses-count', `${number(state.greenhouses.length - custom)} of ${number(SHOP[HOUSE].costs.length)} built${R.isOpen(state, CUSTOM) ? `, and ${number(custom)} of ${number(CONFIG.customGlass.most)} custom ones` : ''}`);
-        find('power-draw').hidden = !canDraft();
         find('power-shop').hidden = !['panel', 'turbine'].some((id) => R.isReached(state, id));
         find('power-unlock').hidden = !find('power-shop').hidden;
     }
 
-    find('power-build').addEventListener('click', () => {
-        powerPopup.close();
-        setTool(HOUSE);
-    });
-    find('power-draw').addEventListener('click', () => {
-        powerPopup.close();
-        setDrafting(true);
-    });
     find('power-shop').addEventListener('click', () => {
         powerPopup.close();
         openPopup('shop', 'farm');
@@ -5930,7 +5918,7 @@
         const task = chapter.tasks.find((one) => R.taskCount(state, one) < one.count);
         if (task.id === HOUSE && R.isReached(state, HOUSE)) { // built with the tool, and not bought in the Shop
             const goal = saveUp(HOUSE, R.cost(state, HOUSE), () => setTool(HOUSE));
-            return goal.isOff ? goal : { ...goal, text: 'Build a greenhouse', button: 'Build' };
+            return { ...goal, ...(goal.isOff ? {} : { text: 'Build a greenhouse' }), button: 'Build' };
         }
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
         const count = R.taskCount(state, task);
@@ -6482,8 +6470,8 @@
         fence: [`Vine fence: choose it under Build and tap a root. Each costs ${plural(CONFIG.vineFenceCost, 'coin')} or ${CONFIG.vineFenceFibre} vine fibre and holds back the next ${CONFIG.vineFenceHolds} vines the root sends out.`, 'fence', 'build'],
         weedkiller: ['Weedkiller: make it from chili and onion in the Kitchen under Goods. Then it is under Build, for the roots.', 'spray', 'goods'],
         shears: ['Shears: a cut now also takes the vines on the 8 tiles around it.', 'cut'],
-        greenhouse: [`Greenhouse: choose it under Build and tap where it goes, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. What grows there stays, and you can move it later.`, 'glass', 'build'],
-        customGreenhouse: ['Custom Greenhouse: choose it under Build and draw it on the farm, in any shape and size. What grows there stays.', 'glass', 'build'],
+        greenhouse: [`Greenhouse: choose it under Build and tap where it goes, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. What grows there stays, and you can move it later.`, 'glass', 'build-greenhouse'],
+        customGreenhouse: ['Custom Greenhouse: choose it under Build and draw it on the farm, in any shape and size. What grows there stays.', 'glass', 'build-customGreenhouse'],
         panel: ['Solar panels: buy some in the Shop, under Farm, and put them on tiles outside. Each makes power while the sun is up.', 's', 'shop'],
         turbine: ['Wind turbine: buy one in the Shop, under Farm. It takes up 2×2 tiles outside and makes power day and night.', 's', 'shop'],
         powerHouse: ['Power House: its batteries keep what you make for the night. Open Power by the Barn to see how much there is.', 'openPower', 'power'],
@@ -6529,6 +6517,8 @@
         if (tool === 'panel') return { text: `Tap the tile to put the solar panel on. It makes up to ${CONFIG.weather.sun.panel} kW while the sun is up, and nothing at night.` };
         if (tool === 'turbine') return { text: 'Tap where to put the wind turbine. It takes up 2×2 tiles, and makes power day and night.' };
         if (tool === HOUSE) {
+            const missing = missingForHouse();
+            if (missing) return { text: `A greenhouse costs ${plural(R.cost(state, HOUSE), 'coin')}. You need ${plural(missing, 'more coin')}.` };
             return { text: moving === -1 ? `Tap where to build the greenhouse, over ${HOUSE_SIZE}×${HOUSE_SIZE} tiles. It costs ${plural(R.cost(state, HOUSE), 'coin')}, and what grows there stays.`
                 : `Tap where to move greenhouse ${moving + 1}. The crops stay where they are, so what only grows under glass stands still until it's covered again.` };
         }

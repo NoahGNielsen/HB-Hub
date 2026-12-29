@@ -859,7 +859,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </section>
                     <section class="farm-breakers" aria-labelledby="farm-breakers-title">
                         <h3 id="farm-breakers-title">Greenhouses <span data-farm-power-houses-count></span></h3>
-                        <p data-farm-power-none>None yet. Build one over the crops you want to keep in the sun, also at night.</p>
+                        <p data-farm-power-none>None yet. Choose one under Build, and put it over the crops you want to keep in the sun, also at night.</p>
                         <p data-farm-power-order>When there isn't enough power for all of them, the last one goes dark first. Move the one that matters most to the top.</p>
                         <ul data-farm-power-houses></ul>
                     </section>
@@ -888,8 +888,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-window-foot">
                     <button type="button" class="casino-btn" data-farm-power-shop>Get panels and turbines</button>
                     <button type="button" class="casino-btn" data-farm-power-unlock>Unlock solar panels</button>
-                    <button type="button" class="casino-btn" data-farm-power-draw>Draw a custom greenhouse</button>
-                    <button type="button" class="casino-btn casino-btn-primary" data-farm-power-build></button>
                 </div>
             </div>
         </dialog>
