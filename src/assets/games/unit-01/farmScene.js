@@ -61,6 +61,8 @@
 //   isOwnerHere(), isOwnerAround() whether he stands by the android (or outside his house after ownerOpens()), and whether he's on the farm at all
 //   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, hatPicture() and paintPicture() its hats and cans of paint, and ownerPicture(canvas, face) Niels' face, for his talks.
 //   hbHubFarmScene.siloStage(s) is how far Niels is with fixing the first silo in that game: 0 is a bit broken, 1 patched up and 2 finished, from chapter 3)
+//   earshot(tile), hum(s, now)     for the sounds (farmSounds.js): how well something on that tile can be heard, and how much there is to hear of the drones and the
+//                                  trucks in the game s, as {drones, trucks}. Each is {near, aside}: near is 0 (far outside the picture) to 1, aside -1 (left) to 1
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
 //
 // Over it all comes the weather at that time (R.weatherFor(), see "Weather" in farmRules.js): rain falling, the sun's glow
@@ -7847,6 +7849,38 @@
             p.shape(COLOURS.arrow, ...points);
         }
 
+        // ----- What can be heard. What's in the picture is heard as well as it's big there, and what's outside it less and less until EARSHOT from its edge
+
+        const EARSHOT = 260; // CSS pixels
+
+        function heardAt(x, y) {
+            const [left, top] = [(x - camera.x) * camera.scale + middle[0], (y - camera.y) * camera.scale + middle[1]];
+            const [across, down] = [Math.max(open.left - left, 0, left - open.left - open.width), Math.max(open.top - top, 0, top - open.top - open.height)];
+            const near = Math.max(0, 1 - Math.hypot(across, down) / EARSHOT) * Math.min(1, 0.2 + 0.8 * camera.scale);
+            return { near, aside: Math.max(-1, Math.min(1, (left - middle[0]) / (open.width / 2 || 1))) };
+        }
+
+        const earshot = (tile) => heardAt(...placeOf(tile));
+
+        /** The drones together: one that flies is heard best, one at work a bit less and one that only waits in the air hardly. Many of them aren't many times as loud. */
+        function hum(s, now) {
+            const add = (all, [x, y], loud) => {
+                const { near, aside } = heardAt(x, y);
+                all.near += near * loud;
+                all.aside += near * loud * aside;
+            };
+            const [drones, going] = [{ near: 0, aside: 0 }, { near: 0, aside: 0 }];
+            s.drones.forEach(({ no, goal, there, plug }, n) => {
+                const one = fleet?.[n];
+                if (one?.no !== no || one.inside || one.landed) return;
+                const isFlying = plug === -1 ? goal !== -1 && now < there : !one.back;
+                add(drones, [one.x, one.y], isFlying ? 1 : goal !== -1 ? 0.5 : 0.12);
+            });
+            for (const truck of trucks) if (truck.speed > 0) add(going, truckPlace(s, truck), 0.3 + 0.7 * Math.min(1, truck.speed / TRUCK.speed));
+            const all = ({ near, aside }, most) => ({ near: 1 - Math.exp(-near / most), aside: near ? aside / near : 0 });
+            return { drones: all(drones, 3), trucks: all(going, 1) };
+        }
+
         // ----- Day and night. It gets dark from DUSK[0] ms before sunset until DUSK[1] ms after it, with an orange light in
         // between, and light again the same way around sunrise. The dark is over the farm, but under the arrow and the texts.
         // It's drawn on a small canvas of its own (shade), one pixel for SHADE_SIZE CSS pixels each way, with a hole for each
@@ -8397,7 +8431,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, earshot, hum, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture, siloStage });
 })();

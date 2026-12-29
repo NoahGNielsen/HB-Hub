@@ -20,7 +20,8 @@
 // The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with another farm behind it, where Unit 02 is at work (farmTitle.js), and nothing else on top (is-at-start). With #play in the
 // address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file.
 //
-// The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php).
+// The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php). The sound effects are farmSounds.js,
+// which makes them itself.
 //
 // The chat with everyone who plays is a panel beside the farm, and farmChat.js does all of it. Its JSON is
 // chat.php, next to this file.
@@ -1319,6 +1320,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <span class="farm-option-name">Volume <span data-farm-volume-text></span></span>
                                 <input type="range" min="0" max="100" step="5" aria-label="Music volume" data-farm-volume>
                             </label>
+                            <label class="farm-option">
+                                <span class="farm-option-name" id="farm-setting-sounds">Sound effects</span>
+                                <input type="checkbox" role="switch" aria-labelledby="farm-setting-sounds" data-farm-setting="sounds">
+                            </label>
+                            <label class="farm-option farm-option-volume">
+                                <span class="farm-option-name">Volume <span data-farm-sound-volume-text></span></span>
+                                <input type="range" min="0" max="100" step="5" aria-label="Sound effects volume" data-farm-sound-volume>
+                            </label>
                         </section>
                         <section class="farm-options-part farm-options-graphics">
                             <h3>Graphics</h3>
@@ -1412,6 +1421,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
     <script src="/assets/games/unit-01/farmVisit.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmVisit.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmTitle.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmTitle.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farmMusic.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmMusic.js') ?>" defer></script>
+    <script src="/assets/games/unit-01/farmSounds.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farmSounds.js') ?>" defer></script>
     <script src="/assets/games/unit-01/farm.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/farm.js') ?>" defer></script>
     <script src="/assets/js/mentions.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/mentions.js') ?>" defer></script>
     <script src="/assets/js/pictureQueue.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/pictureQueue.js') ?>" defer></script>

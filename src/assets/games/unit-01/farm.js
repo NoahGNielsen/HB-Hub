@@ -115,11 +115,11 @@
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
     // player's number in the key, so the next one on a school computer gets the tips too. story: Story mode, whether Niels comes by. seen: the tips that are done
     // (see "Tips"). performance, sharpness, frames, details, motion and fps: see "Graphics". stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. music and
-    // volume (0 to 100): see "The music"
+    // volume (0 to 100): see "The music". sounds and soundVolume: the same for the sound effects, see "The sounds"
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
     const settings = {
-        tips: true, bars: true, story: true, music: true, volume: 50, seen: [], stickers: null,
+        tips: true, bars: true, story: true, music: true, volume: 50, sounds: true, soundVolume: 50, seen: [], stickers: null,
         performance: false, sharpness: 'normal', frames: 'highest', details: true, motion: true, fps: false,
     };
     const CHOICES = { sharpness: ['low', 'normal', 'high'], frames: ['30', '60', 'highest'] }; // the settings that aren't on or off
@@ -127,7 +127,7 @@
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
         for (const key of Object.keys(settings)) if (typeof settings[key] === 'boolean' && typeof saved[key] === 'boolean') settings[key] = saved[key];
         for (const [key, all] of Object.entries(CHOICES)) if (all.includes(saved[key])) settings[key] = saved[key];
-        if (saved.volume >= 0 && saved.volume <= 100) settings.volume = Number(saved.volume);
+        for (const key of ['volume', 'soundVolume']) if (saved[key] >= 0 && saved[key] <= 100) settings[key] = Number(saved[key]);
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
         if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
@@ -312,6 +312,7 @@
         box.addEventListener('click', () => (hasTimer ? done() : box.classList.add('is-dismissed')));
         if (hasTimer) setTimeout(done, TOAST_MS);
         find('clear').append(box);
+        sounds.play('toast');
         box.querySelector('.toast-message').textContent = toasts[0]; // once it's on the page, so it's read out
     }
 
@@ -321,9 +322,13 @@
         const at = Math.max(clock(), state.time, lastAt + 1); // always later than the last one, see replay() in farmRules.js
         const result = R.apply(state, move, at);
         if (result.no) {
-            if (REFUSED[result.no]) say(REFUSED[result.no]);
+            if (REFUSED[result.no]) {
+                say(REFUSED[result.no]);
+                sounds.play('refuse');
+            }
             return null;
         }
+        soundOf(move, result);
         pending.push({ move, at });
         lastAt = at;
         tipDone(move[0]);
@@ -392,12 +397,14 @@
     /** A crow ate the crop on that tile: crop is what grew there. */
     function pecked(tile, crop) {
         scene.burst(tile, 'leaf');
+        soundAt('peck', tile, PEST_LEAST);
         say(`A crow ate your ${CROPS[crop].name.toLowerCase()}! Tap a crow to shoo it away before it eats.${scarecrowHint()}`);
     }
 
     /** A mole dug up the crop on that tile: crop is what grew there. */
     function dugUp(tile, crop) {
         scene.burst(tile, 'soil');
+        soundAt('dugUp', tile, PEST_LEAST);
         say(`A mole dug up your ${CROPS[crop].name.toLowerCase()}! Moles come at night. Tap one to chase it away before it's done, as Scarecrows don't scare them.`);
     }
 
@@ -622,6 +629,7 @@
     function sayTooFar() {
         const others = TOO_FAR.filter((text) => text !== message.text);
         say(others[Math.floor(Math.random() * others.length)]);
+        sounds.play('refuse');
     }
 
     function use(tile, withTool = tool) {
@@ -1145,6 +1153,7 @@
         setPlanning(false); // it's there to be used
         setDrafting(false);
         closeRows();
+        sounds.play('tool');
         tool = name;
         moving = aim = -1;
         if (name === HOUSE) message.until = 0; // what to do with it is said right away
@@ -2337,12 +2346,14 @@
         const gene = R.inResearch(state)?.gene ?? null;
         if (researchSeen !== null && gene === null && R.researched(state, researchSeen)) { // not when the game was reset
             if (message.until > clock()) return;
+            sounds.play('ready', HERE);
             say(`${GENES[researchSeen].name} level ${R.researched(state, researchSeen)} is researched. You can use it in a strain now.`);
         }
         researchSeen = gene;
         const making = R.inLab(state)?.id ?? null;
         if (labSeen !== null && labSeen !== making && seedOf(labSeen)) { // not one that was thrown out
             if (message.until > clock()) return;
+            sounds.play('ready', HERE);
             say(`${seedName(labSeen)} is ready. Make its seeds in the DNA Lab.`);
         }
         labSeen = making;
@@ -2701,6 +2712,7 @@
         if (count > failsSeen.count) {
             const failed = state.tiles.flatMap((tile, i) => (tile?.dna?.failed && tile.dna.failsAt > failsSeen.at ? [i] : []));
             for (const i of failed) scene.burst(i, FAILED[state.tiles[i].dna.failed][0]);
+            if (failed.length) soundAt('sick', failed[0]);
             const isKnown = failed.length === 1 && state.tiles[failed[0]].dna.failed === 'sick' && !isSicknessNew(); // see watchSickness()
             if (failed.length && !isKnown && (message.until <= clock() || message.text === failsSeen.text)) {
                 const { crop, dna } = state.tiles[failed[0]];
@@ -3937,7 +3949,10 @@
         const hasTruck = R.has(state, 'truck') > 0;
         find('contracts-open').hidden = !hasTruck;
         const { done, missed, broken, got, fines } = state.contracted;
-        if (contractedBefore && done > contractedBefore.done) toast(doneText(lastContract));
+        if (contractedBefore && done > contractedBefore.done) {
+            sounds.play('done');
+            toast(doneText(lastContract));
+        }
         if (contractedBefore && missed > contractedBefore.missed) toast(`Your contract ran out, and what you got upfront was paid back.${ranOut(lastContract?.factory)}`);
         contractedBefore = { done, missed };
         lastContract = state.contract ?? lastContract;
@@ -4587,7 +4602,9 @@
     function watchMachines() {
         const now = MACHINES.map((id) => [state.machines[id].queue.length, state.machines[id].queue.at(-1)?.id]);
         MACHINES.forEach((id, n) => {
-            if (queuesSeen?.[n][0] && !now[n][0]) say(`The ${SHOP[id].name} is done with the ${wareName(queuesSeen[n][1]).toLowerCase()} and has nothing left to do.`);
+            if (!queuesSeen?.[n][0] || now[n][0]) return;
+            sounds.play('ready', HERE);
+            say(`The ${SHOP[id].name} is done with the ${wareName(queuesSeen[n][1]).toLowerCase()} and has nothing left to do.`);
         });
         queuesSeen = now;
     }
@@ -5759,11 +5776,13 @@
             doneBefore = { chapter: state.chapter, tasks: new Set(finished), isDone };
         } else if (isDone && !doneBefore.isDone) {
             doneBefore.isDone = true;
+            sounds.play('done');
             toast(`Chapter ${state.chapter} is done! Press Go on to get ${plural(chapter.reward, 'coin')} and see what comes next.`);
         } else if (!isDone) {
             for (const task of finished) {
                 if (doneBefore.tasks.has(task)) continue;
                 doneBefore.tasks.add(task);
+                sounds.play('done');
                 toast(`Task done: ${lower(task.text)}. That's ${finished.length} of ${chapter.tasks.length} in this chapter.`);
             }
         }
@@ -6309,6 +6328,7 @@
             return;
         }
         talk.n++;
+        if (talk.n === 0) sounds.play('talk', HERE);
         Object.assign(talk, { from: performance.now(), isTyped: false, faceAt: 0 });
         const isLast = talk.n === talk.lines.length - 1;
         talkBox.hidden = false;
@@ -6896,6 +6916,8 @@
             }
             renderSettings();
             playMusic();
+            playSounds();
+            if (name === 'sounds') sounds.play('switch'); // the click came before they were turned on
             if (isPlaying) render();
         });
     }
@@ -6939,6 +6961,130 @@
         else music.update(null, false, settings.volume);
     }
     playMusic();
+
+    // ----- The sounds (farmSounds.js, which makes them and says how many can be heard at once): which one belongs to what happens. What the player does has its
+    // sound in act(), as every move goes through there, and a tap on a button that does nothing else has one too. What happens on the farm by itself
+    // is looked for a few times a second (listen()), and is heard from where it is in the picture. The drones are in it all the time, so theirs are quiet
+
+    const sounds = hbHubFarmSounds();
+    const HERE = { near: 1, aside: 0 }; // for what happens by itself but isn't anywhere in the picture
+    const PEST_LEAST = 0.35; // how well a crow or a mole can be heard at the least, as somebody has to come and chase it away
+    const COVERED = 0.4; // how much is heard of the farm behind a popup
+    const LISTEN_MS = 100;
+    const CROW_AGAIN_MS = [3000, 5000]; // the least and the most time between two of a crow's caws
+    const MOLE_AGAIN_MS = [1100, 1600]; // and between a mole's scratches
+    const DRONE_WORK = 0.22; // how loud a drone's work is next to the player's own
+    const RAIN = 0.6;
+    const STEP_MS = [330, 260]; // from one step to the next, without and with the Jump Boots
+
+    const soundVolume = find('sound-volume');
+    soundVolume.value = settings.soundVolume;
+    soundVolume.addEventListener('input', () => {
+        settings.soundVolume = Number(soundVolume.value);
+        playSounds();
+    });
+    soundVolume.addEventListener('change', () => { // when it's let go of: so they hear how loud that is
+        saveSettings();
+        sounds.play('harvest');
+    });
+
+    /** Tells it whether they're on and how loud, and shows that in the settings. */
+    function playSounds() {
+        soundVolume.disabled = !settings.sounds;
+        find('sound-volume-text').textContent = `${settings.soundVolume}%`;
+        soundVolume.style.setProperty('--farm-volume', `${settings.soundVolume}%`);
+        sounds.update(settings.sounds, settings.soundVolume);
+    }
+    playSounds();
+
+    const paid = ({ coins }) => (coins < 0 ? 'buy' : 'take'); // some of it is free
+    const MOVE_SOUNDS = { // the move => its sound, or what says which one from what happened and the move
+        t: 'till', p: 'plant', w: 'water', x: 'weed',
+        h: ({ golden, giant, titans }) => (golden ? 'golden' : giant || titans.length ? 'giant' : 'harvest'),
+        d: ({ took }) => (took ? 'lift' : 'dig'),
+        f: ({ sick }) => (sick ? 'sick' : 'feed'),
+        s: 'place', m: ({ mole }) => (mole ? 'chase' : 'shoo'),
+        cut: ({ kind, free }) => (!free.length ? (kind === 'vine' ? 'cut' : 'hit') : kind === 'heart' ? 'heart' : 'root'),
+        fence: 'build', spray: 'spray', glass: 'glass', shift: 'glass', redraw: 'glass', raze: 'raze',
+        v: 'sell', z: 'sell', g: paid, c: paid, b: paid, u: paid, e: paid, r: 'drone', q: 'unlock', unlock: 'unlock', chapter: 'chapter',
+        i: 'spray', paint: 'spray', wear: 'wear', hat: 'wear', research: 'lab', lab: 'lab', bin: 'throw', j: 'throw',
+        make: 'cook', cancel: 'take', lamps: 'switch', l: 'tool', a: 'stamp', n: 'throw', help: ({ isWhole }) => (isWhole ? 'done' : 'sell'),
+    };
+
+    function soundOf([kind], result) {
+        const what = MOVE_SOUNDS[kind];
+        if (what) sounds.play(typeof what === 'function' ? what(result) : what);
+    }
+
+    /** Plays a sound from that tile. least: how well it's heard also from far away. isBack: see farmSounds.js. */
+    function soundAt(name, tile, least = 0, isBack = false) {
+        if (visit) return; // it's on their own farm
+        const { near, aside } = scene.earshot(tile);
+        const covered = document.querySelector('dialog[open]') ? COVERED : 1;
+        sounds.play(name, { near: Math.max(near, least) * covered * (isBack ? DRONE_WORK : 1), aside }, isBack);
+    }
+
+    const DRONE_SOUNDS = { t: 'till', w: 'water', p: 'plant', h: 'harvest', x: 'weed', f: 'feed', k: 'spray', v: 'cut' };
+    const within = ([least, most]) => least + Math.random() * (most - least);
+    let listened = 0;
+    let steppedAt = 0;
+    let heard = null; // the farm as it was the last time: {pest, again: when the crow or the mole is heard next, golden, vines, jobs: how many each drone has done}
+
+    /** What the farm sounds like now. */
+    function listen(time) {
+        if (time - listened < LISTEN_MS) return;
+        listened = time;
+        const now = clock();
+        const { crow, mole, golden, vines } = state;
+        const pest = crow && R.hasCrow(state, crow.tile, now) ? crow : mole && R.hasMole(state, mole.tile, now) ? mole : null;
+        const pestName = pest && (pest === crow ? `crow${state.crows}` : `mole${state.moles}`);
+        const before = heard;
+        heard = {
+            pest: pestName, again: before?.again ?? 0, tile: pest?.tile ?? -1, shooed: state.shooed, golden: golden?.tile ?? -1, vines: vines.on.length,
+            jobs: new Map(state.drones.map(({ no, done }) => [no, done])),
+        };
+        if (!settings.sounds) return;
+
+        if (before) {
+            if (pest && (pestName !== before.pest || time > before.again)) {
+                heard.again = time + within(pest === crow ? CROW_AGAIN_MS : MOLE_AGAIN_MS);
+                soundAt(pest === crow ? 'crow' : 'mole', pest.tile, PEST_LEAST);
+            } else if (!pest && before.pest?.startsWith('crow') && state.shooed === before.shooed) soundAt('flap', before.tile); // it ate, or a drone came
+            if (golden && golden.tile !== before.golden) soundAt('sparkle', golden.tile);
+            if (vines.on.length > before.vines) soundAt('creep', vines.on.at(-1));
+            let best = null; // only the closest of the drones that got something done
+            for (const { no, done, tile, job } of state.drones) {
+                if (done === (before.jobs.get(no) ?? done) || !DRONE_SOUNDS[job]) continue;
+                const { near } = scene.earshot(tile);
+                if (near > (best?.near ?? 0)) best = { near, tile, job };
+            }
+            if (best) soundAt(DRONE_SOUNDS[best.job], best.tile, 0, true);
+        }
+
+        const covered = document.querySelector('dialog[open]') ? COVERED : 1;
+        const { drones, trucks } = visit ? visit.scene.hum(visit.farm, now) : scene.hum(state, now);
+        sounds.loop('drones', { ...drones, near: drones.near * covered });
+        sounds.loop('truck', { ...trucks, near: trucks.near * covered });
+        sounds.loop('rain', { near: R.weatherFor(state, now) === 'rain' ? RAIN * covered : 0, aside: 0 });
+        if (!isMarking() && sceneShown().isWalking() && time - steppedAt >= STEP_MS[R.wears(state, 'boots') ? 1 : 0] - LISTEN_MS / 2) {
+            steppedAt = time;
+            sounds.play('step', HERE);
+        }
+    }
+
+    /** The farm isn't played any more, so nothing goes on being heard from it. */
+    function quietFarm() {
+        for (const name of ['drones', 'truck', 'rain']) sounds.loop(name, { near: 0, aside: 0 });
+        heard = null;
+    }
+
+    // A tap on anything on the page. What it does comes first, so a button that buys something is heard buying (ANSWER_MS in farmSounds.js)
+    root.addEventListener('click', ({ target }) => {
+        const pressed = target.closest('button, a[href], select, input:is([type="checkbox"], [type="radio"])');
+        if (pressed) sounds.play(pressed.type === 'checkbox' ? 'switch' : 'click');
+    });
+    const popupsTurned = new MutationObserver((turned) => sounds.play(turned.at(-1).target.open ? 'open' : 'close'));
+    for (const popup of root.querySelectorAll('dialog')) popupsTurned.observe(popup, { attributeFilter: ['open'] });
 
     // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, with Unit 02 at work on its own farm there (title, farmTitle.js), while the
     // player's is on its way from the server. Theirs is shown when they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
@@ -7085,6 +7231,7 @@
         menu.close();
         isPlaying = false;
         isAtStart = true;
+        quietFarm();
         root.classList.add('is-at-start');
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = true;
         title = hbHubFarmTitle(canvas, CONFIG);
@@ -7476,6 +7623,7 @@
         pending = [];
         inflight = [];
         playMusic();
+        quietFarm();
         setStatus('Stopped: playing somewhere else.', true);
         otherTab.showModal();
     }
@@ -7629,6 +7777,7 @@
             scene.resume(state, now);
             visit?.scene.resume(visit.farm, now);
             Object.assign(counting, { coins: null, shown: null });
+            sounds.hush();
         }
         framed = time;
         if (isPlaying) { // on the start screen nobody is told anything yet
@@ -7642,6 +7791,7 @@
             watchTalk(time);
             watchNotes();
             watchPower();
+            listen(time);
         }
         const still = isStill();
         countCoins(time, still);
