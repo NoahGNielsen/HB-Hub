@@ -470,7 +470,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-research" aria-controls="farm-lab-research" aria-selected="false" tabindex="-1" data-farm-lab-tab="research"><b class="farm-lab-number">1</b> Research</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-new" aria-controls="farm-lab-new" aria-selected="false" tabindex="-1" data-farm-lab-tab="new"><b class="farm-lab-number">2</b> New strain</button>
                     <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-strains" aria-controls="farm-lab-strains" aria-selected="true" data-farm-lab-tab="strains"><b class="farm-lab-number">3</b> Strains <span class="farm-tile-count" data-farm-lab-count></span></button>
-                    <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-notes" aria-controls="farm-lab-notes" aria-selected="false" tabindex="-1" data-farm-lab-tab="notes" data-farm-lab-tab-notes hidden><?= hbHubFarmIcon('labNote') ?> Lab notes</button>
+                    <button type="button" class="farm-tool" role="tab" id="farm-lab-tab-notes" aria-controls="farm-lab-notes" aria-selected="false" tabindex="-1" data-farm-lab-tab="notes" data-farm-lab-tab-notes hidden><?= hbHubFarmIcon('labNote') ?> Found pages</button>
                 </div>
                 <div class="farm-lab-panels" data-farm-lab-scroll>
                     <!-- What each level of a gene costs (HBHUB_FARM_GENES), before a strain can have it -->

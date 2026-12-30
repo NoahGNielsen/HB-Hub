@@ -4100,7 +4100,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   justify-self: end;
 }
 
-/* The pages found under the vines: typed on paper, a bit crooked, and the last two written by hand. Only fonts the computer has */
+/* The pages found under the vines: typed on paper, a bit crooked, and the last one written by hand. Only fonts the computer has */
 .farm-notes {
   margin: 0;
   padding: 4px;
@@ -4152,7 +4152,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   text-align: center;
 }
 
-/* By hand on lined paper: the padding at the top is what puts the words on the lines. Niels's hand on his own paper, and Unit 02's on a page from its notebook */
+/* By hand on lined paper: the padding at the top is what puts the words on the lines. is-signed is Unit 02's, on a page from its notebook */
 .farm-note-page.is-handwritten {
   --paper: #fbf7ea;
   --line: #e4dcc4;

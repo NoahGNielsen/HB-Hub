@@ -142,7 +142,7 @@ function hbHubFarmSkipGreenhouse(array &$state): void
 
 /**
  * The heart of the vines has fallen, as if the player had brought it down (the end of hbHubFarmStrike()): whatever vines there
- * are on the farm are gone and what was under them is back, and they get all the lab notes and the seeds from the stump.
+ * are on the farm are gone and what was under them is back, and they get all the pages and the seeds from the stump.
  */
 function hbHubFarmSkipVines(array &$state): void
 {

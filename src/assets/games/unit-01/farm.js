@@ -2607,7 +2607,7 @@
         for (const tab of Object.keys(LAB_TABS)) {
             await whenIdle();
             if (!isPlaying) return;
-            if (find(`lab-tab-${tab}`)?.hidden) continue; // there are no lab notes yet
+            if (find(`lab-tab-${tab}`)?.hidden) continue; // no pages have been found yet
             LAB_TABS[tab]();
             const copy = copyLab(tab);
             labPopup.after(copy);
@@ -2638,28 +2638,27 @@
         const all = CONFIG.vineNotes;
         put('lab-notes-found', notes < all.length
             ? `You have found ${notes} of ${all.length} pages. There is one under the last root of each wave, and one in the heart.`
-            : 'You have found all the pages. The last one is in another handwriting.');
+            : 'You have found all the pages. The last one is written by hand.');
         fillRows('lab-notes', all.map(({ title, text, by }, n) => (n < notes ? { title, text: storyText({ text }), by } : { missing: n + 1 })), ({ title, text, by, missing }) => {
             if (missing) {
                 const gap = make('li', '', 'farm-note-page is-missing');
                 gap.append(make('p', `Page ${missing} is still out there.`));
                 return gap;
             }
-            // Without a title it's written by hand: by Niels, or by the one who signed it
+            // Without a title it's written by hand, by the one who signed it
             const page = make('li', '', `farm-note-page${title ? '' : ' is-handwritten'}${by ? ' is-signed' : ''}`);
             page.append(...(title ? [make('h3', title)] : []), make('p', text), ...(by ? [make('p', by, 'farm-note-by')] : []));
             return page;
         });
     }
 
-    /** Says that a page has been found. The one in the heart is in the popup of the end instead (see watchVines()), but those who had that popup before there were notes hear of all of them here. */
+    /** Says that a page has been found. The one in the heart is in the popup of the end instead (see watchVines()), but those who had that popup before there were pages hear of all of them here. */
     function watchNotes() {
         const { notes, won } = state.vines;
         if (!notes || settings.seen.includes(`noteSaid${notes}`) || (won && !settings.seen.includes(`vines${STORY_END}`))) return;
         see(`noteSaid${notes}`);
-        if (won) return toast(`Someone left ${notes} pages about how your ${plantCalled()} got out. You can read them in the DNA Lab, under Lab notes.`);
-        const { title } = CONFIG.vineNotes[notes - 1];
-        toast(`There was a ${title ? `page under the last root: "${title}"` : 'handwritten page under the last root'}. You can read it in the DNA Lab.`);
+        if (won) return toast(`Someone left ${notes} pages about how your ${plantCalled()} got out. You can read them in the DNA Lab, under Found pages.`);
+        toast(`There was a page under the last root: "${CONFIG.vineNotes[notes - 1].title}". You can read it in the DNA Lab, under Found pages.`);
     }
 
     function renderStrains() {
@@ -6931,7 +6930,7 @@
             return [
                 ['wildRoots', `${GENES.wildRoots.name}: ${lower(geneDoes('wildRoots', 1))}. You can research it in the DNA Lab now, and use it in a strain.`],
                 [berry, `${name}: the stump had ${stump} seeds in it, and the Shop sells them now. It pays well and leaves fibre.`],
-                ['labNote', `The last page is in another handwriting. All ${CONFIG.vineNotes.length} pages are in the DNA Lab, under Lab notes.`],
+                ['labNote', `There was a page in the stump too, written by hand. All ${CONFIG.vineNotes.length} pages are in the DNA Lab, under Found pages.`],
                 ['vine', `Harvest ${name} soon after it's ripe. After ${duration(CONFIG.berryLate * CONFIG.berryMs)} or so it spreads to free tilled soil next to it, up to ${spreads} times from each one you plant. It never takes a tile with something on it, and stops while you are away.`],
             ];
         }

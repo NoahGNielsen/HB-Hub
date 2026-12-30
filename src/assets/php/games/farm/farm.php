@@ -736,7 +736,7 @@ const HBHUB_FARM_FREE_START = ['truck', 'lab', 'purgeTank', 'mill', 'press', 'ki
 // more: only while there's something in the tree the player can get but doesn't have to, which is {left} in the lines ({bonus} is what a full row of stickers gives).
 // opens: what the player gets, or what can happen, once he has said it (see "What a new player is shown"). Such a talk can't have an `unless`, or the player never
 // gets it, except for something that can't happen before it's opened (as with shine). anytime: it isn't only for its own chapter, but also for the ones after it.
-// hello is for a new game, and late for someone who has played for a while without meeting him. The lab notes (HBHUB_FARM_VINE_NOTES) are written by him.
+// hello is for a new game, and late for someone who has played for a while without meeting him. The pages under the vines (HBHUB_FARM_VINE_NOTES) aren't his.
 const HBHUB_FARM_OWNER = ['name' => 'Niels'];
 const HBHUB_FARM_STORY = [
     'hello' => ['chapter' => 1, 'stays' => true, 'isLesson' => true, 'lines' => [
@@ -989,13 +989,13 @@ const HBHUB_FARM_STORY = [
         ['worried', 'Stay close to the edge of the field, and keep your tools ready. But look after yourself out there. I can plant a new crop. I can\'t plant a new you.'],
     ]],
     'notes' => ['chapter' => 9, 'when' => ['what' => 'sprout', 'count' => 1], 'lines' => [
-        ['worried', 'You found one of my lab notes. Yes, they\'re mine. I write everything down when I can\'t sleep.'],
-        ['sad', 'I didn\'t want to worry you. I was worried enough for both of us.'],
-        ['worried', 'There are more roots under there, and probably more of my notes. You\'ll have them in the DNA Lab when you find them. Read them, I don\'t mind.'],
+        ['surprised', 'There was a page under that root? Let me see. No, I didn\'t write this. But I think I\'m the old man in it.'],
+        ['worried', 'So somebody has been standing out there at night, looking in at us. I\'d like to know who it is. And I\'d like some curtains.'],
+        ['worried', 'There are more roots out there, so there may be more pages too. You can read them in the DNA Lab, under Found pages. Tell me if I come out of it well.'],
     ]],
     'floor' => ['chapter' => 9, 'when' => ['what' => 'roots', 'count' => 9], 'lines' => [
         ['worried', 'My house has started making sounds at night. It never used to. I\'ve checked the pipes twice.'],
-        ['worried', 'And I keep feeling that somebody is watching us. Have you noticed anything?'],
+        ['surprised', 'And I put a cup of coffee out by the fence, for whoever is writing those pages. This morning it was cold, and still full. Who says no to coffee?'],
         ['happy', 'But you\'re winning. I can tell, because last night I slept for two whole hours.'],
     ]],
     'fallen' => ['chapter' => 9, 'when' => ['what' => 'heart', 'count' => 1], 'lines' => [
@@ -1495,18 +1495,20 @@ const HBHUB_FARM_VINE_STORY = [
     ['name' => 'Quiet again', 'text' => 'The heart has fallen, and every vine on the farm has let go. In the stump you find a gene that nobody made, Wild Roots, and a handful of seeds that are still warm. When you look up, an android stands at the fence of the farm next door. It has written down everything. The sign on its chest says Unit 02.'],
 ];
 
-// The lab notes: one for each of VINE_WAVES, found under the last root of that wave, and one in the heart's stump (see strike() in farmRules.js). They tell how the
-// player's strain got out, and go from dry to worried, and so do the titles: numbers from the lab's archive, until he stops filing them. The ones without a title are written by hand. {name} is as in VINE_STORY. The last one is in another handwriting (`by`): Unit 02's, which only the
-// end of the story introduces, so nothing before it may say who it is. They can be read again in the DNA Lab. What they tell is theirs to tell: Niels's talks in
-// chapter 9 only hint at it (the seeds, the open window, what's under his floor, the footprints), or there's nothing left to find out.
+// The pages under the vines ("Found pages" in the DNA Lab): one for each of VINE_WAVES, found under the last root of that wave, and one in the heart's stump (see
+// strike() in farmRules.js). They're from a notebook: somebody stood at the fence at night, looked in through the lab's window and wrote down how the player's strain got
+// out. It's exact and a bit cold, never uses short forms (it is, do not), and slowly begins to care. {name} is as in VINE_STORY. Who it was is only said on the
+// last page (`by`) and at the end of the story: Unit 02. So the ones before it may only hint (it doesn't drink coffee), and call Niels the old man and the player the android.
+// The ones with a title are typed, and the one without is written by hand. What they tell is theirs to tell: Niels's talks in chapter 9 may only talk about
+// a page the player has found by then, and otherwise only hint (the sounds in his house).
 const HBHUB_FARM_VINE_NOTES = [
-    ['title' => 'Document 827a', 'text' => 'Sample: {name}. Growth as expected. Leaves as expected. Seeds counted twice, 40 both times. Stored in tray 3. Nothing to report.'],
-    ['title' => 'Document 827b', 'text' => 'Tray 3 counted again: 39 seeds. Most likely a counting error. The {name} in the test pot has turned away from the lamp and towards the door. Noted.'],
-    ['title' => 'Document 827c', 'text' => '38 seeds. There is a scratch in the lid of the tray, and it was made from the inside. The lid has been changed for a heavier one. There is soil on the floor, and nobody has carried any in.'],
-    ['title' => 'Incident report 31', 'text' => 'The lamps were out from 02:10 to 02:40. This morning the tray was empty, the lid was on the floor and the window was open. I locked that window myself. A trail of soil goes over the sill and stops in the grass.'],
-    ['title' => 'Document 828 (not filed)', 'text' => 'I can hear it under the floor. It does not grow at random: it goes around the stones, and it goes towards the farm. It is not a mistake in the genes of the {name}. I checked them four times. It wants something, and it is learning how to get it.'],
-    ['text' => 'All the roots go down to the same place. I shone a light into the hole, and something down there turned towards it. And one more thing: there are footprints by the fence, and they are not ours. They stop where you can see into the lab.'],
-    ['text' => 'It climbed out of the window at 02:31. I was standing at the fence, and I could have said something. I wrote it down instead. I have written everything down since: every root you pulled out, every night you stayed up. I thought you would give up at the third one. You take good care of that farm, Unit 01. I would like to learn how.', 'by' => 'Unit 02'],
+    ['title' => 'Night 1', 'text' => 'There was a light on in the laboratory, so I stopped at the fence. An old man was counting seeds. He counted to 40, and then he started again. The label on the tray says {name}. I do not know why he counts them twice. I will come back tomorrow.'],
+    ['title' => 'Night 4', 'text' => 'The old man counted to 39 tonight. He looked under the table, and then in his pockets. He did not look at the plant in the pot. It was facing the lamp when I came. When I left, it was facing the window. I was the only thing outside the window.'],
+    ['title' => 'Night 9', 'text' => '38 seeds. The lid of the tray moves when nobody is in the room. The old man put a heavy book on it, and said good night to the plant. I stayed to see what would happen. At 03:12 the book was on the floor. He came back, picked it up and went to find a heavier one.'],
+    ['title' => 'Night 12', 'text' => 'The lamps went out at 02:10. At 02:31 the window opened from the inside, and something climbed out. It went right past me, through the grass and towards the field. I could have knocked on the old man\'s door. I wrote this down instead. I do not think that was the right thing to do.'],
+    ['title' => 'Night 19', 'text' => 'It is under the old man\'s house now. I can hear it when I put my hand on the ground. It grows around the stones, and always towards the field. At 03:00 he got up to check the pipes. It is not the pipes. I was at the door this time, but I did not know what to say.'],
+    ['title' => 'Night 23', 'text' => 'The old man left a cup of coffee by the fence. I do not drink coffee, but I stayed with it until it was cold. All the roots go down to the same place, and something down there is awake. The android has not rested for four nights. I used to write about the roots. Now I mostly write about the android. I hope it will be all right.'],
+    ['text' => 'Unit 01. It was me at the fence. I came to see how your farm grew so fast, and I stayed to see if you would be all right. I thought you would give up at the third root. I put the pages under the roots because I knew you would look there, and because I did not know how to knock. You take good care of that farm, and of him. I would like to learn how.', 'by' => 'Unit 02'],
 ];
 
 // The tap limit: a tap counts as TAP_MS and a tile in a drag as DRAG_MS, so 20 taps a second can go on forever, with
@@ -3338,7 +3340,7 @@ function hbHubFarmStrike(array &$state, int $r): void
     }
     if ($state['vines']['on'] === []) {
         $state['vines']['next'] = $state['time'] + HBHUB_FARM_VINE_CALM_MS;
-        $state['vines']['notes'] = max($state['vines']['notes'], min($state['vines']['wave'], count(HBHUB_FARM_VINE_WAVES))); // there was a lab note under it
+        $state['vines']['notes'] = max($state['vines']['notes'], min($state['vines']['wave'], count(HBHUB_FARM_VINE_WAVES))); // there was a page under it
     }
 }
 
@@ -8167,7 +8169,7 @@ function hbHubFarmNormalize(array $saved): array
     }
     $state['power'] += $new['power'];
     $state['greenhouses'] = array_map(static fn (array $house): array => $house + ['shape' => null], $state['greenhouses']); // from before there were custom ones
-    if (!isset($saved['vines']['notes'])) { // from before the lab notes: the ones of the waves that are over
+    if (!isset($saved['vines']['notes'])) { // from before there were pages under the vines: the ones of the waves that are over
         $isUp = hbHubFarmVineHeads($state) !== [];
         $state['vines']['notes'] = $state['vines']['won'] > 0 ? count(HBHUB_FARM_VINE_NOTES) : max(0, $state['vines']['wave'] - (int) $isUp);
     }

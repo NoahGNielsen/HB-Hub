@@ -1055,7 +1055,7 @@
             }
             if (vines.on.length === 0) {
                 vines.next = s.time + CONFIG.vineCalmMs;
-                vines.notes = Math.max(vines.notes, Math.min(vines.wave, CONFIG.vineWaves.length)); // there was a lab note under it
+                vines.notes = Math.max(vines.notes, Math.min(vines.wave, CONFIG.vineWaves.length)); // there was a page under it
             }
             return free;
         }
