@@ -6089,7 +6089,7 @@
     const agoText = (rounds) => (rounds ? `${rounds} min ago` : 'now');
 
     /** Points at that many rounds ago in the graph, as far as it goes. */
-    function pointAt(rounds) {
+    function pointAtRound(rounds) {
         pointed = Math.max(0, Math.min(pricesOf(quote, range).length - 1, rounds));
         renderMarket();
     }
@@ -6097,7 +6097,7 @@
     graph.addEventListener('pointermove', (event) => {
         if (!isPlaying) return;
         const { left, width } = find('graph-plot').getBoundingClientRect();
-        pointAt(Math.round((left + width - GRAPH.right - event.clientX) * range / (width - GRAPH.left - GRAPH.right)));
+        pointAtRound(Math.round((left + width - GRAPH.right - event.clientX) * range / (width - GRAPH.left - GRAPH.right)));
     });
     for (const event of ['pointerleave', 'blur']) graph.addEventListener(event, () => {
         pointed = null;
@@ -6108,7 +6108,7 @@
         const to = { ArrowLeft: now + 1, ArrowDown: now + 1, ArrowRight: now - 1, ArrowUp: now - 1, PageDown: now + 10, PageUp: now - 10, Home: range, End: 0 }[event.key];
         if (to === undefined || !isPlaying) return;
         event.preventDefault();
-        pointAt(to);
+        pointAtRound(to);
     });
 
     for (const [rounds, name] of RANGES) {
