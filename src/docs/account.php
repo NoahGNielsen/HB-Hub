@@ -49,7 +49,8 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         </ul>
                         <p>
                             Har en søgemaskine allerede fundet din profil, kan der gå nogle uger, før den er væk derfra. En side-admin
-                            kan også ændre indstillingen for dig.
+                            kan også ændre indstillingen for dig. Profiler fra udelukkede, spøgelsesudelukkede og slettede konti
+                            skjules altid for søgemaskiner.
                         </p>
                     </section>
 

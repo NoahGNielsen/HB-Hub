@@ -216,7 +216,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 Spøgelsesudelukkelse: en side-admin kan spøgelsesudelukke en konto, der bryder reglerne, uden at
                                 kontoen får besked. Kontoens aktivitet i chats gemmes som normalt, men markeres, så kun kontoen selv og
                                 side-admins kan se den. Personer, kontoen inviterer, ser ikke chatten, før en anden inviterer dem, eller
-                                de selv starter en chat med kontoen. Markeringerne bevares, hvis udelukkelsen ophæves. En ny konto (højst
+                                de selv starter en chat med kontoen. Profilen skjules også for søgemaskiner (se
+                                <a href="#public-profile">Din offentlige profil</a>). Markeringerne bevares, hvis udelukkelsen ophæves. En ny konto (højst
                                 3 dage gammel), der bruges i samme browser som en spøgelsesudelukket konto (cookien hbHubDevice), bliver
                                 selv spøgelsesudelukket, og adminloggen viser, hvilken konto den hænger sammen med.
                             </li>
@@ -464,7 +465,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Require login</strong>: kun brugere, der er logget ind, kan åbne den og se dit profilbillede og banner. Alle andre sendes til login.</li>
                         </ul>
                         <p>
-                            En side-admin kan også ændre indstillingen for dig. Har en søgemaskine allerede fundet din profil, kan der gå
+                            En side-admin kan også ændre indstillingen for dig. Er en konto udelukket, spøgelsesudelukket eller
+                            slettet, fjernes profilen altid fra listen, og søgemaskiner får besked på ikke at vise den, uanset hvad
+                            der er valgt. Kontoen får ikke besked om det, og indstillingen gælder igen, hvis udelukkelsen ophæves. Har en søgemaskine allerede fundet din profil, kan der gå
                             noget tid, før den forsvinder derfra, efter du har ændret indstillingen eller slettet din konto, og andre kan
                             have gemt en kopi, mens den var offentlig. HB Hub kan ikke styre, hvad andre gør med det, der er offentligt.
                         </p>

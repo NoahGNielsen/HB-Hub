@@ -6,6 +6,8 @@
 // login" sends visitors straight to the login page. Visitors who aren't logged in ($profileIsVisitor) get it in Danish,
 // like every public page, under the frontpage's top bar (homeNav.php), and never see the class, the Discord username or
 // whether they're online. Deleted accounts have nothing to show, so for visitors they're a 404.
+// A ghost-banned user's profile looks the same as always, but gets the noindex too, whatever they chose
+// (hbHubProfileIsSearchable()). Don't write why anywhere in the page, as they aren't told about the ghost ban.
 // Search engines are told that what's on it is made by the user: the ProfilePage structured data says whose name, bio and
 // picture it is, and every link to something they made has rel="noopener nofollow ugc me" (HBHUB_PROFILE_LINK_REL).
 // The public ones are listed in /sitemap-profiles.xml (otherPages/sitemapProfiles.php).
@@ -86,7 +88,7 @@ if (!is_string($profileUserId) || !ctype_digit($profileUserId) || strlen($profil
 
 // The elapsed times are worked out by the database, so PHP's time zone doesn't matter
 $statement = hbHubDatabase()->prepare('SELECT u.userId, u.userName, u.userDescription, u.userSettings, u.userAvatarAttachmentId,
-        u.userRole, u.userStatus, u.userCreatedTimestamp, u.userProfileChangedTimestamp, u.userDiscordName, ' . hbHubProfileBannerIdSql('u') . ' AS bannerId,
+        u.userRole, u.userStatus, u.userGhostBannedTimestamp, u.userCreatedTimestamp, u.userProfileChangedTimestamp, u.userDiscordName, ' . hbHubProfileBannerIdSql('u') . ' AS bannerId,
         GREATEST(TIMESTAMPDIFF(SECOND, u.userCreatedTimestamp, NOW()), 0) AS memberSeconds,
         GREATEST(TIMESTAMPDIFF(SECOND, u.userLastSeenTimestamp, NOW()), 0) AS lastSeenSeconds
     FROM `HBHub-Users` u WHERE u.userId = ? AND (u.userStatus IS NULL OR u.userStatus <> ?)');
@@ -187,7 +189,7 @@ if ($profileIsVisitor) {
     <?php endif; ?>
     <title><?= htmlspecialchars($profile['userName']) ?><?= profileText('', ' - profil') ?> - HB Hub</title>
     <meta name="description" content="<?= htmlspecialchars(mb_strimwidth($profileDescription, 0, 160, '…', 'UTF-8')) ?>">
-    <?php if ($profileVisibility !== 'public' || $profile['userStatus'] === null): ?>
+    <?php if (!hbHubProfileIsSearchable($profile)): ?>
         <!-- Blocked from search engines, or only for logged in users -->
         <meta name="robots" content="noindex">
     <?php else: ?>

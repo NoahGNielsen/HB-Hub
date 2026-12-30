@@ -137,6 +137,7 @@ function hbHubEffectsSetting(array $settings): string
  * - noindex: everyone too, but search engines are told to leave it out (noindex) and it isn't in the sitemap.
  * - login: only people who are logged in. Visitors are sent to the login page, and don't get the pictures either.
  * What visitors see of a profile is less than what logged in users do (otherPages/profile.php).
+ * Search engines never get a banned, ghost-banned or deleted user's profile, whatever they chose: hbHubProfileIsSearchable().
  */
 const HBHUB_PROFILE_VISIBILITIES = [
     'public' => 'Public',
@@ -156,12 +157,28 @@ function hbHubProfileVisibility(array $settings): string
 }
 
 /**
- * Whether hbHubProfileVisibility() is "public", in SQL, for a WHERE in a query that has HBHub-Users' userSettings
- * column ($column, like "u.userSettings").
+ * Whether search engines may show the user's profile and its pictures: only when its Profile visibility is "Public" and
+ * they aren't banned, ghost banned or deleted. Everything else gets a noindex. It's worked out each time instead of
+ * changing what they chose, so their choice counts again once a ban is lifted, and their settings don't give away a
+ * ghost ban. The same as hbHubProfileIsSearchableSql(), so change both.
+ *
+ * @param array $user a row from HBHub-Users with userStatus, userGhostBannedTimestamp and userSettings (still JSON)
  */
-function hbHubProfileIsPublicSql(string $column = 'userSettings'): string
+function hbHubProfileIsSearchable(array $user): bool
 {
-    return '(COALESCE(' . $column . '->>\'$.profileVisibility\', \'' . HBHUB_PROFILE_VISIBILITY_DEFAULT . '\') = \'public\')';
+    return $user['userStatus'] !== null
+        && (int) $user['userStatus'] !== HBHUB_SESSION_STATUS_BANNED
+        && $user['userGhostBannedTimestamp'] === null
+        && hbHubProfileVisibility(hbHubUserSettings($user['userSettings'])) === 'public';
+}
+
+/**
+ * hbHubProfileIsSearchable() in SQL, for a WHERE in a query on HBHub-Users.
+ */
+function hbHubProfileIsSearchableSql(): string
+{
+    return '(userStatus IS NOT NULL AND userStatus <> ' . HBHUB_SESSION_STATUS_BANNED . ' AND userGhostBannedTimestamp IS NULL
+        AND COALESCE(userSettings->>\'$.profileVisibility\', \'' . HBHUB_PROFILE_VISIBILITY_DEFAULT . '\') = \'public\')';
 }
 
 /**

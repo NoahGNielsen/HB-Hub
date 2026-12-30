@@ -105,7 +105,8 @@ function termsNumber(int $number): string
                                 <strong>Din profil er offentlig som standard.</strong> Den kan ses uden en konto og findes via
                                 søgemaskiner, men uden din klasse, dit Discord-brugernavn, og hvornår du sidst var online. Du kan
                                 skjule den for søgemaskiner eller kræve login under <strong>Profile visibility</strong> i dine
-                                <a href="/settings#visibility">indstillinger</a>, og det kan side-admins også gøre for dig. Se
+                                <a href="/settings#visibility">indstillinger</a>, og det kan side-admins også gøre for dig. Profiler
+                                fra udelukkede, spøgelsesudelukkede og slettede konti skjules altid for søgemaskiner. Se
                                 <a href="/legal/privacy#public-profile">privatlivspolitikken</a>.
                             </li>
                             <li>
@@ -331,7 +332,8 @@ function termsNumber(int $number): string
                             <li>blokere Casino og Spil for kontoen. En sådan blokering kan kun ophæves af en admin,</li>
                             <li>
                                 spøgelsesudelukke kontoen midlertidigt eller permanent uden at give besked. Chatten virker normalt for
-                                personen, men alt, hvad de gør i den, er kun synligt for dem selv og side-admins. Nye konti (op til 3
+                                personen, men alt, hvad de gør i den, er kun synligt for dem selv og side-admins, og profilen
+                                skjules for søgemaskiner. Nye konti (op til 3
                                 dage gamle), der oprettes eller bruges i samme browser, spøgelsesudelukkes også,
                             </li>
                             <li>udelukke kontoen midlertidigt eller permanent. Udelukkelsen omfatter også den browser, kontoen er brugt i, og som regel kontoens profilbillede og evt. bannerbillede,</li>

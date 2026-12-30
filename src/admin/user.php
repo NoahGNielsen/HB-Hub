@@ -912,7 +912,8 @@ $adminMessageCounts = $statement->fetch();
                             <div><dt>Ghost banned</dt><dd><?= adminTime($target['userGhostBannedTimestamp']) ?></dd></div>
                         <?php endif; ?>
                         <div><dt>Class</dt><dd><?= $adminClass !== null ? htmlspecialchars($adminClass['label']) : '–' ?></dd></div>
-                        <div><dt>Profile visibility</dt><dd><?= $targetIsDeleted ? '–' : htmlspecialchars(HBHUB_PROFILE_VISIBILITIES[hbHubProfileVisibility($adminSettingsSaved)]) ?></dd></div>
+                        <div><dt>Profile visibility</dt><dd><?= $targetIsDeleted ? '–' : htmlspecialchars(HBHUB_PROFILE_VISIBILITIES[hbHubProfileVisibility($adminSettingsSaved)]) ?><?php if (($targetIsBanned || $targetIsGhost) && hbHubProfileVisibility($adminSettingsSaved) === 'public'): ?>
+                            <span class="admin-small">(but blocked from search engines while <?= $targetIsBanned ? 'banned' : 'ghost banned' ?>)</span><?php endif; ?></dd></div>
                         <div><dt>Help improve HB Hub</dt><dd><?= $targetIsDeleted ? '–' : adminImproveHtml(hbHubImproveLevel($adminSettingsSaved)) ?></dd></div>
                         <div><dt>Two-factor login</dt><dd><?= $target['totpIsOn'] ? 'On' : 'Off' ?></dd></div>
                         <div><dt>Wrong passwords in a row</dt><dd><?= (int) $target['userFailedLoginCount'] ?></dd></div>
@@ -1042,6 +1043,7 @@ $adminMessageCounts = $statement->fetch();
                                 <p class="settings-hint" id="admin-visibility-hint">
                                     Blocked from search engines takes it out of the sitemap and adds a noindex. Require login sends
                                     everyone without an account to the login page. They can change it again in their own settings.
+                                    Banned and ghost-banned users are always blocked from search engines, whatever is chosen here.
                                 </p>
                                 <?php if (isset($adminErrors['visibility'])): ?>
                                     <p class="settings-error" role="alert"><?= htmlspecialchars($adminErrors['visibility']) ?></p>
@@ -1621,12 +1623,14 @@ $adminMessageCounts = $statement->fetch();
                                         Ghost banned <?= adminTime($target['userGhostBannedTimestamp']) ?>.
                                         Lifting it makes what they do in chats from now on show to everyone again.
                                         What they did while ghost banned stays hidden from everyone but them, and is marked here.
+                                        Search engines can show their profile again too, if its Profile visibility is Public.
                                     <?php else: ?>
                                         They aren't told, and the chat works like always for them, but what they do in it only shows to themselves:
                                         messages, GIFs, files, edits and reactions. Nobody gets notified or @mentioned by them, and people they
                                         start a chat with or add to a group never get the request. You can still see all of it here, marked as only
                                         seen by them. Leaving a chat, deleting their own messages and what they can do as a group admin still
-                                        happen for real, and so does everything outside the chat.
+                                        happen for real, and so does everything outside the chat. Search engines are told to leave
+                                        their profile out, without their Profile visibility changing.
                                     <?php endif; ?>
                                 </p>
                             </div>
