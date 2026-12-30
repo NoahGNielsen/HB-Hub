@@ -2194,7 +2194,9 @@
     function fillFlask(flask, part) {
         const up = 13 * part; // over 25.5, where the sides start to go in
         const side = 5.4 + up * 8 / 13.5;
-        flask.querySelector('.farm-flask-liquid').setAttribute('d', part ? `M${side} ${25.5 - up}L5.4 25.5Q4.2 28.700 7 28.700H25Q27.800 28.700 26.6 25.5L${32 - side} ${25.5 - up}Z` : '');
+        const liquid = flask.querySelector('.farm-flask-liquid');
+        const d = part ? `M${side} ${25.5 - up}L5.4 25.5Q4.2 28.700 7 28.700H25Q27.800 28.700 26.6 25.5L${32 - side} ${25.5 - up}Z` : '';
+        if (liquid.getAttribute('d') !== d) liquid.setAttribute('d', d); // or else the browser draws all the flasks again each time they're written
     }
 
     /** One gene to research: its flask, its name, how far it is, what the next level does, what that takes and the button. */
@@ -2273,14 +2275,84 @@
         fillList(find('lab-research'), known, makeResearchItem, writeResearchItem);
     }
 
-    function renderLab() {
+    const labPopup = find('lab-strains').closest('dialog');
+    const LAB_TABS = { strains: renderStrains, new: renderDraft, research: renderResearch, notes: renderNotes };
+
+    /** isOpen: also true right before it's shown. */
+    function renderLab(isOpen = labPopup.open) {
         const hasLab = R.has(state, 'lab') > 0;
         find('lab-open').hidden = !hasLab;
         find('lab-tab-notes').hidden = state.vines.notes === 0;
-        if (!find('lab-strains').closest('dialog').open || !hasLab) return;
+        if (hasLab && isPlaying) readyLab();
+        if (!isOpen || !hasLab) return;
         writeWindowHead('lab');
-        ({ strains: renderStrains, new: renderDraft, research: renderResearch, notes: renderNotes })[labTab]();
+        LAB_TABS[labTab]();
         renderStrand();
+    }
+
+    // The first time something is drawn, the graphics card has to make a program for each kind of drawing in it: each mix of a round corner, a
+    // gradient, a shadow, an icon's shape and so on. The DNA Lab has dozens, and with all of them made when it was opened, that took most of a second. So
+    // they're made ahead: once the farm is played, a copy of each tab is on the page for a moment, too see-through to be seen (.farm-unseen in
+    // farm.css), and its parts are shown a few at a time, so the farm doesn't stop meanwhile. It's a copy of the popup
+    // as it is, so nothing here has to be changed when the lab gets another look
+
+    const UNSEEN_PARTS = 2; // how many are shown at a time
+    const READY_AFTER = 3000; // ms from when it's played, as the farm itself has a lot to draw for the first time too
+    let isLabReady = false; // or on its way to be
+
+    /** Waits for the next frame, and until the browser has nothing better to do and no popup covers the page: what's covered isn't drawn. */
+    async function whenIdle() {
+        do {
+            await new Promise((done) => requestAnimationFrame(() => (window.requestIdleCallback ? requestIdleCallback(done, { timeout: 50 }) : setTimeout(done))));
+        } while (isPlaying && document.querySelector('dialog[open]'));
+    }
+
+    /** A copy of the lab with that tab open, that nothing can find or press. A <div>, as an open <dialog> is taken for a popup. */
+    function copyLab(tab) {
+        const copy = make('div', '', `${labPopup.className} farm-unseen`);
+        copy.setAttribute('open', ''); // what farm.css shows a popup by
+        copy.setAttribute('aria-hidden', 'true');
+        copy.inert = true;
+        copy.append(...labPopup.cloneNode(true).childNodes);
+        for (const panel of copy.querySelectorAll('[role="tabpanel"]')) panel.hidden = panel.id !== `farm-lab-${tab}`;
+        copy.querySelector('[data-farm-lab-foot]').hidden = tab !== 'new'; // as showLabTab() has them
+        for (const part of copy.querySelectorAll('*')) {
+            for (const { name } of [...part.attributes]) if (name === 'id' || name.startsWith('data-farm-')) part.removeAttribute(name);
+        }
+        return copy;
+    }
+
+    /** Fills in all the tabs and draws them where they can't be seen, once per visit, so that the lab opens right away. */
+    async function readyLab() {
+        if (isLabReady) return;
+        isLabReady = true;
+        await new Promise((done) => setTimeout(done, READY_AFTER));
+        const drawn = new Set(); // the kinds of parts that have been shown
+        for (const tab of Object.keys(LAB_TABS)) {
+            await whenIdle();
+            if (!isPlaying) return;
+            if (find(`lab-tab-${tab}`)?.hidden) continue; // there are no lab notes yet
+            LAB_TABS[tab]();
+            const copy = copyLab(tab);
+            labPopup.after(copy);
+            // Two parts are drawn the same way when they and what they're in have the same class and so on. Only the first of each kind is shown
+            const kindOf = (part) => ['class', 'href', 'aria-pressed', 'aria-selected', 'disabled'].reduce((kind, name) => `${kind} ${part.getAttribute(name)}`, part.localName);
+            const parts = [...copy.querySelectorAll('*')].filter((part) => part.getClientRects().length); // without the hidden ones
+            const fresh = parts.filter((part) => {
+                const kind = `${kindOf(part.parentNode)} > ${kindOf(part)}`;
+                part.style.visibility = 'hidden';
+                return !drawn.has(kind) && drawn.add(kind);
+            });
+            while (fresh.length) {
+                await whenIdle();
+                for (const part of fresh.splice(0, UNSEEN_PARTS)) part.style.visibility = 'visible';
+            }
+            await whenIdle();
+            for (const part of parts) part.style.visibility = ''; // some are drawn in another way beside each other
+            await whenIdle();
+            await whenIdle(); // that has been drawn too
+            copy.remove();
+        }
     }
 
     /** The pages found under the vines (CONFIG.vineNotes), and how many are still down there. */
@@ -7146,6 +7218,7 @@
         if (name === 'book') openBook();
         if (name === 'lab' && R.researchedLevels(state) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
+        if (name === 'lab') renderLab(true); // before it's shown, so the browser only has to work out the page once
         if (name !== 'book') root.querySelector(`[data-farm-popup="${name}"]`).showModal();
         if (name === 'market') tipDone('market');
         if (name === 'book') tipDone('book');
@@ -7156,7 +7229,7 @@
         if (name === 'android') tipDone('android');
         if (name === 'contracts') tipDone('contracts');
         if (name === 'buyout') tipDone('buyout');
-        if (isPlaying) render(); // most of the popups are only written while they're open
+        if (isPlaying && name !== 'lab') render(); // most of the popups are only written while they're open. The rest of the page can wait for the next time
         if (name === 'market') root.querySelector('.farm-quote[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 

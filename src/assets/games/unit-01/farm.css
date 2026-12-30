@@ -1592,6 +1592,16 @@
   background: var(--secondary);
 }
 
+/* A copy that's only here so the graphics card has drawn it before the popup is opened (readyLab() in farm.js). With no opacity at all it wouldn't be drawn */
+.farm-unseen {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  opacity: 0.001;
+  pointer-events: none;
+  will-change: opacity;
+}
+
 /* The awning, as on the Shop's icon: 24 stripes (12 on a phone), each with a round end, and sloping back, so it's narrower at the
    top. It's over the top of the panel, so the ends hang down in front of it */
 .farm-awning {
