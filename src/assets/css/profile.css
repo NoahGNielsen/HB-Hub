@@ -411,6 +411,25 @@ a.profile-status:focus-visible {
   opacity: 0.6;
 }
 
+/* Visitors only: the line under the card about what HB Hub is */
+.profile-about {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-3);
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0.75;
+}
+
+.profile-about a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.profile-about a:hover {
+  text-decoration-thickness: 2px;
+}
+
 /* ---------- The status popup (own profile only) ---------- */
 
 .profile-dialog {

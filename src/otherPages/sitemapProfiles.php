@@ -7,7 +7,8 @@
 // "Public" (hbHubProfileIsSearchableSql() in assets/php/userSettings.php). Each one has:
 // - loc: the profile's address, the same as its canonical URL (otherPages/profile.php)
 // - lastmod: the day something visitors see on it last changed (userProfileChangedTimestamp, hbHubProfileChanged()), or
-//   the day the account was made when nothing has since that column was added
+//   the day the account was made when nothing has since that column was added. Never before SITEMAP_PROFILES_PAGE_CHANGED,
+//   the day the profile page itself last changed for visitors
 // - image:image: the profile picture, when they have one
 // On the test sites it lists the main site's profiles, as they share the database, but nothing there is indexed.
 $hbHubSessionOptional = true;
@@ -17,6 +18,9 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userSettings.php';
 
 const SITEMAP_PROFILES_SITE = 'https://hbhub.noahgajnielsen.dk';
 const SITEMAP_PROFILES_MAX = 50000; // the most addresses a sitemap can have
+// The day the text, links or structured data visitors get on every profile (otherPages/profile.php) last changed. Set it
+// to today when changing those, so search engines come back for all of them.
+const SITEMAP_PROFILES_PAGE_CHANGED = '2026-12-31';
 
 $statement = hbHubDatabase()->prepare('SELECT userId, userAvatarAttachmentId,
         DATE_FORMAT(COALESCE(userProfileChangedTimestamp, userCreatedTimestamp), \'%Y-%m-%d\') AS lastmod
@@ -37,7 +41,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 ?>
     <url>
         <loc><?= htmlspecialchars(SITEMAP_PROFILES_SITE . hbHubProfileUrl((int) $sitemapUser['userId']), ENT_XML1) ?></loc>
-        <lastmod><?= $sitemapUser['lastmod'] ?></lastmod>
+        <lastmod><?= max($sitemapUser['lastmod'], SITEMAP_PROFILES_PAGE_CHANGED) ?></lastmod>
 <?php if ($sitemapAvatar !== null): ?>
         <image:image>
             <image:loc><?= htmlspecialchars(SITEMAP_PROFILES_SITE . $sitemapAvatar, ENT_XML1) ?></image:loc>

@@ -6,6 +6,9 @@
 // login" sends visitors straight to the login page. Visitors who aren't logged in ($profileIsVisitor) get it in Danish,
 // like every public page, under the frontpage's top bar (homeNav.php), and never see the class, the Discord username or
 // whether they're online. Deleted accounts have nothing to show, so for visitors they're a 404.
+// Visitors also get a line under the card about what HB Hub is and that it's for students at HANSENBERG, and the
+// description and structured data say the same, so the profiles can be found by searching for the school. It's always
+// about the site, never about where the person goes to school, and says that the school isn't behind it.
 // A ghost-banned user's profile looks the same as always, but gets the noindex too, whatever they chose
 // (hbHubProfileIsSearchable()). Don't write why anywhere in the page, as they aren't told about the ghost ban.
 // Search engines are told that what's on it is made by the user: the ProfilePage structured data says whose name, bio and
@@ -143,8 +146,11 @@ $profileBack = !$profileIsVisitor ? hbHubProfileBackLink($_GET['from'] ?? null) 
 
 // What search engines and link previews get
 $profileBio = trim($profile['userDescription'] ?? '');
+// Goes after a bio, which is cut off so there's always room for it in the 160 characters
+$profileDescriptionEnd = profileText('', ' · HB Hub er lavet af og for elever på HANSENBERG i Kolding.');
 $profileDescription = $profileBio !== ''
-    ? $profile['userName'] . profileText(' on HB Hub: ', ' på HB Hub: ') . preg_replace('/\s+/u', ' ', $profileBio)
+    ? mb_strimwidth($profile['userName'] . profileText(' on HB Hub: ', ' på HB Hub: ') . preg_replace('/\s+/u', ' ', $profileBio),
+        0, 160 - mb_strwidth($profileDescriptionEnd, 'UTF-8'), '…', 'UTF-8') . $profileDescriptionEnd
     : profileText('The profile of ' . $profile['userName'] . ' on HB Hub.', 'Se profilen for ' . $profile['userName']
         . ' på HB Hub, chat- og spilsiden lavet af og for elever på HANSENBERG Tekniske Gymnasium (HTX) i Kolding.');
 $profileCanonicalUrl = PROFILE_SITE . hbHubProfileUrl((int) $profile['userId']);
@@ -162,6 +168,13 @@ $profileStructuredData = json_encode([
         'url' => $profileCanonicalUrl,
     ] + ($profileBio !== '' ? ['description' => $profileBio] : [])
         + ($profileAvatarSrc !== null ? ['image' => PROFILE_SITE . $profileAvatarSrc] : []),
+    // The site the profile is on, and the school that site is about (the same as on the frontpage)
+    'isPartOf' => [
+        '@type' => 'WebSite',
+        'name' => 'HB Hub',
+        'url' => PROFILE_SITE . '/',
+        'about' => ['@type' => 'HighSchool', 'name' => 'HANSENBERG', 'alternateName' => 'HANSENBERG Tekniske Gymnasium', 'url' => 'https://www.hansenberg.dk/'],
+    ],
 ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
 
 // For header.php: the address without ?from=, and Danish under the frontpage's top bar for visitors
@@ -346,6 +359,14 @@ if ($profileIsVisitor) {
                 </p>
             </div>
         </article>
+
+        <?php if ($profileIsVisitor): ?>
+            <!-- What HB Hub is, for anyone who came straight here from a search engine -->
+            <p class="profile-about">
+                HB Hub er en <a href="/#om">chat- og spilside for elever på HANSENBERG</a> Tekniske Gymnasium (HTX) i
+                Kolding. Siden er lavet af elever, og skolen står ikke bag den.
+            </p>
+        <?php endif; ?>
 
         <?php if ($profileAvatarSrc !== null || $profileBannerSrc !== null): ?>
             <!-- The picture viewer: profile.js puts a copy of the clicked picture in it. A click anywhere or Escape closes it. -->
