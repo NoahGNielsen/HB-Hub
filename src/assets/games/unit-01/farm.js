@@ -4888,6 +4888,7 @@
         }
         if (!find('silo').closest('dialog').open) return;
 
+        find('silo').closest('dialog').dataset.stage = hbHubFarmScene.siloStage(state); // it's as broken as the silo on the farm (farm.css)
         renderAutoSell(now);
         put('silo-popup-count', `${number(count)} / ${number(cap)}`);
         find('silo-full').hidden = count < cap;
@@ -5702,7 +5703,9 @@
     }
 
     function renderBarnPopup() {
-        if (!find('barn-throws').closest('dialog').open) return;
+        const popup = find('barn-throws').closest('dialog');
+        if (!popup.open) return;
+        popup.dataset.stage = scene.barnStage(state); // it's as broken as the barn on the farm (farm.css)
         const [count, cap] = [R.barnCount(state), R.barnCap(state)];
         put('barn-popup-count', `${number(count)} / ${number(cap)}`);
         find('barn-full').hidden = count < cap;

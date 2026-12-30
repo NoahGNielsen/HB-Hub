@@ -1,0 +1,11 @@
+<!-- Two buckets of red paint, on the beam of the Barn popup in Growth out of hand (.farm-barn in farm.css) in chapter 3 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="62" height="34" viewBox="0 0 62 34">
+<path d="M2 6 26 6 22 32 6 32Z" fill="#6e7a88"/>
+<path d="M2 6 17 6 15 32 6 32Z" fill="#c3ccd6"/>
+<ellipse cx="14" cy="6" rx="12" ry="4" fill="#c3ccd6"/><ellipse cx="14" cy="6" rx="9.5" ry="2.8" fill="#b5402f"/>
+<path d="M7 8 11 9 10.6 17 9 19 7.6 16Z" fill="#b5402f"/>
+<path d="M34 6 58 6 54 32 38 32Z" fill="#6e7a88"/>
+<path d="M34 6 49 6 47 32 38 32Z" fill="#c3ccd6"/>
+<ellipse cx="46" cy="6" rx="12" ry="4" fill="#c3ccd6"/><ellipse cx="46" cy="6" rx="9.5" ry="2.8" fill="#b5402f"/>
+<path d="M39 8 43 9 42.6 17 41 19 39.6 16Z" fill="#b5402f"/>
+</svg>

@@ -66,6 +66,7 @@
 //   isOwnerHere(), isOwnerAround() whether he stands by the android (or outside his house after ownerOpens()), and whether he's on the farm at all
 //   (hbHubFarmScene.androidPicture(canvas, pose) draws just the android, for the Android popup, hatPicture() and paintPicture() its hats and cans of paint, and ownerPicture(canvas, face) Niels' face, for his talks.
 //   hbHubFarmScene.siloStage(s) is how far Niels is with fixing the first silo in that game: 0 is a bit broken, 1 patched up and 2 finished, from chapter 3)
+//   barnStage(s)                   the same for the barn: 0 is falling apart, 1 patched up, 2 with a new roof and its front painted, and 3 finished (from chapter 4, or once a Bigger Barn is bought)
 //   earshot(tile), hum(s, now)     for the sounds (farmSounds.js): how well something on that tile can be heard, and how much there is to hear of the drones and the
 //                                  trucks in the game s, as {drones, trucks}. Each is {near, aside}: near is 0 (far outside the picture) to 1, aside -1 (left) to 1
 //   burst(tile, kind, id)          bits flying: soil, water, leaf, weed, sick, gold, fruit (of that crop), vine (in the colours of that crop) or fertiliser (of that kind)
@@ -8981,7 +8982,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, cropOn, harvest, tally, GIANT_WAIT: CUT_MS + GIANT_MS, takeContract, earshot, hum, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, cropOn, harvest, tally, GIANT_WAIT: CUT_MS + GIANT_MS, takeContract, earshot, hum, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround, barnStage };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture, siloStage, droneColour: (kind) => (DRONE[kind] ?? DRONE.drone)[0] });
 })();

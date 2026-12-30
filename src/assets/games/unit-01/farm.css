@@ -4600,6 +4600,61 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   outline-color: var(--text);
 }
 
+/* As long as the silo on the farm is broken, the popup is too: data-stage is siloStage() in farmScene.js, set by farm.js. 0 has rust and holes in the
+   roof and the wall, and 1 new plates over them. There's nothing here for 2, when it's finished. The colours are the scene's */
+.farm-silo[data-stage="0"] .farm-dome {
+  background: url("/assets/games/unit-01/siloRoofBroken.svg") 0 0 / 100% 100%, url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
+}
+
+.farm-silo[data-stage="0"] .farm-dome::before {
+  background: linear-gradient(90deg, #8a5a40 14%, transparent 34% 72%, #8a5a40 90%), linear-gradient(90deg, #7b7672, #c3bfba 35%, #6b6662);
+}
+
+.farm-silo[data-stage="0"] .farm-dome::after {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.25), transparent 45%, rgba(0, 0, 0, 0.3)),
+    linear-gradient(90deg, #8a5a40 4%, transparent 9% 17%, #a06d4c 22% 29%, transparent 36% 56%, #8a5a40 61% 66%, transparent 74% 84%, #623d2c 93%),
+    linear-gradient(90deg, #7a8695, #d3dae1 35%, #6e7a88);
+}
+
+.farm-silo[data-stage="0"] .farm-window-head {
+  background: url("/assets/games/unit-01/siloWallBroken.svg") 36% 14px no-repeat;
+}
+
+.farm-silo[data-stage="0"] .farm-silo-room {
+  background:
+    url("/assets/games/unit-01/siloRust.svg") 0 0 repeat-x,
+    url("/assets/games/unit-01/siloRustFoot.svg") 0 100% repeat-x;
+}
+
+/* The rings on the pipe */
+.farm-silo[data-stage="0"] .farm-window-foot {
+  --ring: linear-gradient(#623d2c, #a06d4c 28%, #8a5a40 62%, #532f26);
+  background:
+    var(--ring) 60px 50% / 14px 44px no-repeat,
+    var(--ring) calc(100% - 60px) 50% / 14px 44px no-repeat,
+    var(--pipe) 0 50% / 100% 32px no-repeat,
+    var(--farm-dark);
+}
+
+.farm-silo[data-stage="1"] .farm-dome {
+  background:
+    url("/assets/games/unit-01/siloLadder.svg") 87% 100% no-repeat,
+    url("/assets/games/unit-01/siloRoofPatched.svg") 0 0 / 100% 100%,
+    url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
+}
+
+.farm-silo[data-stage="1"] .farm-window-head {
+  background: url("/assets/games/unit-01/siloWallPatched.svg") 36% 14px no-repeat;
+}
+
+@media (max-width: 600px) {
+  .farm-silo:is([data-stage="0"], [data-stage="1"]) .farm-window-head {
+    background-position-y: 11px;
+    background-size: 108px auto; /* over the line with the coins */
+  }
+}
+
 /* The Barn: its red front, with the roof and the hay loft on top, and the door open. The beam over the door shows how full it is, and in there
    everything stands in crates on shelves. The floor in front has what's done with the chosen crate */
 .farm-barn {
@@ -4916,6 +4971,99 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   box-shadow: none;
   color: rgba(255, 244, 224, 0.6);
   cursor: not-allowed;
+}
+
+/* As long as the barn on the farm is broken, the popup is too: data-stage is barnStage() in farmScene.js, set by farm.js. 0 has holes and
+   rust, 1 planks over the holes and a tarpaulin on the roof, and 2 a new roof and new paint, but not beside the door yet. There's nothing
+   here for 3, when it's finished. The colours are the scene's */
+.farm-barn:is([data-stage="0"], [data-stage="1"]) {
+  --farm-trim: #b9ab95;
+  --farm-board-edge: #532f26;
+  --secondary: #875446;
+}
+
+/* What can be pressed stays as it is, or it looks switched off */
+.farm-barn[data-stage] :is(.farm-crate, .farm-throws) {
+  --farm-trim: #f0e4d4;
+}
+
+.farm-barn[data-stage="0"] {
+  --farm-roof-worn: url("/assets/games/unit-01/barnRoofBroken.svg");
+  --farm-wall-worn: url("/assets/games/unit-01/barnWallBroken.svg");
+  --farm-side-worn: url("/assets/games/unit-01/barnSideBroken.svg");
+}
+
+.farm-barn[data-stage="1"] {
+  --farm-roof-worn: url("/assets/games/unit-01/barnRoofPatched.svg");
+  --farm-wall-worn: url("/assets/games/unit-01/barnWallPatched.svg");
+  --farm-side-worn: url("/assets/games/unit-01/barnSidePatched.svg");
+}
+
+.farm-barn:is([data-stage="0"], [data-stage="1"]) .farm-gable {
+  background: var(--farm-roof-worn) 0 0 / 100% 100%;
+}
+
+.farm-barn:is([data-stage="0"], [data-stage="1"]) .farm-window-head {
+  background: var(--farm-wall-worn) 0 0 / 100% 100%;
+}
+
+.farm-barn:is([data-stage="0"], [data-stage="1"]) .farm-window-body {
+  background:
+    var(--farm-side-worn) 0 58% / 24px 120px no-repeat,
+    var(--farm-side-worn) 100% 38% / 24px 120px no-repeat,
+    linear-gradient(90deg, var(--farm-board-edge) 2px, transparent 0) 0 0 / calc(100% / 22) 100%,
+    var(--secondary);
+}
+
+/* The hatch has lost its hay and hangs, the board over the door is chipped, and light comes in through the holes */
+.farm-barn[data-stage="0"] .farm-gable::after {
+  background: #1b2530;
+  transform: rotate(-3deg);
+}
+
+.farm-barn[data-stage="0"] .farm-beam {
+  background: none;
+  box-shadow: none;
+}
+
+.farm-barn[data-stage="0"] .farm-beam::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(transparent calc(100% - 5px), rgba(46, 27, 14, 0.22) 0), var(--farm-trim);
+  clip-path: polygon(0 0, 62% 0, 62.6% 4px, 64% 0, 100% 0, 100% 40%, calc(100% - 7px) 52%, calc(100% - 3px) 64%, calc(100% - 13px) 100%, 31% 100%, 30% calc(100% - 5px), 28.5% 100%, 9px 100%, 4px 76%, 0 70%);
+}
+
+.farm-barn:is([data-stage="0"], [data-stage="1"]) .farm-beam-full {
+  color: #7a1608;
+}
+
+.farm-barn[data-stage="0"] .farm-window-scroll {
+  background:
+    linear-gradient(112deg, transparent 22%, rgba(255, 236, 190, 0.13) 22.3% 27%, transparent 27.3% 33%, rgba(255, 236, 190, 0.09) 33.3% 35%, transparent 35.3% 64%, rgba(255, 236, 190, 0.11) 64.3% 70%, transparent 70.3%),
+    #2a1a12;
+}
+
+.farm-barn[data-stage="0"] .farm-window-foot {
+  background:
+    url("/assets/games/unit-01/weeds.svg") 0 0 no-repeat,
+    url("/assets/games/unit-01/weeds.svg") 100% 0 no-repeat,
+    linear-gradient(rgba(0, 0, 0, 0.3), transparent 12px),
+    #5b3d28;
+}
+
+.farm-barn[data-stage="2"] .farm-window-head {
+  background: url("/assets/games/unit-01/barnPaint.svg") 62% 100% no-repeat;
+}
+
+/* Down from where he has got to with the brush, it's still the old boards */
+.farm-barn[data-stage="2"] .farm-window-body {
+  background:
+    url("/assets/games/unit-01/barnSidePatched.svg") 0 72% / 24px 120px no-repeat,
+    url("/assets/games/unit-01/barnSidePatched.svg") 100% 72% / 24px 120px no-repeat,
+    linear-gradient(90deg, #6f2219 2px, transparent 0) 0 0 / calc(100% / 22) 100%,
+    linear-gradient(var(--secondary) 45%, #875446 0);
 }
 
 /* Goods: a farm kitchen. A copper hood with what hangs under it over a tiled wall, the machines on a wooden worktop, which are the tabs, and

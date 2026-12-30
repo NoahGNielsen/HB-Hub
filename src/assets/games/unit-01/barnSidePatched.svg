@@ -1,0 +1,16 @@
+<!-- Planks over the hole beside the door, on the Barn popup in Growth out of hand (.farm-barn in farm.css) in chapters 2 and 3 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="120" viewBox="0 0 24 120">
+<path d="M0 0 24 0 24 120 0 120Z" fill="#736959"/>
+<path d="M0 17 24 19 24 39 0 37Z" fill="#70492a"/>
+<path d="M0 19 24 21 24 36 0 34Z" fill="#9b6a3e"/>
+<circle cx="6" cy="27" r="1.6" fill="#70492a"/>
+<circle cx="18" cy="28" r="1.6" fill="#70492a"/>
+<path d="M0 45 24 47 24 67 0 65Z" fill="#70492a"/>
+<path d="M0 47 24 49 24 64 0 62Z" fill="#b98451"/>
+<circle cx="6" cy="55" r="1.6" fill="#70492a"/>
+<circle cx="18" cy="56" r="1.6" fill="#70492a"/>
+<path d="M0 73 24 75 24 95 0 93Z" fill="#70492a"/>
+<path d="M0 75 24 77 24 92 0 90Z" fill="#9b6a3e"/>
+<circle cx="6" cy="83" r="1.6" fill="#70492a"/>
+<circle cx="18" cy="84" r="1.6" fill="#70492a"/>
+</svg>
