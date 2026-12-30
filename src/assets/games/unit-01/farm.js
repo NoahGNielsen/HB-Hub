@@ -6676,15 +6676,15 @@
         const task = chapter?.tasks.find((one) => R.taskCount(state, one) < one.count);
         const line = !chapter ? ['proud', 'You\'re asking me? You own the place now. But I\'d buy more land. You can never have enough of it.']
             : task ? ['happy', task.help]
-                : ['proud', 'You\'ve done all of it! Press Go on at the top, and we\'ll see what comes next.'];
+                : ['proud', 'You\'ve done all of it! Press Go on at the top when you\'re ready, and we\'ll see what comes next.'];
         const [extra] = task ? [] : extras();
-        if (extra && chapter) line[1] = 'You\'ve done all of it! You can press Go on at the top. But there\'s something you could get first.';
+        if (extra && chapter) line[1] = 'You\'ve done all of it! You can press Go on at the top when you\'re ready. But first, there\'s something I think you\'d like.';
         startTalk(null, extra ? [line, TREE[extra].tempts] : [line]);
     }
 
     const AT_HOME = [ // what he says when the player taps his house, one of them each time
         `Can I help you? Open Progress and tap Ask ${CONFIG.owner.name}, and I'll come over.`,
-        `Do you need help? Then open Progress and tap Ask ${CONFIG.owner.name}.`,
+        `There you are! If you need help, open Progress and tap Ask ${CONFIG.owner.name}. I'm glad to come over.`,
     ];
     let calls = 0; // how many times they have
 
