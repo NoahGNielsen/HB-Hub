@@ -187,7 +187,7 @@ if ($profileIsVisitor) {
     <?php if ($profileBannerSrc !== null): ?>
         <script src="/assets/js/jxlImages.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/jxlImages.js') ?>" defer></script>
     <?php endif; ?>
-    <title><?= htmlspecialchars($profile['userName']) ?><?= profileText('', ' - profil') ?> - HB Hub</title>
+    <title><?= htmlspecialchars($profile['userName']) ?><?= profileText('', ' - Profil') ?> - HB Hub</title>
     <meta name="description" content="<?= htmlspecialchars(mb_strimwidth($profileDescription, 0, 160, '…', 'UTF-8')) ?>">
     <?php if (!hbHubProfileIsSearchable($profile)): ?>
         <!-- Blocked from search engines, or only for logged in users -->
