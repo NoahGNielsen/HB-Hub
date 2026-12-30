@@ -7234,7 +7234,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post:modal {
   --farm-site: 0px;
   --farm-logo: 190px;
-  --farm-words: 6; /* Save too, and the two that Quit turns into */
+  --farm-words: 5; /* Save too */
 }
 
 .farm-post::backdrop {
@@ -7298,9 +7298,33 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   list-style: none;
 }
 
-/* Quit Game, until Quit is pressed. Its place is kept, so the logo and the words stay where they are */
-.farm-planks .is-folded {
+/* Quit's question while playing (is-asking) has its words in the same place, so the logo stays where it is */
+.farm-post-words {
+  display: grid;
+  align-items: start;
+}
+
+.farm-post-words > * {
+  grid-area: 1 / 1;
+}
+
+.farm-post.is-asking .farm-post-words > .farm-planks,
+.farm-post:not(.is-asking) .farm-post-where {
   visibility: hidden;
+}
+
+/* Lettered as the words, but it isn't one to press */
+.farm-post-question {
+  min-height: var(--farm-word);
+  margin: 0 0 6px;
+  padding: 0 0 0 30px;
+  color: #fff3d6;
+  font-size: calc(var(--farm-word) * 0.68);
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: 0 3px 0 #17331f;
+  -webkit-text-stroke: 8px #17331f;
+  paint-order: stroke fill;
 }
 
 /* The words are lettered as the logo: cream, with its dark green around them */
@@ -7368,7 +7392,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%, 9px 50%);
 }
 
-.farm-planks:has(.is-on:disabled) + .farm-plank-wood {
+.farm-post-words:has(.is-on:disabled) + .farm-plank-wood {
   opacity: 0.55; /* as the word */
 }
 
