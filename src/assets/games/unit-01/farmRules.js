@@ -104,8 +104,10 @@
 // - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
 //   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
-// - owned: the other farms the player has bought, in the order they were: {farm, paid, got, avoids}, its number in CONFIG.farms,
-//   what it cost, the coins its commission has paid so far and the crops the player asked it to stay out of (see "Buying farms")
+// - owned: the other farms the player has bought, in the order they were: {farm, paid, got, avoids, field, glass, drones, sellAt, kept}, its number in CONFIG.farms,
+//   what it cost (with what has been built there), the coins its commission has paid so far and the crops the player asked it to stay out of (see "Buying farms").
+//   How the player has it run: field: the crop on each part of its field, null for what the farmer picks. glass and drones: how many greenhouses and
+//   drones it has. sellAt: the percent of the usual price it sells at, or null for any price. kept: [[crop, how much]], what's in its silo (see "Running a bought farm")
 // - tapTime: the tap limit. played, lastAction: playing time. milestones: {what: the playing time it was bought at}. loadedAt: when the player last started over or
 //   loaded it from a save slot, or 0. Only the server uses it: moves from before that were done on another farm (hbHubFarmSync() in farm.php).
 //   slot: the number of the save slot it saves itself in, which is the last one it was saved in or loaded from, or 0 (slots.php). Only the server changes it
@@ -2111,7 +2113,7 @@
         }
 
         /** How many of the other farms sell the crop. */
-        const sellers = (s, crop) => s.farms.filter((id) => id === crop).length;
+        const sellers = (s, crop) => s.farms.filter((id, n) => cropsOf(s, n).includes(crop)).length;
 
         /** The market of a new game: the farms spread evenly, and every storage as full as the others, so every price is the usual one. */
         function openMarket(s) {
@@ -2202,8 +2204,12 @@
             });
             s.farms.forEach((id, n) => {
                 if ((s.rounds + n) % CONFIG.farmHarvest !== 0) return;
-                const factory = bestFactory(s, id);
                 const owned = s.owned.find((one) => one.farm === n);
+                if (owned && !isAsBefore(owned)) {
+                    bringLoad(s, owned);
+                    return;
+                }
+                const factory = bestFactory(s, id);
                 if (owned) { // the player's part, at the price from before the load lowers it
                     const coins = commissionOf(loadWorth(s, id, factoryPrice(s, factory, id)));
                     owned.got += coins;
@@ -2241,6 +2247,113 @@
 
         /** The player's part of what a bought farm's load sold for. */
         const commissionOf = (worth) => Math.floor(worth * CONFIG.commission / 10000);
+
+        // ----- Running a bought farm (the moves "field", "house", "crew" and "least"; the numbers are explained at HBHUB_FARM_FIELD_PARTS in farm.php).
+        // It's run by what the player has chosen, not by hand: nothing about its tiles is saved, and it only does something when it brings a load, in marketRound().
+        // Its field has CONFIG.fieldParts parts, each with a crop the player chose or the one the farmer picks (s.farms, which goes on as before). A
+        // farmer's part brings its part of an ordinary load, and a chosen one no more than what would really have grown there since the last load.
+        // Greenhouses stand on the first parts, one on each, and what only grows under glass can only be chosen there. Each drone makes all of it a bit more.
+        // With sellAt the farm keeps what pays less than that in its silo, up to CONFIG.farmKeeps loads of it, and then leaves the rest in the field.
+        // What it keeps is sold a load at a time, so each one sees what the last did to the price. A farm where nothing has been
+        // chosen goes on exactly as before (isAsBefore()). Amounts are in millionths of a storage, as a slow crop's part is a tiny bit of one.
+
+        const isAsBefore = ({ field, drones, sellAt, kept }) => drones === 0 && sellAt === null && kept.length === 0 && field.every((crop) => crop === null);
+
+        /** What a part of a farm's field brings at most each time. */
+        const partMost = ({ drones }) => Math.floor(Math.floor(CONFIG.farmLoad * 1000 / CONFIG.fieldParts) * (100 + drones * CONFIG.farmDroneMore) / 100);
+
+        /** What that part of the bought farm brings with that crop, or with the farmer's own pick when it's null. */
+        function partLoad(one, crop) {
+            const most = partMost(one);
+            if (crop === null) return most;
+            const { grow, count: [least, highest], fills, regrow = 0, times = 1 } = CROPS[crop];
+            const grown = Math.floor(CONFIG.fieldTiles * (least + highest) * times * CONFIG.farmHarvest * CONFIG.marketMs * fills * 1000 / (2 * (grow + (times - 1) * regrow)));
+            return Math.min(most, Math.floor(grown * (100 + one.drones * CONFIG.farmDroneMore) / 100));
+        }
+
+        /** What the bought farm harvests for its next load: [[crop, how much], ...], with the parts that have the same crop as one. */
+        function fieldLoad(s, one) {
+            const load = [];
+            for (const crop of one.field) {
+                const id = crop ?? s.farms[one.farm];
+                const same = load.find(([other]) => other === id);
+                if (same) same[1] += partLoad(one, crop);
+                else load.push([id, partLoad(one, crop)]);
+            }
+            return load;
+        }
+
+        /** What that much of the crop sells for at that price, in thousandths of its usual one. */
+        const amountWorth = (s, crop, amount, price) => Math.floor(Math.floor(Math.floor(CROPS[crop].sells * amount / CROPS[crop].fills) * marketSize(s) / 1000) * price / 1000000);
+
+        /** The bought farm's turn to bring a load: it sells what pays enough, both the new harvest and what it kept, and keeps the rest. */
+        function bringLoad(s, one) {
+            const lots = one.kept.map(([crop, amount]) => [crop, amount, amount, 0]); // [crop, how much, how much of it that can be kept, how much is new]
+            for (const [crop, amount] of fieldLoad(s, one)) {
+                let lot = lots.find(([other]) => other === crop);
+                if (!lot) lots.push(lot = [crop, 0, 0, 0]);
+                lot[1] += amount;
+                lot[2] = Math.max(lot[2], amount * CONFIG.farmKeeps);
+                lot[3] = amount;
+            }
+            let coins = 0;
+            for (const lot of lots) {
+                const [crop, , , fresh] = lot;
+                const load = Math.max(fresh, partMost(one));
+                while (lot[1] > 0) {
+                    const factory = bestFactory(s, crop);
+                    const price = factoryPrice(s, factory, crop);
+                    if (one.sellAt !== null && price < one.sellAt * 10) break;
+                    const amount = Math.min(load, lot[1]);
+                    coins += commissionOf(amountWorth(s, crop, amount, price));
+                    deliver(s, factory, crop, Math.floor(amount / 1000));
+                    lot[1] -= amount;
+                }
+            }
+            one.got += coins;
+            earn(s, coins);
+            let room = partMost(one) * CONFIG.fieldParts * CONFIG.farmKeeps;
+            one.kept = [];
+            for (const [crop, left, most] of lots) {
+                const amount = Math.min(left, most, room);
+                if (amount > 0) one.kept.push([crop, amount]);
+                room -= amount;
+            }
+        }
+
+        /** How full the silo of a bought farm is, 0 to 1. Only here: it's for the picture and the popup. */
+        const keptPart = (one) => Math.min(1, one.kept.reduce((sum, [, amount]) => sum + amount, 0) / (partMost(one) * CONFIG.fieldParts * CONFIG.farmKeeps));
+
+        /** The crops farm n sells now: the farmer's own pick, or what the player chose for a bought one. */
+        const cropsOf = (s, n) => [...new Set((s.owned.find((one) => one.farm === n)?.field ?? [null]).map((crop) => crop ?? s.farms[n]))];
+
+        /** What that part of the bought farm would pay the player a load with that crop, at the price now. Only here. */
+        const partPays = (s, one, crop) => commissionOf(amountWorth(s, crop ?? s.farms[one.farm], partLoad(one, crop), marketPrice(s, crop ?? s.farms[one.farm])));
+
+        /** What farm n's next harvest pays the player, or would if they had bought it, at the prices now: 0 when nothing in it pays the lowest price. Only here. */
+        function loadPays(s, n) {
+            const one = s.owned.find(({ farm }) => farm === n);
+            if (!one || isAsBefore(one)) return commissionOf(loadWorth(s, s.farms[n], marketPrice(s, s.farms[n])));
+            return fieldLoad(s, one).reduce((sum, [crop, amount]) => {
+                const price = marketPrice(s, crop);
+                return one.sellAt !== null && price < one.sellAt * 10 ? sum : sum + commissionOf(amountWorth(s, crop, amount, price));
+            }, 0);
+        }
+
+        /** Whether a bought farm can have greenhouses: once the player has unlocked something that only grows in one. */
+        const isHouseOnSale = (s) => CROP_IDS.some((id) => CROPS[id].glass && isOpen(s, id));
+
+        /** What the next greenhouse or drone there costs, or null when there are no more. */
+        const farmHouseCost = (one) => CONFIG.farmHouseCosts[one.glass] ?? null;
+        const farmDroneCost = (one) => CONFIG.farmDroneCosts[one.drones] ?? null;
+
+        /** Why that crop can't be on that part of the bought farm's field, or null when it can. */
+        function cantSow(s, one, part, crop) {
+            if (!Number.isInteger(part) || part < 0 || part >= CONFIG.fieldParts) return 'cantSow';
+            if (crop === null) return null;
+            if (!isKey(CROPS, crop) || !isTraded(s, crop) || (CROPS[crop].glass && !isOpen(s, crop))) return 'cantSow';
+            return CROPS[crop].glass && part >= one.glass ? 'needsHouse' : null;
+        }
 
         // ----- The Auto Trader ('trader' in the shop). Right after each round of the market it sells what's in the silo of
         // every crop that pays at least s.sellAt percent of its usual price (null: it sells nothing), with the hot crop and a
@@ -3800,7 +3913,7 @@
                 if (price === null) return no('soldOut');
                 if (s.coins < price) return no('coins');
                 s.coins -= price;
-                s.owned.push({ farm: n, paid: price, got: 0, avoids: [] });
+                s.owned.push({ farm: n, paid: price, got: 0, avoids: [], field: Array(CONFIG.fieldParts).fill(null), glass: 0, drones: 0, sellAt: null, kept: [] });
                 s.milestones[`buyout${s.owned.length}`] = s.played;
                 return { coins: -price };
             },
@@ -3813,6 +3926,52 @@
                 const avoids = CROP_IDS.filter((id) => crops.includes(id)); // always in the same order, and each of them once
                 if (avoids.join() === avoidsOf(s, n).join()) return no('cantAvoid');
                 s.owned.find((one) => one.farm === n).avoids = avoids;
+                return {};
+            },
+
+            // ["field", farm, part, crop]: that part of the bought farm's field has that crop from now on, or the farmer's own pick with null
+            field(s, n, part, crop = null) {
+                const one = s.owned.find(({ farm }) => farm === n);
+                if (!one) return no('notYours');
+                const why = cantSow(s, one, part, crop);
+                if (why) return no(why);
+                if (one.field[part] === crop) return no('cantSow');
+                one.field[part] = crop;
+                return {};
+            },
+
+            // ["house", farm]: build a greenhouse there, on the first part without one
+            house(s, n) {
+                const one = s.owned.find(({ farm }) => farm === n);
+                if (!one) return no('notYours');
+                const price = isHouseOnSale(s) ? farmHouseCost(one) : null;
+                if (price === null) return no('soldOut');
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                one.paid += price;
+                one.glass++;
+                return { coins: -price };
+            },
+
+            // ["crew", farm]: buy a drone for that farm
+            crew(s, n) {
+                const one = s.owned.find(({ farm }) => farm === n);
+                if (!one) return no('notYours');
+                const price = farmDroneCost(one);
+                if (price === null) return no('soldOut');
+                if (s.coins < price) return no('coins');
+                s.coins -= price;
+                one.paid += price;
+                one.drones++;
+                return { coins: -price };
+            },
+
+            // ["least", farm, percent]: that farm only sells what pays at least that many percent of its usual price, or at any price with null
+            least(s, n, percent = null) {
+                const one = s.owned.find(({ farm }) => farm === n);
+                if (!one) return no('notYours');
+                if (percent !== null && (!Number.isInteger(percent) || percent < 1 || percent > CONFIG.farmLeastMost)) return no('cantSellAt');
+                one.sellAt = percent;
                 return {};
             },
 
@@ -4164,7 +4323,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off
@@ -4229,7 +4388,7 @@
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherFor, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
-            isFarmOwned, avoidsOf, isBuyoutOpen, isPaintOpen, buyoutCost, loadWorth, commissionOf,
+            isFarmOwned, avoidsOf, isAsBefore, partMost, partLoad, amountWorth, keptPart, cropsOf, partPays, loadPays, isHouseOnSale, farmHouseCost, farmDroneCost, cantSow, isBuyoutOpen, isPaintOpen, buyoutCost, loadWorth, commissionOf,
             seedOf, researched, researchedLevels, researchCost, researchMs, inResearch, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying, purgeArea,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins, income,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,

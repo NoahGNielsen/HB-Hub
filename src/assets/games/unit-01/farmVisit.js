@@ -7,11 +7,13 @@
 //   hello                  what its farmer says when the player gets there
 //   draw(state, now, how)  draws it as it is now in the player's game, state. how: the scene's draw() options
 //   drawFarmer(canvas)     the farmer's face, for the box they talk in
+//   tilesOf(part)          the tiles of that part of the field, 0 to CONFIG.fieldParts - 1 (see "Running a bought farm" in farmRules.js), to show which one is meant
 // hbHubFarmVisit.lookOf(icon) is that farm's part of LOOKS, and hbHubFarmVisit.drawFarmer(canvas, icon) draws its farmer's face: both for the Farms popup.
 // hbHubFarmVisit.guestOf(icon) is what its scene takes as guest, and hbHubFarmVisit.dressed(look) the same for a look that isn't in LOOKS: the farms behind the start screen (farmTitle.js).
 //
-// Only two things about a farm are in the save: the crop it grows and when its next load is. So everything else here follows those: the field grows
-// from the last load to the next one, all of it is harvested when the load is sold, and it changes when the farm picks another crop. How each farm looks
+// Nothing about the field's tiles is in the save, only the crop the farm picks, when its next load is and what the player has chosen there (state.owned): the crop
+// on each part of the field, the greenhouses, the drones and what's in the silo. So everything here follows those: the field grows
+// from the last load to the next one, all of it is harvested when the load comes, and it changes with the crops. How each farm looks
 // is in LOOKS, by its icon in CONFIG.farms.
 (() => {
     /** That colour with some of another one in it, both as "#rrggbb". part: how much, 0 to 1. */
@@ -136,6 +138,7 @@
     };
 
     const WIDE = ['turbine', 'giantSprinkler']; // the things that are 2x2
+    const CREW = ['harvestDrone', 'plantDrone', 'waterDrone']; // what the 1st, 2nd and 3rd drone the player buys for a farm look like
     const JOB = { harvestDrone: 'h', plantDrone: 'p', waterDrone: 'w', tillDrone: 't', feedDrone: 'f' }; // what each kind of drone does there
     const FLIGHT = [6000, 2600]; // the ms a drone is about each tile, and the part of that it's on its way
     const BURSTS = 14; // on how many tiles something flies up when the field is harvested
@@ -162,40 +165,70 @@
         if (look.mill) farm.machines.mill.doneAt = Infinity; // its sails turn all the time
         const empty = farm.tiles.find(Boolean);
 
-        let crop = null; // what the field is laid out for now
-        let planted = []; // the tiles it grows on: [tile, how much sooner than the slowest it's ripe, 0 to 1]
+        let laid = null; // what the field is laid out for now: its beds as text
+        let planted = []; // the tiles something grows on: [tile, how much sooner than the slowest it's ripe, 0 to 1, crop]
         let got = null; // what the farm had paid the player in the last picture, to tell when a load is sold
 
-        /** The field with that crop: in greenhouses when it only grows there. */
-        function layOut(id) {
-            crop = id;
-            const things = new Map();
-            const isGlass = Boolean(CONFIG.crops[id].glass);
-            if (!isGlass) {
-                for (const [what, col, row] of look.things ?? []) {
-                    const parts = WIDE.includes(what) ? [[0, 0, 1], [1, 0, 2], [0, 1, 3], [1, 1, 4]] : [[0, 0, true]];
-                    for (const [right, down, value] of parts) things.set((row + down) * STRIDE + col + right, [what, value]);
-                }
-                if (look.sprinklers) for (let row = 1; row < rows; row += 4) for (let col = 1; col < cols; col += 4) things.set(row * STRIDE + col, ['sprinkler', true]);
-            }
+        /** The columns and rows of a part of the field, as [left, top, how many columns, how many rows]: the first two are at the back, where a greenhouse hides nothing. */
+        function placeOf(part) {
+            const [halfCols, halfRows] = [Math.ceil(cols / 2), Math.ceil(rows / 2)];
+            const [right, down] = [part % 2, Math.floor(part / 2) % 2];
+            return [right * halfCols, down * halfRows, right ? cols - halfCols : halfCols, down ? rows - halfRows : halfRows];
+        }
+
+        const tilesIn = ([left, top, wide, high]) => Array.from({ length: wide * high }, (_, k) => (top + Math.floor(k / wide)) * STRIDE + left + k % wide);
+
+        /**
+         * What grows where: [{place, crop, glass}], one bed for the whole field, or one for each part when the player has chosen something for them.
+         * glass: whether one of the greenhouses the player has built stands over it.
+         */
+        function bedsOf(game) {
+            const one = game.owned.find(({ farm: number }) => number === n);
+            const own = game.farms[n];
+            if (!one || (one.glass === 0 && one.field.every((crop) => crop === null))) return [{ place: [0, 0, cols, rows], crop: own, glass: false }];
+            return one.field.map((crop, part) => ({ place: placeOf(part), crop: crop ?? own, glass: part < one.glass }));
+        }
+
+        /** The greenhouses over a bed: one over all of it, or the farmer's own of the usual size when it only grows there, as many as there's room for. */
+        function housesOver({ place: [left, top, wide, high], crop, glass }) {
+            const house = (col, row, shape) => ({ at: row * STRIDE + col, on: true, lit: true, shape });
             const size = CONFIG.greenhouseSize;
-            farm.greenhouses = [];
-            if (isGlass) for (let row = 0; row + size <= rows; row += size) for (let col = 0; col + size <= cols; col += size) farm.greenhouses.push({ at: row * STRIDE + col, on: true, lit: true, shape: null });
+            if (!glass && !CONFIG.crops[crop].glass) return [];
+            if (glass || wide < size || high < size) return [house(left, top, Array.from({ length: high }, () => [[0, wide]]))];
+            const houses = [];
+            for (let row = 0; row + size <= high; row += size) for (let col = 0; col + size <= wide; col += size) houses.push(house(left + col, top + row, null));
+            return houses;
+        }
+
+        /** The field with those beds, and what else stands there where there's no greenhouse in the way. */
+        function layOut(beds) {
+            farm.greenhouses = beds.flatMap(housesOver);
+            const isInside = (i) => R.houseOf(farm, i) !== -1;
+            const things = new Map();
+            for (const [what, col, row] of look.things ?? []) {
+                const parts = WIDE.includes(what) ? [[0, 0, 1], [1, 0, 2], [0, 1, 3], [1, 1, 4]] : [[0, 0, true]];
+                const at = parts.map(([right, down, value]) => [(row + down) * STRIDE + col + right, value]);
+                if (!at.some(([i]) => isInside(i))) for (const [i, value] of at) things.set(i, [what, value]);
+            }
+            if (look.sprinklers) {
+                for (let row = 1; row < rows; row += 4) for (let col = 1; col < cols; col += 4) if (!isInside(row * STRIDE + col)) things.set(row * STRIDE + col, ['sprinkler', true]);
+            }
             farm.power.turbine = [...things.values()].filter(([what, value]) => what === 'turbine' && value === 1).length;
             planted = [];
-            farm.tiles.forEach((tile, i) => {
-                if (!tile) return;
-                const thing = things.get(i);
-                const grows = !thing && (!isGlass || R.houseOf(farm, i) !== -1);
-                farm.tiles[i] = { ...empty, tilled: grows, wetUntil: grows ? Infinity : 0, crop: grows ? id : null, ...(thing ? { [thing[0]]: thing[1] } : {}) };
-                if (grows) planted.push([i, R.random(i, 1, 78)]);
-            });
+            for (const { place, crop } of beds) {
+                for (const i of tilesIn(place)) {
+                    const thing = things.get(i);
+                    const grows = !thing && (!CONFIG.crops[crop].glass || isInside(i));
+                    farm.tiles[i] = { ...empty, tilled: grows, wetUntil: grows ? Infinity : 0, crop: grows ? crop : null, ...(thing ? { [thing[0]]: thing[1] } : {}) };
+                    if (grows) planted.push([i, R.random(i, 1, 78), crop]);
+                }
+            }
         }
 
         /** The drones go from tile to tile, each at its own time. */
-        function fly(now) {
+        function fly(now, bought) {
             const [each, on] = FLIGHT;
-            farm.drones = (look.drones ?? []).map((kind, no) => {
+            farm.drones = [...(look.drones ?? []), ...CREW.slice(0, bought)].map((kind, no) => {
                 const turn = Math.floor(now / each + no * 0.37);
                 const from = Math.round((turn - no * 0.37) * each);
                 const spot = (count) => planted[Math.floor(R.random(count, no + 1, 79) * planted.length)][0];
@@ -207,34 +240,45 @@
         }
 
         function draw(now, how, game) {
-            const id = game.farms[n];
-            const paid = game.owned.find((one) => one.farm === n)?.got ?? 0;
+            const one = game.owned.find(({ farm: number }) => number === n);
+            const paid = one?.got ?? 0;
             const isSold = got !== null && paid > got;
-            if (isSold) { // the crop that was there goes with the load, also when the farm picks another one in the same round
+            if (isSold) { // the crops that were there go with the load, also when the farm picks another one in the same round
                 const step = Math.max(1, Math.ceil(planted.length / BURSTS));
-                planted.forEach(([i], k) => { if (k % step === 0) scene.burst(i, 'fruit', crop); });
+                planted.forEach(([i, , crop], k) => { if (k % step === 0) scene.burst(i, 'fruit', crop); });
                 scene.float(Math.floor(rows / 2) * STRIDE + Math.floor(cols / 2), `+${(paid - got).toLocaleString('en-US')} ${paid - got === 1 ? 'coin' : 'coins'}`, true);
             }
             got = paid;
-            if (id !== crop) {
-                if (crop !== null && !isSold) planted.forEach(([i], k) => { if (k % 6 === 0) scene.burst(i, 'soil'); });
-                layOut(id);
+            const beds = bedsOf(game);
+            const text = JSON.stringify(beds);
+            if (text !== laid) {
+                const before = new Map(planted.map(([i, , crop]) => [i, crop]));
+                const isFirst = laid === null;
+                laid = text;
+                layOut(beds);
+                if (!isFirst && !isSold) planted.filter(([i, , crop]) => before.get(i) !== crop).forEach(([i], k) => { if (k % 6 === 0) scene.burst(i, 'soil'); });
             }
-            const part = Math.min(1, Math.max(0, 1 - (R.nextLoad(game, n) - now) / (CONFIG.farmHarvest * CONFIG.marketMs)));
+            const kept = one ? R.keptPart(one) : 0;
+            // With a full silo nothing is harvested, so all of it stands there ripe
+            const part = kept >= 1 ? 1 : Math.min(1, Math.max(0, 1 - (R.nextLoad(game, n) - now) / (CONFIG.farmHarvest * CONFIG.marketMs)));
             for (const [i, luck] of planted) {
                 const tile = farm.tiles[i];
                 tile.grown = Math.floor(R.needs(tile) * Math.min(1, part * (1.08 + luck * 0.3)));
                 tile.at = now;
             }
-            farm.silo = { [id]: Math.floor(R.siloCap(farm) * part * 0.9) };
-            fly(now);
+            // Its silo has what it keeps when it waits for a better price, and else it only fills up towards the next load
+            const waits = one && (one.sellAt !== null || one.kept.length > 0);
+            farm.silo = { [one?.kept[0]?.[0] ?? game.farms[n]]: Math.floor(R.siloCap(farm) * (waits ? kept : part * 0.9)) };
+            fly(now, one?.drones ?? 0);
             scene.draw(farm, now, how);
         }
 
-        layOut(state.farms[n]);
+        const beds = bedsOf(state);
+        laid = JSON.stringify(beds);
+        layOut(beds);
         scene.stand(farm);
         scene.ownerComes(true);
-        return { n, scene, farm, hello: look.hello, draw: (game, now, how) => draw(now, how, game), drawFarmer: (face) => hbHubFarmScene.farmerPicture(face, guest) };
+        return { n, scene, farm, hello: look.hello, tilesOf: (part) => tilesIn(placeOf(part)), draw: (game, now, how) => draw(now, how, game), drawFarmer: (face) => hbHubFarmScene.farmerPicture(face, guest) };
     };
     Object.assign(globalThis.hbHubFarmVisit, { lookOf, guestOf, dressed, drawFarmer: (face, name) => hbHubFarmScene.farmerPicture(face, guestOf(name)) });
 })();

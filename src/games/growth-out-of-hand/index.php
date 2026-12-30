@@ -202,7 +202,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <div class="farm-picks-scroll" data-farm-picks-scroll><ul class="farm-picks-list" data-farm-plan-brushes></ul></div>
                     </div>
                 </div>
-                <!-- On one of the other farms the player has bought, instead of the tools: what its farmer says, in the same kind of box as Niels', and the crops it can be asked to stay out of (see "Visiting a farm" in farm.js) -->
+                <!-- On one of the other farms the player has bought, instead of the tools: what its farmer says, in the same kind of box as Niels', its lowest price, and how it's run: the parts of its field and what to buy for it, with the crops for the chosen part under them, or the ones to stay out of (see "Visiting a farm" in farm.js) -->
                 <div class="farm-visit" data-farm-visit hidden>
                     <section class="farm-talk" aria-labelledby="farm-visit-name">
                         <canvas class="farm-talk-face" width="224" height="224" aria-hidden="true" data-farm-visit-face></canvas>
@@ -211,11 +211,19 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <p class="farm-talk-text" aria-live="polite" data-farm-visit-says></p>
                             <p class="farm-visit-facts" data-farm-visit-facts></p>
                             <div class="farm-talk-buttons">
+                                <div class="farm-visit-least" title="The farm only sells at this price or a better one, in percent of the usual price. Until then it keeps up to <?= HBHUB_FARM_FARM_KEEPS ?> loads in its silo">
+                                    <label><input type="checkbox" data-farm-visit-selling> Lowest price</label>
+                                    <input type="number" class="casino-input" min="1" max="<?= HBHUB_FARM_FARM_LEAST_MOST ?>" step="5" inputmode="numeric" aria-label="Lowest price, in percent of the usual one" data-farm-visit-sell-at> %
+                                </div>
                                 <button type="button" class="casino-btn" data-farm-visit-next>Next farm</button>
                                 <button type="button" class="casino-btn casino-btn-primary" aria-keyshortcuts="Escape" title="Back to your own farm (Esc)" data-farm-visit-home>Go home</button>
                             </div>
                         </div>
                     </section>
+                    <div class="farm-belt farm-visit-run" role="group" aria-label="How the farm is run">
+                        <ul class="farm-cards" data-farm-visit-parts></ul>
+                        <ul class="farm-cards" data-farm-visit-fit></ul>
+                    </div>
                     <p class="casino-hint farm-plan-hint" id="farm-visit-ask" data-farm-visit-ask></p>
                     <div class="farm-belt" role="group" aria-labelledby="farm-visit-ask"><ul class="farm-cards" data-farm-visit-crops></ul></div>
                 </div>

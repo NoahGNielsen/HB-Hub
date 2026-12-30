@@ -266,6 +266,7 @@
         noContract: 'That contract is gone. New ones come in a few minutes.',
         noDrone: 'That drone is gone.',
         cantBuyFarm: 'That farm is yours already.',
+        needsHouse: 'That only grows in a greenhouse. Build one there first.',
         chapterNotDone: 'You have not done everything in this chapter yet.',
         cantMake: 'You can\'t make that yet.',
         queueFull: 'There is no room for that many in the queue.',
@@ -4810,8 +4811,10 @@
     const COMMISSION = `${CONFIG.commission / 100}%`; // 17.25%
     const PORTRAIT_SIZE = 224; // the farmers' pictures on the wall, in pixels: twice as big as they're shown
 
-    /** What a load from farm n would pay the player now, at the best price for the crop it sells. */
-    const loadPays = (n) => R.commissionOf(R.loadWorth(state, state.farms[n], R.marketPrice(state, state.farms[n])));
+    const loadPays = (n) => R.loadPays(state, n); // what farm n's next load would pay the player now
+
+    /** The crops farm n sells now, as pictures and names: the farmer's own pick, or what the player has chosen there. */
+    const farmSells = (n) => R.cropsOf(state, n).map(seedName).join(', ');
 
     function buyFarm(n) {
         const result = act('q', n);
@@ -4848,12 +4851,13 @@
     /** What there is to know about the chosen farm: [what, value, {picture: its icon, note: a line under it, part: how full its bar is, 0 to 1}]. owned: its part of state.owned, or undefined. */
     function farmFacts(n, owned, price) {
         const facts = [
-            ['Sells now', seedName(state.farms[n]), { picture: state.farms[n] }],
-            [owned ? 'A load pays you' : 'A load would pay', `about ${plural(loadPays(n), 'coin')}`],
+            ['Sells now', farmSells(n), { picture: R.cropsOf(state, n)[0] }],
+            [owned ? 'A load pays you' : 'A load would pay', owned && loadPays(n) === 0 ? `nothing under ${owned.sellAt}%` : `about ${plural(loadPays(n), 'coin')}`],
         ];
         if (!owned) {
             // They're all worth the same in the long run, as each changes its crop with the prices. So it's from all of their loads, not from the one it brings now
-            const average = CONFIG.farms.reduce((sum, farm, k) => sum + loadPays(k), 0) / CONFIG.farms.length;
+            // (an ordinary one from each, not what the player's own bring with what they've built there)
+            const average = state.farms.reduce((sum, crop) => sum + R.commissionOf(R.loadWorth(state, crop, R.marketPrice(state, crop))), 0) / CONFIG.farms.length;
             const hours = Math.max(1, Math.round(price / Math.max(1, average) * CONFIG.farmHarvest * CONFIG.marketMs / 3600000));
             return [...facts, ['Pays for itself in', `${plural(hours, 'hour')} of play`]];
         }
@@ -4900,7 +4904,7 @@
         const price = R.buyoutCost(state);
         fillList(find('buyout'), CONFIG.farms.map((farm, n) => String(n)), makePortrait, (button, key) => {
             const n = Number(key);
-            const crop = state.farms[n];
+            const [crop] = R.cropsOf(state, n);
             const isYours = R.isFarmOwned(state, n);
             button.classList.toggle('is-yours', isYours);
             button.querySelector('.farm-portrait-yours').hidden = !isYours;
@@ -4908,7 +4912,7 @@
             const picture = button.querySelector('use');
             const link = `${root.dataset.icons}#${crop}`;
             if (picture.getAttribute('href') !== link) picture.setAttribute('href', link);
-            write(button.querySelector('.farm-portrait-load'), { 'games-visually-hidden': `, sells ${seedCalled(crop)}, a load pays `, 'farm-portrait-pays': number(loadPays(n)) });
+            write(button.querySelector('.farm-portrait-load'), { 'games-visually-hidden': `, sells ${cropList(R.cropsOf(state, n))}, a load pays `, 'farm-portrait-pays': number(loadPays(n)) });
         });
 
         const { name, icon: look } = CONFIG.farms[chosenFarm];
@@ -4918,7 +4922,7 @@
         facedFarm = chosenFarm;
         put('buyout-name', name);
         put('buyout-says', owned ? hello : pitch);
-        put('buyout-whose', !owned ? '' : owned.avoids.length ? `Stays out of ${cropList(owned.avoids)} for you` : 'Visit to ask it to stay out of a crop');
+        put('buyout-whose', !owned ? '' : !R.isAsBefore(owned) ? 'Run the way you want it' : owned.avoids.length ? `Stays out of ${cropList(owned.avoids)} for you` : 'Visit to choose how it\'s run');
         writeFacts(find('buyout-facts'), farmFacts(chosenFarm, owned, price));
         const count = state.owned.length;
         const left = price === null ? 0 : price - state.coins;
@@ -4943,13 +4947,18 @@
 
     // ----- Visiting a farm: the player can go to each of the other farms they've bought, from the Farms popup. The picture is of that farm then (farmVisit.js has
     // what's on it, and it has a scene of its own), and in the place of the tools there's a box with what its farmer says, what the farm is about, and a
-    // card for each crop to ask it to stay out of (the move "avoid"). The android walks around there as at home, but there's nothing to do in the field.
+    // how it's run ("Running a bought farm" in farmRules.js): a card for each part of its field, one for the crops to stay out of, the greenhouses and
+    // drones to buy for it, and its lowest price. Under them there's a card for each crop, for the part that's chosen (the move "field"), which is lit up in the field, or to
+    // stay out of (the move "avoid"). The android walks around there as at home, but there's nothing to do in the field by hand.
     // The player's own farm goes on meanwhile, and only isn't drawn. Escape goes home too, and so does what only works at home, as the Drone controller
 
     const FADE_MS = 350; // how long the new farm is about coming into the picture
     const BUBBLE_MS = 3500; // how long the farmer has a bubble over the head after saying something
 
-    let visit = null; // what hbHubFarmVisit() gave back, with {says, talksUntil}, or null at home
+    const LEAST_AT = 120; // the percent in the field for the lowest price before one has been chosen
+    const PARTS = Array.from({ length: CONFIG.fieldParts }, (_, part) => String(part));
+
+    let visit = null; // what hbHubFarmVisit() gave back, with {says, talksUntil, pick, least}, or null at home. pick: the part of the field the crops are for, or 'avoid'. least: the percent in the field for the lowest price
 
     /** Those crops in the middle of a sentence: "corn and pumpkin". */
     const cropList = (ids) => LIST.format(ids.map(seedCalled));
@@ -4992,6 +5001,7 @@
         chosenFarm = n; // the popup is at the one they've been to when it's opened again
         sounds.stopSpeaking(); // Niels waits at home
         visit = hbHubFarmVisit(canvas, CONFIG, state, n);
+        Object.assign(visit, { pick: PARTS[0], least: state.owned.find((one) => one.farm === n).sellAt ?? LEAST_AT });
         farmerSays(visit.hello);
         visit.drawFarmer(find('visit-face'));
         put('visit-name', CONFIG.farms[n].name);
@@ -5023,26 +5033,119 @@
         render();
     }
 
+    const visited = () => state.owned.find((one) => one.farm === visit.n);
+
+    /** Has that crop on the chosen part of the field from now on, or what the farmer picks with null. */
+    function sowPart(crop) {
+        const part = Number(visit.pick);
+        const why = R.cantSow(state, visited(), part, crop);
+        if (visited().field[part] === crop) return;
+        if (why === 'needsHouse' && CROPS[state.farms[visit.n]].glass && visited().field[part] === null && visited().glass < CONFIG.farmHouseCosts.length) {
+            farmerSays(`The greenhouse on part ${number(part + 1)} is my own, for what I pick myself. Shall we build you one?`);
+        } else if (why === 'needsHouse') farmerSays(`${seedName(crop)} only grows in a greenhouse, and there's none on part ${number(part + 1)}. ${visited().glass < CONFIG.farmHouseCosts.length ? 'Shall we build one?' : 'Use one of the parts that have one.'}`);
+        else if (act('field', visit.n, part, crop)) farmerSays(crop === null ? `Then I'll choose what pays well for part ${number(part + 1)}.` : `${seedName(crop)} on part ${number(part + 1)}. We'll get to it.`);
+        render();
+    }
+
+    /** Buys the next greenhouse ('house') or drone ('crew') for the farm. */
+    function fitFarm(move) {
+        if (!act(move, visit.n)) return;
+        const { glass, drones } = visited();
+        if (move === 'house') {
+            visit.pick = PARTS[glass - 1]; // it stands there, so that's what to choose a crop for now
+            farmerSays(`Look at that! Part ${number(glass)} is under glass now. What do you want in there?`);
+        } else farmerSays(drones === 1 ? `A drone of our own! Our loads are ${CONFIG.farmDroneMore}% bigger from now on.` : `Another drone. Now our loads are ${number(drones * CONFIG.farmDroneMore)}% bigger.`);
+        render();
+    }
+
+    function setLeast() {
+        const field = find('visit-sell-at');
+        visit.least = Math.max(1, fieldNumber(field, CONFIG.farmLeastMost) ?? visit.least);
+        field.value = String(visit.least);
+        const sellAt = find('visit-selling').checked ? visit.least : null;
+        if (sellAt !== visited().sellAt && act('least', visit.n, sellAt)) {
+            farmerSays(sellAt === null ? 'All right, we sell at any price.' : `Nothing leaves the farm under ${number(sellAt)}%. The silo holds ${number(CONFIG.farmKeeps)} loads.`);
+        }
+        render();
+    }
+
+    for (const name of ['selling', 'sell-at']) find(`visit-${name}`).addEventListener('change', setLeast);
+
+    /** The line about the farm in its farmer's box. */
+    function visitFacts(one, now) {
+        const { n } = visit;
+        const pays = loadPays(n);
+        const isMoving = roundTime(state.rounds + 1, now) !== null;
+        const when = isMoving ? ` in ${duration(R.nextLoad(state, n) - now)}` : '';
+        const kept = R.keptPart(one);
+        return [
+            `Grows ${cropList(R.cropsOf(state, n))}`,
+            pays === 0 && one.sellAt !== null ? `nothing pays ${number(one.sellAt)}% now` : `the next load pays you about ${plural(pays, 'coin')}${when}`,
+            ...(one.sellAt !== null || kept > 0 ? [`the silo is ${number(Math.round(kept * 100))}% full`] : []),
+        ].join(' · ') + (isMoving ? '' : ', but the market waits for your next move');
+    }
+
+    /** The cards for how the farm is run. */
+    function renderRun(one) {
+        fillList(find('visit-parts'), [...PARTS, 'avoid'], (key) => makeButton('farm-fertiliser', icon('greenAcres'), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => {
+            visit.pick = key;
+            render();
+        }), (button, key) => {
+            const crop = key === 'avoid' ? null : one.field[key];
+            button.setAttribute('aria-pressed', String(visit.pick === key));
+            const picture = key === 'avoid' ? 'scarecrow' : crop ?? state.farms[one.farm];
+            setPicture(button, picture);
+            write(button, key === 'avoid'
+                ? { 'farm-fertiliser-name': 'Stay out of', 'farm-fertiliser-count': one.avoids.length ? one.avoids.map(seedName).join(', ') : 'Nothing' }
+                : { 'farm-fertiliser-name': `Part ${number(Number(key) + 1)}${key < one.glass ? ' · glass' : ''}`, 'farm-fertiliser-count': crop === null ? 'Farmer\'s pick' : seedName(crop) });
+        });
+        const things = {
+            house: { name: 'Greenhouse', has: one.glass, most: CONFIG.farmHouseCosts.length, cost: R.farmHouseCost(one), isLocked: !R.isHouseOnSale(state), title: 'Stands over the next part of the field, for what only grows under glass' },
+            crew: { name: 'Drone', has: one.drones, most: CONFIG.farmDroneCosts.length, cost: R.farmDroneCost(one), isLocked: false, title: `Every load is ${CONFIG.farmDroneMore}% bigger` },
+        };
+        fillList(find('visit-fit'), Object.keys(things), (key) => makeButton('farm-fertiliser', icon(key === 'house' ? 'greenhouse' : 'harvestDrone'), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => fitFarm(key)), (button, key) => {
+            const { name, has, most, cost, isLocked, title } = things[key];
+            button.disabled = cost === null || isLocked || state.coins < cost;
+            button.title = isLocked ? 'Unlock a crop that grows in a greenhouse under Progress first' : title;
+            write(button, { 'farm-fertiliser-name': `${name} ${number(has)}/${number(most)}`, 'farm-fertiliser-count': cost === null ? 'You have them all' : isLocked ? 'Not unlocked yet' : `Buy for ${number(cost)}` });
+        });
+        find('visit-selling').checked = one.sellAt !== null;
+        const field = find('visit-sell-at');
+        if (document.activeElement !== field) field.value = String(one.sellAt ?? visit.least);
+    }
+
     function renderVisit() {
         if (!visit) return;
-        const { n } = visit;
+        const { n, pick } = visit;
         if (!R.isFarmOwned(state, n)) { // the game was reset
             goHome();
             return;
         }
         const now = clock();
-        const avoids = R.avoidsOf(state, n);
-        const at = roundTime(state.rounds + 1, now) === null ? null : R.nextLoad(state, n);
+        const one = visited();
+        const { avoids } = one;
+        const isAvoid = pick === 'avoid';
         put('visit-says', visit.says);
-        put('visit-facts', `Grows ${seedCalled(state.farms[n])} · the next load pays you about ${plural(loadPays(n), 'coin')}${at === null ? ', but the market waits for your next move' : ` in ${duration(at - now)}`}`);
-        put('visit-ask', avoids.length // the cards of the ones that are chosen can be out of sight
-            ? `Stays out of ${cropList(avoids)} for you · ${number(avoids.length)} of ${number(CONFIG.avoidsMost)}`
-            : `Choose up to ${number(CONFIG.avoidsMost)} crops for them to stay out of, so you can sell those yourself`);
+        put('visit-facts', visitFacts(one, now));
+        renderRun(one);
+        put('visit-ask', !isAvoid ? `Part ${number(Number(pick) + 1)}: choose what grows there. A slow crop fills less of a load`
+            : avoids.length // the cards of the ones that are chosen can be out of sight
+                ? `The farmer stays out of ${cropList(avoids)} for you · ${number(avoids.length)} of ${number(CONFIG.avoidsMost)}`
+                : `Choose up to ${number(CONFIG.avoidsMost)} crops for the farmer to stay out of, so you can sell those yourself`);
         find('visit-next').hidden = state.owned.length < 2;
-        fillList(find('visit-crops'), Object.keys(CROPS).filter((id) => R.isTraded(state, id)),
-            (id) => makeButton('farm-fertiliser', seedIcon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => askToAvoid(id)), (button, id) => {
-                button.setAttribute('aria-pressed', String(avoids.includes(id)));
-                write(button, { 'farm-fertiliser-name': seedName(id), 'farm-fertiliser-count': R.sellers(state, id) === 1 ? '1 farm sells it' : `${number(R.sellers(state, id))} farms sell it` });
+        const crops = Object.keys(CROPS).filter((id) => R.isTraded(state, id) && (isAvoid || !CROPS[id].glass || R.isOpen(state, id)));
+        fillList(find('visit-crops'), isAvoid ? crops : ['own', ...crops],
+            (id) => makeButton('farm-fertiliser', id === 'own' ? icon('greenAcres') : seedIcon(id), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => (visit.pick === 'avoid' ? askToAvoid(id) : sowPart(id === 'own' ? null : id))), (button, id) => {
+                const crop = id === 'own' ? null : id;
+                const isShut = !isAvoid && R.cantSow(state, one, Number(pick), crop) !== null;
+                button.setAttribute('aria-pressed', String(isAvoid ? avoids.includes(id) : one.field[pick] === crop));
+                button.setAttribute('aria-disabled', String(isShut));
+                if (id === 'own') setPicture(button, state.farms[n]);
+                write(button, {
+                    'farm-fertiliser-name': id === 'own' ? 'Farmer\'s pick' : seedName(id),
+                    'farm-fertiliser-count': isShut ? 'Needs a greenhouse' : !isAvoid ? `About ${number(R.partPays(state, one, crop))} a load`
+                        : R.sellers(state, id) === 1 ? '1 farm sells it' : `${number(R.sellers(state, id))} farms sell it`,
+                });
             });
     }
 
@@ -6152,7 +6255,7 @@
     function quoteFacts(id, now) {
         const facts = [];
         if (!R.isTraded(state, id)) return [['progress', `Nobody buys or sells it yet, and you can't plant it. ${howToOpen(id)}.`]];
-        const farms = state.farms.flatMap((crop, n) => (crop === id ? [n] : []));
+        const farms = CONFIG.farms.flatMap((farm, n) => (R.cropsOf(state, n).includes(id) ? [n] : []));
         if (farms.length) {
             const names = LIST.format(farms.map((n) => CONFIG.farms[n].name + (R.isFarmOwned(state, n) ? ' (yours)' : '')));
             const next = Math.min(...farms.map((n) => R.nextLoad(state, n)));
@@ -7875,7 +7978,7 @@
         s: 'place', m: ({ mole }) => (mole ? 'chase' : 'shoo'),
         cut: ({ kind, free }) => (!free.length ? (kind === 'vine' ? 'cut' : 'hit') : kind === 'heart' ? 'heart' : 'root'),
         fence: 'build', spray: 'spray', glass: 'glass', shift: 'glass', redraw: 'glass', raze: 'raze',
-        v: 'sell', z: 'sell', g: paid, c: paid, b: paid, u: paid, e: paid, r: 'drone', q: 'unlock', unlock: 'unlock', chapter: 'chapter',
+        v: 'sell', z: 'sell', g: paid, c: paid, b: paid, u: paid, e: paid, crew: 'drone', house: 'glass', field: 'plant', least: 'tool', r: 'drone', q: 'unlock', unlock: 'unlock', chapter: 'chapter',
         i: 'spray', paint: 'spray', wear: 'wear', hat: 'wear', research: 'lab', lab: 'lab', bin: 'throw', j: 'throw',
         make: 'cook', cancel: 'take', lamps: 'switch', l: 'tool', a: 'stamp', n: 'throw', help: ({ isWhole }) => (isWhole ? 'done' : 'sell'),
     };
@@ -8843,7 +8946,7 @@
             canvas.classList.toggle('is-on-building', Boolean(mouse) && !visit && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             const looks = { still, bars: settings.bars, ratio: sharpness(), plain: isPlain() };
-            if (visit) visit.draw(state, now, { ...looks, covered: isCovered, talks: time < visit.talksUntil });
+            if (visit) visit.draw(state, now, { ...looks, area: visit.pick === 'avoid' ? [] : visit.tilesOf(Number(visit.pick)), covered: isCovered, talks: time < visit.talksUntil });
             else scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, ...looks, plan, draft: isDrafting, covered: isCovered, talks: talk !== null && !talkBox.hidden });
         }
         if (time - rendered > RENDER_MS) {
