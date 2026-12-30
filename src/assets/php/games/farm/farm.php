@@ -610,7 +610,8 @@ const HBHUB_FARM_OUTBREAK_BONUS = 500;
 // right away. name and text: what the page calls it and says about it, in a line or two. The list of
 // chapters shows the text from the start, so it can't give away how the chapter before it ends. tasks: each has a text, how many it takes (count) and what's counted (what, see
 // hbHubFarmTaskCount()): picked is how many of the crop id have been harvested, by hand or by drones, and bought how many
-// of id from the shop the player has. The rest is of everything: caught (golden crops), drones (bought), jobs (that drones have
+// of id from the shop the player has. Only what's done after the chapter began counts for its tasks (hbHubFarmChapterCount()), so count is what it takes
+// from there: four pieces of land are four more, however many they had. The rest is of everything: caught (golden crops), drones (bought), jobs (that drones have
 // done), contracts (done), traded (crops the Auto Trader sold), research (gene levels), strains (made), farms (bought), dishes (cooked) and
 // goodsContracts (contracts for goods done), sprout (the first root), vines, roots and heart (what's gone of the plant in
 // chapter 9), gene (levels researched of the gene id), power (kWh made, what's lost when the batteries are full doesn't count). made is how many of the good id have been made.
@@ -633,7 +634,7 @@ const HBHUB_FARM_CHAPTERS = [
             'help' => 'Carrots come after radishes under Progress. They take a while, so plant a lot of them at once, keep the soil wet, and be patient with them.'],
         ['text' => 'Buy a Sprinkler', 'what' => 'bought', 'id' => 'sprinkler', 'count' => 1,
             'help' => 'Unlock the Sprinkler under Progress, and get one in the Shop. The first one is free. Then choose it under Build, and put it where you need it the most.'],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2,
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 1,
             'help' => 'Another piece of land from the Shop, under Farm. It costs more than the last one, it always does. But it\'s worth saving up for.'],
     ]],
     ['name' => 'Full hands', 'text' => 'The patch is a field now. Better tools let one android keep up with it.', 'reward' => 1000, 'tasks' => [
@@ -641,8 +642,8 @@ const HBHUB_FARM_CHAPTERS = [
             'help' => 'You can unlock potatoes under Progress. Each tile gives a few of them, so sell now and then. The silo fills up fast. It surprised me every year.'],
         ['text' => 'Catch golden crops', 'what' => 'caught', 'count' => 2,
             'help' => 'You can\'t plant a golden one, only wait for it. Keep some ripe crops standing, and sooner or later one turns golden. Harvest it before it fades.'],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4,
-            'help' => 'Four pieces in all. It sounds like a lot, but potatoes pay for land better than carrots do. Plant those, and we\'ll get there one piece at a time.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2,
+            'help' => 'Two more pieces. It sounds like a lot, but potatoes pay for land better than carrots do. Plant those, and we\'ll get there one piece at a time.'],
     ]],
     ['name' => 'Help from above', 'text' => 'Two hands are not enough any more. The first drones are ready to fly, and the factories have heard of you.', 'reward' => 3000, 'tasks' => [
         ['text' => 'Buy a drone', 'what' => 'drones', 'count' => 1,
@@ -655,14 +656,14 @@ const HBHUB_FARM_CHAPTERS = [
             'help' => 'You need the Truck from Progress. Then open Contracts and take an order for something you can grow. Start with an easy one, so you can deliver it in time.'],
     ]],
     ['name' => 'Machines', 'text' => 'A drone for every job, and someone to sell what they bring in.', 'reward' => 8000, 'tasks' => [
-        ['text' => 'Buy drones', 'what' => 'drones', 'count' => 4,
-            'help' => 'Four of them in all, and any kind will do, so get the ones that help you the most. You unlock the special ones under Progress, one after the other.'],
+        ['text' => 'Buy drones', 'what' => 'drones', 'count' => 3,
+            'help' => 'Three more of them, and any kind will do, so get the ones that help you the most. You unlock the special ones under Progress, one after the other.'],
         ['text' => 'Harvest tomatoes', 'what' => 'picked', 'id' => 'tomato', 'count' => 150,
             'help' => 'Tomatoes are kind to you: they grow back five times from one seed. Plant them once, water them well, and keep picking.'],
         ['text' => 'Let the Auto Trader sell crops', 'what' => 'traded', 'count' => 100,
             'help' => 'Unlock the Auto Trader under Progress. Then open the Silo and choose how good a price has to be before it sells. You can leave the rest to it.'],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 6,
-            'help' => 'Six pieces in all. Let the drones work, and put the money in the ground. That\'s what my father did, and he was wrong about everything else.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 2,
+            'help' => 'Two more pieces. Let the drones work, and put the money in the ground. That\'s what my father did, and he was wrong about everything else.'],
     ]],
     ['name' => 'Better by design', 'text' => 'Why settle for the crops you have? In the DNA Lab you make your own, for better or worse.', 'reward' => 50000, 'tasks' => [
         ['text' => 'Research gene levels', 'what' => 'research', 'count' => 3,
@@ -671,16 +672,16 @@ const HBHUB_FARM_CHAPTERS = [
             'help' => 'In the DNA Lab, choose a crop and give it a gene you\'ve researched. Start small: the more you give it, the more of the seeds fail. We can always try again.'],
         ['text' => 'Harvest peanuts', 'what' => 'picked', 'id' => 'peanut', 'count' => 300,
             'help' => 'Peanuts are a gamble. Some tiles give one, some give nine. Plant a whole field, and it evens out.'],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 10,
-            'help' => 'Ten pieces in all. I know, it\'s a lot. But the more you have, the more it earns, and the faster the next one comes.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4,
+            'help' => 'Four more pieces. I know, it\'s a lot. But the more you have, the more it earns, and the faster the next one comes.'],
     ]],
     ['name' => 'Out of hand', 'text' => 'The neighbours are looking over the fence. Soon it may be your fence.', 'reward' => 100000, 'tasks' => [
         ['text' => 'Harvest pumpkins', 'what' => 'picked', 'id' => 'pumpkin', 'count' => 500,
             'help' => 'Here\'s something I learned late: plant pumpkins on nine tiles in a square, three by three. They grow into one giant, and that gives twice as many.'],
         ['text' => 'Buy one of the other farms', 'what' => 'farms', 'count' => 1,
             'help' => 'Unlock Other farms under Progress, and save up. The first one is the cheapest, and good contracts bring in the money fastest. I can wait.'],
-        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 14,
-            'help' => 'Fourteen pieces in all. I never had that much myself, so you\'ll have to work out the rest.'],
+        ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4,
+            'help' => 'Four more pieces. I never had that much myself, so you\'ll have to work out the rest.'],
     ]],
     ['name' => 'Something\'s cooking', 'plant' => 'onion', 'text' => 'All day the factories turn your crops into something better, and keep the difference. You have an old mill to repair, and then a kitchen.', 'reward' => 250000, 'tasks' => [
         ['text' => 'Make flour', 'what' => 'made', 'id' => 'flour', 'count' => 800,
@@ -719,7 +720,7 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // line at a time in a box with his face (see "Niels" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
 // work any more because of his back. He says so when they meet (hello or late), and that's enough: no more reasons for it, and no new aches with every
 // tool (the jokes at the first harvest, the Weeder and the backpack in chapter 7 are the ones the owner kept). Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
-// when: he waits with it until that is reached, counted as a chapter's tasks are (hbHubFarmTaskCount()), or for the first chapters by STORY_COUNTS
+// when: he waits with it until that is reached, counted with hbHubFarmTaskCount(), so also what was done in the chapters before, or for the first chapters by STORY_COUNTS
 // in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. after: the id of
 // a talk that has to be said first. stays: he stands by the field after it, and doesn't go home, which is only for the first lessons in chapter 1. isLesson: from the first two chapters, so not for someone who had
 // got past it before there were talks. One that waits for something only farm.js counts has to be one. lines: [his face (FACES in farmScene.js), what he says],
@@ -861,7 +862,7 @@ const HBHUB_FARM_STORY = [
         ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never asks for a break.'],
         ['happy', 'That\'s one job less for you. The goal at the top right says what\'s left on our list.'],
     ]],
-    'carrotsDone' => ['chapter' => 2, 'when' => ['what' => 'finished', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'bought', 'id' => 'land', 'count' => 2], 'isLesson' => true, 'lines' => [
+    'carrotsDone' => ['chapter' => 2, 'when' => ['what' => 'finished', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'finished', 'id' => 'land', 'count' => 1], 'isLesson' => true, 'lines' => [
         ['proud', '25 carrots! I haven\'t seen that many in one place since my brother had a horse.'],
         ['happy', 'You could use some more room out here, so let\'s get a bit more land. It\'s in the Shop, under Farm. Sell what you have, and save up a little at a time.'],
     ]],
@@ -7391,7 +7392,7 @@ function hbHubFarmUnlockCost(array $state, string $id): ?int
 }
 
 /**
- * How far the player is with a task (in HBHUB_FARM_CHAPTERS), which can be more than it takes.
+ * How much the player has ever done of what a task, a sticker or a talk counts. For a chapter's tasks it's hbHubFarmChapterCount().
  */
 function hbHubFarmTaskCount(array $state, array $task): int
 {
@@ -7420,12 +7421,42 @@ function hbHubFarmTaskCount(array $state, array $task): int
 }
 
 /**
+ * What the save calls a task in `since`: what it counts, and of what.
+ */
+function hbHubFarmTaskKey(array $task): string
+{
+    return $task['what'] . (isset($task['id']) ? '.' . $task['id'] : '');
+}
+
+/**
+ * How far the player is with a task of the chapter they're in: what they've done since it began, which can be more than it takes.
+ */
+function hbHubFarmChapterCount(array $state, array $task): int
+{
+    return max(0, hbHubFarmTaskCount($state, $task) - ($state['since'][hbHubFarmTaskKey($task)] ?? 0));
+}
+
+/**
+ * The chapter the player is in begins: remembers what they had done of its tasks before it, which doesn't count.
+ */
+function hbHubFarmBeginChapter(array &$state): void
+{
+    $state['since'] = [];
+    foreach (HBHUB_FARM_CHAPTERS[$state['chapter'] - 1]['tasks'] ?? [] as $task) {
+        $count = hbHubFarmTaskCount($state, $task);
+        if ($count > 0) {
+            $state['since'][hbHubFarmTaskKey($task)] = $count;
+        }
+    }
+}
+
+/**
  * Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none.
  */
 function hbHubFarmIsChapterDone(array $state): bool
 {
     $chapter = HBHUB_FARM_CHAPTERS[$state['chapter'] - 1] ?? null;
-    return $chapter !== null && array_all($chapter['tasks'], static fn (array $task): bool => hbHubFarmTaskCount($state, $task) >= $task['count']);
+    return $chapter !== null && array_all($chapter['tasks'], static fn (array $task): bool => hbHubFarmChapterCount($state, $task) >= $task['count']);
 }
 
 /**
@@ -7439,6 +7470,7 @@ function hbHubFarmMoveChapter(array &$state): ?string
     }
     hbHubFarmGain($state, HBHUB_FARM_CHAPTERS[$state['chapter'] - 1]['reward']);
     $state['chapter']++;
+    hbHubFarmBeginChapter($state);
     $state['chapterSeen'] = min($state['chapter'], count(HBHUB_FARM_CHAPTERS));
     $state['milestones']['chapter' . $state['chapter']] = $state['played'];
     hbHubFarmShow($state, 'weeds');
@@ -7613,7 +7645,7 @@ function hbHubFarmNewState(int $seed, int $now): array
     $state = [
         'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0, 'income' => ['n' => 0, 'now' => 0, 'before' => 0],
-        'chapter' => 1, 'chapterSeen' => 1, 'told' => [], 'shown' => [], 'opened' => [], 'picked' => [],
+        'chapter' => 1, 'chapterSeen' => 1, 'since' => [], 'told' => [], 'shown' => [], 'opened' => [], 'picked' => [],
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
         'tiles' => array_fill(0, HBHUB_FARM_STRIDE * HBHUB_FARM_STRIDE, null),
         'combo' => ['count' => 0, 'until' => 0],
@@ -7928,6 +7960,28 @@ function hbHubFarmOldProgress(array $state): array
 }
 
 /**
+ * `since` for a save from when a chapter's tasks counted everything ever done. The land and drones the tasks of the chapters before asked for are
+ * left out, as those tasks asked for all the player had by then and now ask for that many more, so it takes as many as it did. The rest they've done still counts.
+ */
+function hbHubFarmOldSince(array $state): array
+{
+    $since = [];
+    foreach (HBHUB_FARM_CHAPTERS[$state['chapter'] - 1]['tasks'] ?? [] as $task) {
+        $asked = 0;
+        foreach (array_slice(HBHUB_FARM_CHAPTERS, 0, $state['chapter'] - 1) as ['tasks' => $tasks]) {
+            foreach ($tasks as $one) {
+                $asked += hbHubFarmTaskKey($one) === hbHubFarmTaskKey($task) ? $one['count'] : 0;
+            }
+        }
+        $before = min($asked, hbHubFarmTaskCount($state, $task));
+        if ($before > 0) {
+            $since[hbHubFarmTaskKey($task)] = $before;
+        }
+    }
+    return $since;
+}
+
+/**
  * For a save from before the owner was there: the talks in the chapter the player is in that are about something they've done already, so
  * he only tells them what the chapter is about when they meet, and not everything at once. The chapter's end is still to be told.
  */
@@ -8038,6 +8092,9 @@ function hbHubFarmNormalize(array $saved): array
         }
     }
     hbHubFarmOpenTiles($state); // a patch that got bigger
+    if (!isset($saved['since'])) {
+        $state['since'] = hbHubFarmOldSince($state);
+    }
     if ($state['contract'] !== null) {
         hbHubFarmFillContract($state); // from before the crops went in by themselves
     }
@@ -8050,7 +8107,7 @@ function hbHubFarmNormalize(array $saved): array
  */
 function hbHubFarmView(array $state): array
 {
-    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'poor', 'milestones', 'keep', 'researched', 'opened', 'picked', 'stickers', 'goods', 'made', 'reserve'] as $key) {
+    foreach (['bought', 'seeds', 'fertilisers', 'silo', 'tasty', 'poor', 'milestones', 'keep', 'researched', 'opened', 'picked', 'stickers', 'goods', 'made', 'reserve', 'since'] as $key) {
         $state[$key] = (object) $state[$key];
     }
     return $state;

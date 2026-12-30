@@ -7,7 +7,8 @@
 // - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
 // - income: {n, now, before}, what the farm earned lately, which golden crops pay by (see incomeNow())
 // - chapter: the number of the one the player is in, from 1. chapterSeen: the last one the player has been told about, which is one
-//   less when a new chapter was added after they had finished all the others (the move "seen"). told: the ids of what the owner has said (CONFIG.story).
+//   less when a new chapter was added after they had finished all the others (the move "seen"). since: what they had done of the chapter's tasks
+//   when it began, {what it counts, like "picked.carrot" or "drones": how many}, only the ones that weren't 0 (see chapterCount()). told: the ids of what the owner has said (CONFIG.story).
 //   shown: what a new player has been shown so far of the tools, the pests and the rest that isn't there from the start (see "What a new player is shown"). opened: {id: the playing time it was unlocked at}, for what the
 //   tree has besides upgrades. picked: {crop: how many have been harvested} (see "Progress")
 // - bought: {shop id: how many}, without the sprinklers and scarecrows thrown out. seeds: {crop or strain: how many are left to plant}.
@@ -1981,7 +1982,7 @@
         // "chapter"), which opens more of the tree. What's in the tree is unlocked for coins (the move "unlock"), after what
         // it needs. Some of it is upgrades, which the player then has (s.bought), and the rest is what the Shop sells from
         // then on (s.opened): seeds, fertilizer, drones, and things to put down on the farm. The tasks are counted from the rest
-        // of the game, so nothing about them is saved. After the last chapter, s.chapter is one more than there are, so
+        // of the game, and only what's done after the chapter began counts, so all that's saved about them is what it was then (s.since). After the last chapter, s.chapter is one more than there are, so
         // a player who has done everything goes on in the next one that's added.
 
         /** Whether the player can have that thing in the shop, crop, fertilizer, kind of drone...: it has been unlocked, or it isn't in the tree. Not for an upgrade, which isn't opened but bought (has()). The Weeder comes when the player has been told about it. */
@@ -2008,7 +2009,7 @@
             return s.coins < price ? 'coins' : null;
         }
 
-        /** How far the player is with a task (in CONFIG.chapters), which can be more than it takes. */
+        /** How much the player has ever done of what a task, a sticker or a talk counts. For a chapter's tasks it's chapterCount(). */
         const taskCount = (s, { what, id }) => ({
             picked: () => s.picked[id] ?? 0,
             bought: () => has(s, id),
@@ -2032,8 +2033,23 @@
             power: () => Math.floor(powerAt(s, s.time).made / CONFIG.kwh),
         })[what]();
 
+        /** What the save calls a task in s.since: what it counts, and of what. */
+        const taskKey = ({ what, id }) => (id ? `${what}.${id}` : what);
+
+        /** How far the player is with a task of the chapter they're in: what they've done since it began, which can be more than it takes. */
+        const chapterCount = (s, task) => Math.max(0, taskCount(s, task) - (s.since[taskKey(task)] ?? 0));
+
+        /** The chapter the player is in begins: remembers what they had done of its tasks before it, which doesn't count. */
+        function beginChapter(s) {
+            s.since = {};
+            for (const task of CONFIG.chapters[s.chapter - 1]?.tasks ?? []) {
+                const count = taskCount(s, task);
+                if (count > 0) s.since[taskKey(task)] = count;
+            }
+        }
+
         /** Whether every task of the chapter the player is in is done. Never after the last chapter, where there are none. */
-        const isChapterDone = (s) => CONFIG.chapters[s.chapter - 1]?.tasks.every((task) => taskCount(s, task) >= task.count) ?? false;
+        const isChapterDone = (s) => CONFIG.chapters[s.chapter - 1]?.tasks.every((task) => chapterCount(s, task) >= task.count) ?? false;
 
         // ----- The market: the factories, the other farms and the prices. The numbers are explained at HBHUB_FARM_MARKET_MS
         // in farm.php
@@ -4000,6 +4016,7 @@
                 const { reward } = CONFIG.chapters[s.chapter - 1];
                 gain(s, reward);
                 s.chapter++;
+                beginChapter(s);
                 s.chapterSeen = Math.min(s.chapter, CONFIG.chapters.length);
                 s.milestones[`chapter${s.chapter}`] = s.played;
                 show(s, 'weeds');
@@ -4019,7 +4036,7 @@
             const s = {
                 version: CONFIG.version, seed, time: now,
                 coins: 0, earned: 0, rest: 0, income: { n: 0, now: 0, before: 0 },
-                chapter: 1, chapterSeen: 1, told: [], shown: [], opened: {}, picked: {},
+                chapter: 1, chapterSeen: 1, since: {}, told: [], shown: [], opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
                 tiles: Array(STRIDE * STRIDE).fill(null),
                 combo: { count: 0, until: 0 },
@@ -4195,7 +4212,7 @@
             seedOf, researched, researchedLevels, researchCost, researchMs, inResearch, genePoints, strainRisk, strainPrice, makeCost, makeMs, inLab, isMade, isDead, isDying, purgeArea,
             sumOf, siloCap, siloCount, barnCap, barnCount, barnRoom, isUnlocked, creepsTo, creepsAt, outbreakWorth, hasSeed, isOnSale, isOpen, tasty, poor, cantFertilise, hotCrop, isTraded, rowOf, hasSticker, isRowFull, nightCount, hasNightSticker, demand, factoryPrice, bestFactory, marketPrice, sellers, priceBonus, trySale, saleValue, nextLoad, cost, comboPercent, goldenCoins, income,
             isGood, isLoose, keptIn, pantryCap, goodsCount, canMake, hasMachine, queueMost, batchMs, goodPrice, goodsValue, forSale,
-            isUpgrade, isReached, unlockCost, cantUnlock, taskCount, isChapterDone,
+            isUpgrade, isReached, unlockCost, cantUnlock, taskCount, chapterCount, isChapterDone,
             vinesMost, vineHeads, vineTrick, vineGene, vineSpeed, stemHits, isStem, isTangled, isArmoured, cantStrike, vineCount, hasVineSticker,
             houseOf, roofOf, glassSize, glassTiles, cantGlass, isJoined, cantDraw, customCost, customCount, houseValue, redrawCost, usesOf, needsGlass, stillBy, batteryCap, givesAt, powerAt, usedNow, comesOnAt, powerAhead, glassCount, hasGlassSticker,
         };

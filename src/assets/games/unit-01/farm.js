@@ -6403,7 +6403,7 @@
     function renderProgress() {
         const chapter = CHAPTERS[state.chapter - 1];
         const isDone = R.isChapterDone(state);
-        const finished = chapter ? chapter.tasks.filter((task) => R.taskCount(state, task) >= task.count) : [];
+        const finished = chapter ? chapter.tasks.filter((task) => R.chapterCount(state, task) >= task.count) : [];
         if (doneBefore?.chapter !== state.chapter) { // the first time, or a new chapter: what's done already isn't news
             doneBefore = { chapter: state.chapter, tasks: new Set(finished), isDone };
         } else if (isDone && !doneBefore.isDone) {
@@ -6424,7 +6424,7 @@
         find('progress-fill').style.width = `${doneTasks / (chapter?.tasks.length ?? 1) * 100}%`;
         if (!progressPopup.open) return;
 
-        const grown = chapter ? chapter.tasks.reduce((sum, task) => sum + Math.min(1, R.taskCount(state, task) / task.count), 0) / chapter.tasks.length : 1;
+        const grown = chapter ? chapter.tasks.reduce((sum, task) => sum + Math.min(1, R.chapterCount(state, task) / task.count), 0) / chapter.tasks.length : 1;
         fillList(find('turf'), CHAPTERS.map((one, n) => String(n + 1)), (key) => {
             const plant = make('span', '', 'farm-turf-plant');
             plant.append(cropIcon(cropOf(CHAPTERS[key - 1])));
@@ -6446,7 +6446,7 @@
             return row;
         }, (row, key) => {
             const task = chapter.tasks[key];
-            const count = Math.min(task.count, R.taskCount(state, task));
+            const count = Math.min(task.count, R.chapterCount(state, task));
             const picture = row.querySelector('.farm-task-picture');
             const about = task.id ?? task.what;
             if (picture.dataset.of !== about) { // the packets are the same ones in every chapter
@@ -6559,13 +6559,13 @@
             return saveUp(id, R.cost(state, id), () => (TREE[id] ? unlock(id) : buy(id)));
         }
         if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done! Reward: ${plural(CHAPTERS[state.chapter - 1].reward, 'coin')}`, percent: 100, button: 'Go on', isOff: false, does: nextChapter };
-        const task = chapter.tasks.find((one) => R.taskCount(state, one) < one.count);
+        const task = chapter.tasks.find((one) => R.chapterCount(state, one) < one.count);
         if (task.id === HOUSE && R.isReached(state, HOUSE)) { // built with the tool, and not bought in the Shop
             const goal = saveUp(HOUSE, R.cost(state, HOUSE), () => setTool(HOUSE));
             return { ...goal, ...(goal.isOff ? {} : { text: 'Build a greenhouse' }), button: 'Build' };
         }
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
-        const count = R.taskCount(state, task);
+        const count = R.chapterCount(state, task);
         const [needs = task.id, popup, button, tab, ware] = (task.what === 'made' ? makePlace(task.id) : TASK_PLACES[task.what]) ?? [];
         const isPowerless = task.what === 'power' && !['panel', 'turbine'].some((id) => R.isReached(state, id));
         const toUnlock = isPowerless ? 'panel' : TREE[needs] && !R.isReached(state, needs) ? needs : null; // what it's about has to be unlocked first
@@ -6827,7 +6827,7 @@
     /** Whether they've looked at Progress since that task was the one to do. */
     const hasSeenTask = (id) => hasLooked(state.chapter === GUIDED ? 'water' : id !== 'wheat' && hasTold('wheat') ? 'wheatDone' : 'sold');
     /** The task about that thing in the chapter the player is in, when it isn't done yet. */
-    const taskLeft = (id) => CHAPTERS[state.chapter - 1]?.tasks.find((task) => task.id === id && R.taskCount(state, task) < task.count);
+    const taskLeft = (id) => CHAPTERS[state.chapter - 1]?.tasks.find((task) => task.id === id && R.chapterCount(state, task) < task.count);
     const isGrowing = (crop) => state.tiles.some((tile) => tile?.crop === crop && !R.isDead(tile));
     const isWheatFirst = () => state.chapter === 1 && Boolean(taskLeft('wheat')); // the first task of all, so nothing else is asked for yet
     /** Whether that crop, the radish of chapter 1 or the carrot of chapter 2, is what to plant now. */
@@ -6870,7 +6870,7 @@
             needed.add(id);
             TREE[id].needs.forEach(add);
         };
-        for (const task of CHAPTERS[state.chapter - 1]?.tasks ?? []) if (R.taskCount(state, task) < task.count) add(task.id ?? TASK_NEEDS[task.what]);
+        for (const task of CHAPTERS[state.chapter - 1]?.tasks ?? []) if (R.chapterCount(state, task) < task.count) add(task.id ?? TASK_NEEDS[task.what]);
         return needed;
     }
 
@@ -7043,7 +7043,7 @@
         if (talk?.isAtHome) endTalk(); // they did what he's saying, so he comes over
         if (talk) return; // he's on his way with something already
         const chapter = CHAPTERS[state.chapter - 1];
-        const task = chapter?.tasks.find((one) => R.taskCount(state, one) < one.count);
+        const task = chapter?.tasks.find((one) => R.chapterCount(state, one) < one.count);
         const line = !chapter ? ['proud', 'You\'re asking me? You own the place now. But I\'d buy more land. You can never have enough of it.']
             : task ? ['happy', task.help]
                 : ['proud', 'You\'ve done all of it! Press Go on at the top when you\'re ready, and we\'ll see what comes next.'];
@@ -7271,7 +7271,7 @@
             const { name, text } = aboutThing(id);
             return { price: R.unlockCost(state, id), does: `unlock: ${name}`, text: `You can unlock ${name} under Progress. ${text}.`, press: 'progress', thing: id };
         });
-        const buys = (CHAPTERS[state.chapter - 1]?.tasks ?? []).filter((task) => task.what === 'bought' && R.taskCount(state, task) < task.count && (!TREE[task.id] || R.isReached(state, task.id)))
+        const buys = (CHAPTERS[state.chapter - 1]?.tasks ?? []).filter((task) => task.what === 'bought' && R.chapterCount(state, task) < task.count && (!TREE[task.id] || R.isReached(state, task.id)))
             .map(({ id }) => ({ price: R.cost(state, id), does: `buy: ${SHOP[id].name}`, text: `You can buy ${SHOP[id].name} in the Shop. ${SHOP[id].text}.`, press: 'shop', tab: 'farm', ware: id }));
         if (R.isOpen(state, 'weeder') && !R.has(state, 'weeder')) {
             buys.push({ price: R.cost(state, 'weeder'), does: 'buy: Weeder', text: 'Buy the Weeder in the Shop, under Farm. Then you can pull weeds and keep the crop.', press: 'shop', tab: 'farm', ware: 'weeder' });

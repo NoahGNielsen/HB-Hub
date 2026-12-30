@@ -59,7 +59,7 @@ function hbHubFarmSkipTree(array &$state): void
  */
 function hbHubFarmSkipTask(array &$state, array $task): void
 {
-    $left = $task['count'] - hbHubFarmTaskCount($state, $task);
+    $left = $task['count'] - hbHubFarmChapterCount($state, $task);
     if ($left <= 0) {
         return;
     }
@@ -84,7 +84,7 @@ function hbHubFarmSkipTask(array &$state, array $task): void
             }
             return;
         case 'research': // the first levels of different genes, without the crops and fertilizer it takes
-            for ($left = $task['count'] - hbHubFarmTaskCount($state, $task); $left > 0; $left--) {
+            for ($left = $task['count'] - hbHubFarmChapterCount($state, $task); $left > 0; $left--) {
                 $genes = array_filter(array_keys(HBHUB_FARM_GENES), static fn (string $gene): bool => !isset(HBHUB_FARM_GENES[$gene]['rare'])
                     && hbHubFarmResearched($state, $gene) < HBHUB_FARM_GENES[$gene]['most']);
                 usort($genes, static fn (string $one, string $other): int => hbHubFarmResearched($state, $one) <=> hbHubFarmResearched($state, $other));
