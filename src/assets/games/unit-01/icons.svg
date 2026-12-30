@@ -161,6 +161,16 @@
     <symbol id="dna" viewBox="0 0 32 32"><circle cx="24.500" cy="24.500" r="7.500" fill="#1b2530"/><circle cx="24.500" cy="24.500" r="6.200" fill="#f1f4f8"/><path d="M21.500 20.500Q21.500 24.500 24.500 24.500T27.500 28.500" stroke="#f0701f" stroke-width="1.700" stroke-linecap="round" fill="none"/><path d="M27.500 20.500Q27.500 24.500 24.500 24.500T21.500 28.500" stroke="#2f9fd0" stroke-width="1.700" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="plotSoil" viewBox="0 0 32 32"><path d="M1 19.500L16 27V31L1 23.500Z" fill="#5b3d28"/><path d="M31 19.500L16 27V31L31 23.500Z" fill="#432c1d"/><path d="M16 12L31 19.500L16 27L1 19.500Z" fill="#a5754b"/><path d="M5.500 18.800L18.500 25.300M10 16.500L23 23M14.500 14.300L27.500 20.800" stroke="#85592f" stroke-width="1.400" stroke-linecap="round"/></symbol>
     <symbol id="plotGrass" viewBox="0 0 32 32"><path d="M1 19.500L16 27V31L1 23.500Z" fill="#5b3d28"/><path d="M31 19.500L16 27V31L31 23.500Z" fill="#432c1d"/><path d="M1 19.500L16 27V28.500L1 21Z" fill="#447f3d"/><path d="M31 19.500L16 27V28.500L31 21Z" fill="#366a33"/><path d="M16 12L31 19.500L16 27L1 19.500Z" fill="#57984c"/><path d="M6.500 20.500V18.800M8 20.700L8.800 19.400M24.500 20V18.300M26 20.200L26.800 18.900" stroke="#79b863" stroke-width="0.900" stroke-linecap="round"/></symbol>
+    <symbol id="gene-speed" viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 9-13h-6z" fill="#fff"/></symbol>
+    <symbol id="gene-yield" viewBox="0 0 24 24"><path d="M3 10h18l-2 10H5zM7 9a5 5 0 0 1 10 0h-2a3 3 0 0 0-6 0z" fill="#fff"/></symbol>
+    <symbol id="gene-weather" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="#fff"/></symbol>
+    <symbol id="gene-health" viewBox="0 0 24 24"><path d="M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1.500 4.500 4.500 0 0 1 9 1.500C21 12 19 15 12 20z" fill="#fff"/></symbol>
+    <symbol id="gene-weeds" viewBox="0 0 24 24"><path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z" fill="#fff"/></symbol>
+    <symbol id="gene-crows" viewBox="0 0 24 24"><path d="M3 13c4 0 5-6 10-6 2 0 3 1 4 2l4 1-4 2c-1 5-5 7-9 7l-3 2 1-4c-2-1-3-2-3-4z" fill="#fff"/></symbol>
+    <symbol id="gene-taste" viewBox="0 0 24 24"><path d="M12 2l3 7 7 .6-5.400 4.700 1.700 7.200L12 17.600 5.700 21.500l1.700-7.200L2 9.600 9 9z" fill="#fff"/></symbol>
+    <symbol id="gene-titan" viewBox="0 0 24 24"><path d="M12 2l9 10h-5v9H8v-9H3z" fill="#fff"/></symbol>
+    <symbol id="gene-wildRoots" viewBox="0 0 24 24"><path d="M11 2h2v7c3 1 5 4 6 9l-2 1c-1-5-2-6-4-7v10h-2V12c-2 1-3 2-4 7l-2-1c1-5 3-8 6-9z" fill="#fff"/></symbol>
+    <symbol id="gene-stable" viewBox="0 0 24 24"><path d="M11 3h2v3h7v2l2 6a4 4 0 0 1-8 0l2-6h-3v10h4v2H7v-2h4V8H8l2 6a4 4 0 0 1-8 0l2-6V6h7z" fill="#fff"/></symbol>
     <!-- The marks for what's special about a crop, one for each in traitsOf() in farm.js: in one colour, the text's around them -->
     <symbol id="markAgain" viewBox="0 0 32 32"><path d="M26 13A10.500 10.500 0 1 0 26.500 18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M28.500 4.500V14.500H18.500Z" fill="currentColor"/></symbol>
     <symbol id="markMany" viewBox="0 0 32 32"><g fill="currentColor"><circle cx="16" cy="9.500" r="6"/><circle cx="8.500" cy="22" r="6"/><circle cx="23.500" cy="22" r="6"/></g></symbol>

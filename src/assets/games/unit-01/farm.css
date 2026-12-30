@@ -1607,7 +1607,7 @@
   border-color: var(--accent);
 }
 
-/* What's on sale, on the Shop's counter and in the DNA Lab */
+/* What's on sale, on the Shop's counter */
 .farm-shelf {
   margin: 0;
   padding: 0;
@@ -1629,7 +1629,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The thing stands in the middle of its bit of the farm */
 .farm-item-picture {
   height: 80px;
   display: grid;
@@ -1640,12 +1639,6 @@
   width: 80px;
   height: 80px;
   grid-area: 1 / 1;
-}
-
-.farm-item-picture .farm-icon + .farm-icon {
-  width: 48px;
-  height: 48px;
-  margin-top: 6px;
 }
 
 .farm-item-about {
@@ -1765,15 +1758,10 @@
   border-radius: 10px;
 }
 
-/* Not open yet, or a strain that's still being made: the bar shows how far it is */
+/* Not open yet */
 .farm-item.is-locked .farm-item-picture {
   filter: grayscale(1);
   opacity: 0.5;
-}
-
-.farm-item > .farm-bar {
-  grid-column: 1 / -1;
-  align-self: end;
 }
 
 .farm-shop-more {
@@ -2083,20 +2071,21 @@
   }
 }
 
-/* The DNA Lab: a room of its own and not the Shop's panel. A white-tiled wall, with the text dark on it, and steel, glass and dark
-   screens for what stands there. Every gene has a colour, on its tube, its flask, the strains that have it and the strand */
+/* The DNA Lab: a scanner in a white frame, with a dotted dark green screen for a wall. The crop grows in its trough of soil, with a screen for what
+   it is on one side and one for what it takes on the other, and the cartridges with the genes are in the frame at the bottom. Every gene has a
+   colour, on its cartridge, on the strains that have it and on the strand */
 .farm-lab {
-  --farm-tube: var(--farm-awning-height, 78px);
-  --farm-glass: #8fd3ff;
-  --farm-glass-edge: #8db4c8;
-  --farm-steel: #b7c6d0;
-  --farm-steel-light: #dbe4ea;
-  --farm-screen: linear-gradient(#1b4152, #12303f 30%, #0d2531);
-  --text: #1a2c38;
-  --secondary: #e6eef3;
-  --background: #c7d5de; /* the bars and the fields */
-  --farm-growth: #2c7429;
-  min-height: var(--farm-window-most); /* the same in all tabs, and whichever strain is chosen */
+  --farm-frame: #f1f4f8;
+  --farm-frame-dark: #dfe6ea;
+  --farm-frame-ink: #12283a;
+  --farm-glass-edge: #4fae97;
+  --farm-scan: #7ff0d2;
+  --farm-screen: #0b2c23;
+  --text: #e3fff6;
+  --secondary: #143f33;
+  --background: #06201a; /* the bars and the fields */
+  --farm-growth: #b9ea86;
+  min-height: var(--farm-window-most); /* the same in all tabs, and whichever gene or strain is chosen */
 }
 
 :is(.farm-lab, .farm-book) [data-key="speed"] { --farm-gene: #8fce5a; }
@@ -2110,700 +2099,745 @@
 :is(.farm-lab, .farm-book) [data-key="wildRoots"] { --farm-gene: #4f8f5b; } /* the green of the vines it was found in */
 :is(.farm-lab, .farm-book) [data-key="stable"] { --farm-gene: #d8a56c; }
 
-/* The glass tube over the top of the panel, between two caps in the lab building's white and orange, which stick out as the awning does */
-.farm-tube {
-  height: var(--farm-tube);
-  margin: 0 calc(-1 * var(--farm-awning-out)) calc(-0.4 * var(--farm-tube));
-  padding: calc(0.09 * var(--farm-tube)) 28px;
-  box-sizing: border-box;
-  position: relative;
-  z-index: 1;
-  flex: none;
-}
-
-.farm-tube::before,
-.farm-tube::after {
-  content: "";
-  width: 36px;
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 10px 4px 4px 10px;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.5), transparent 35%, transparent 55%, rgba(0, 0, 0, 0.35)),
-    linear-gradient(90deg, #e3e8ee 21px, var(--accent) 21px 29px, #c3ccd6 29px);
-}
-
-.farm-tube::after {
-  left: auto;
-  right: 0;
-  transform: scaleX(-1);
-}
-
-.farm-tube-glass {
-  height: 100%;
-  padding: calc(0.09 * var(--farm-tube)) 0;
-  box-sizing: border-box;
-  position: relative;
-  background: linear-gradient(#24495c, #12303f 45%, #0d2531 80%, #1d4254);
-  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.3);
-}
-
-/* The light on the glass, in front of the strand */
-.farm-tube-glass::after {
-  content: "";
-  height: 14%;
-  position: absolute;
-  inset: 9% 0 auto;
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.farm-strand {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: hidden;
-}
-
-/* The strand is stretched to the tube's size, but its lines aren't */
-.farm-strand * {
-  fill: none;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.farm-wave {
-  stroke: var(--accent);
-  stroke-width: 5;
-}
-
-.farm-wave.is-other {
-  stroke: #f1f4f8;
-}
-
-.farm-wave.is-behind {
-  stroke: color-mix(in srgb, var(--accent) 55%, #12303f);
-}
-
-.farm-wave.is-other.is-behind {
-  stroke: color-mix(in srgb, #f1f4f8 50%, #12303f);
-}
-
-.farm-rung {
-  stroke: var(--farm-gene, color-mix(in srgb, var(--farm-glass) 32%, transparent));
-  stroke-width: 4;
-  transform: scaleY(cos(var(--at) * 1turn));
-  transform-origin: 0 30px;
-  transition: stroke 0.3s;
-}
-
-/* It turns while the lab is making the strain: the waves move one turn to the left, and each rung follows them, seen from the side */
-.farm-strand.is-turning {
-  --farm-turn: 8s;
-}
-
-.farm-strand.is-turning .farm-wave {
-  animation: farm-wave var(--farm-turn) linear infinite;
-}
-
-.farm-strand.is-turning .farm-rung {
-  animation: farm-rung calc(var(--farm-turn) / 2) cubic-bezier(0.37, 0, 0.63, 1) calc(-1 * var(--at) * var(--farm-turn)) infinite alternate;
-}
-
-@keyframes farm-wave {
-  to { transform: translateX(-192px); } /* RUNGS_A_TURN times RUNG_APART in farm.js */
-}
-
-@keyframes farm-rung {
-  from { transform: scaleY(1); }
-  to { transform: scaleY(-1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .farm-strand.is-turning * {
-    animation: none;
-  }
-}
-
-/* With every effect off, the site's rule would leave the rungs where the animation starts */
-:root[data-effects="maxPerformance"] .farm-strand.is-turning * {
-  animation: none !important;
-}
-
-/* The wall, and the edge of the steel bench it ends at. Each tile has a light and a dark side */
 .farm-lab .farm-window-body {
-  border-bottom: 10px solid var(--farm-steel);
+  border: 10px solid var(--farm-frame);
+  border-radius: 22px;
   background:
-    linear-gradient(rgba(16, 48, 66, 0.16), transparent 130px),
-    linear-gradient(90deg, #d9e4eb 1px, #f1f6f9 1px 3px, transparent 3px) 22px 0 / 72px 72px,
-    linear-gradient(#d9e4eb 1px, #f1f6f9 1px 3px, transparent 3px) 0 14px / 72px 72px,
-    var(--secondary);
+    radial-gradient(circle, #2f6f5c 1.5px, transparent 2px) 0 0 / 28px 28px,
+    radial-gradient(420px 330px at 50% 45%, #2c7a5f, transparent),
+    linear-gradient(var(--secondary) calc(100% - 16px), var(--farm-foot, var(--farm-frame)) 0); /* as the row in front of it, or it shines through at the round corners */
+}
+
+.farm-lab:has([data-farm-lab-tab="notes"][aria-selected="true"]) {
+  --farm-foot: var(--secondary); /* no row there */
 }
 
 .farm-lab .farm-window-head {
-  padding-top: calc(0.4 * var(--farm-tube) + 12px);
+  padding: 12px 10px 10px 24px;
 }
 
-/* The tabs are the keys of a machine, with a lamp in the one that's pressed */
+.farm-lab .farm-shop-tabs {
+  padding-bottom: 12px;
+}
+
 .farm-lab .farm-shop-tabs .farm-tool {
-  position: relative;
-  border: 1px solid var(--farm-steel);
-  border-bottom-width: 4px;
-  background: linear-gradient(#fff, var(--farm-steel-light));
+  min-height: 44px;
+  background: var(--farm-screen);
+  color: var(--text);
 }
 
 .farm-lab .farm-shop-tabs .farm-tool:hover {
-  background: #fff;
-}
-
-.farm-lab .farm-shop-tabs .farm-tool::after {
-  content: "";
-  width: 8px;
-  height: 8px;
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  border-radius: 50%;
-  background: var(--farm-steel);
+  background: #1d5645;
 }
 
 .farm-lab .farm-shop-tabs .farm-tool[aria-selected="true"] {
-  border: 2px solid var(--accent);
-  background: #fff;
-}
-
-.farm-lab .farm-shop-tabs .farm-tool[aria-selected="true"]::after {
+  border-color: transparent;
   background: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  color: #fff;
 }
 
-/* The icons' white glass needs an edge on a white wall */
-.farm-lab .farm-shop-tabs .farm-icon {
-  filter: drop-shadow(0 0 1px #4d6675);
+/* Nothing to do there before the step in front of it is done */
+.farm-lab .farm-shop-tabs .is-later:not([aria-selected="true"]) {
+  color: color-mix(in srgb, var(--text) 65%, transparent);
 }
 
-.farm-lab .farm-window-scroll h3:first-child {
-  margin-top: 0;
+.farm-lab .farm-shop-tabs .is-later:not([aria-selected="true"]) .farm-lab-number {
+  opacity: 0.5;
 }
 
-.farm-lab .farm-window-scroll h3 {
-  margin-bottom: 8px;
-}
-
-/* Strains: the cabinet with a place for each strain there's room for, beside the card of the one that's chosen */
-.farm-lab-room {
+.farm-lab-number {
+  width: 24px;
+  height: 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(290px, 1fr);
-  align-items: start;
-  gap: 16px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--farm-frame);
+  color: var(--farm-frame-ink);
+  font-size: 0.85rem;
 }
 
-.farm-cabinet {
-  padding: 10px 12px 14px;
-  border-radius: 14px;
-  background: linear-gradient(#eef3f6, var(--farm-steel));
-  box-shadow: 0 6px 14px rgba(16, 48, 66, 0.25);
+.farm-window.farm-lab :is(button, select, input):focus-visible {
+  outline: 3px solid #ffd23c;
+  outline-offset: 2px;
 }
 
-.farm-bays {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
-  border-radius: 8px;
-  background: #12303f;
-  list-style: none;
-}
-
-/* So the labels in a row are as high as the highest of them */
-.farm-bays li {
+/* The row at the bottom stays, and what's over it scrolls when there's no room for it */
+.farm-lab-panels {
+  min-height: 0;
+  flex: 1;
   display: grid;
 }
 
-/* A place: lit from above, with the shelf's edge under it, which has the label */
-.farm-bay {
-  width: 100%;
-  padding: 0;
+.farm-lab-panels > section {
+  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  border: none;
-  background: radial-gradient(90% 75% at 50% 0, #3d7f9b, transparent), #12303f;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
-  line-height: 1.25;
-  text-align: center;
 }
 
-button.farm-bay {
-  cursor: var(--farm-point);
+.farm-lab-panels > section[hidden] {
+  display: none;
 }
 
-button.farm-bay:hover {
-  background: radial-gradient(100% 90% at 50% 0, #5aa6c6, transparent), #12303f;
-}
-
-.farm-bay-label {
-  width: 100%;
-  min-height: 46px;
+.farm-lab-room,
+.farm-lab-reading {
+  min-height: 0;
   flex: 1;
-  padding: 5px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text) 40%, transparent) transparent;
+}
+
+.farm-lab-room {
+  padding: 4px 22px 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / 268px minmax(0, 1fr) 286px;
+  gap: 14px;
+}
+
+.farm-lab-reading {
+  padding: 8px 24px 24px;
+}
+
+.farm-lab-reading > p {
+  margin: 0 0 14px;
+}
+
+.farm-lab-screen {
+  min-width: 0;
+  max-height: calc(100% - 14px); /* one with many genes scrolls by itself, so the scanner and the button stay */
+  margin-bottom: 14px;
+  padding: 14px 16px;
   box-sizing: border-box;
   display: grid;
-  align-content: center;
-  border-top: 2px solid #fff;
-  background: linear-gradient(var(--farm-steel-light), var(--farm-steel));
-  font-style: normal;
+  align-self: center;
+  align-content: start;
+  gap: 8px;
+  border: 3px solid var(--farm-scan);
+  border-radius: 18px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--farm-scan) transparent;
+  background: var(--farm-screen);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
 }
 
-.farm-bay-name {
+.farm-lab-middle + .farm-lab-screen {
+  grid-column: 3;
+}
+
+.farm-lab-screen[hidden],
+.farm-lab-screen > p:empty,
+.farm-lab-screen > ul:empty {
+  display: none;
+}
+
+.farm-lab-screen :is(h3, p, dl, dd) {
+  margin: 0;
+}
+
+.farm-lab-screen h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.farm-lab-sub {
+  color: #ffb27a;
+  font-size: 1.05rem;
   font-weight: 700;
 }
 
-.farm-bay-count {
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
+.farm-lab-lead {
+  font-weight: 700;
 }
 
-.farm-bay[aria-pressed="true"] .farm-bay-label {
-  border-top-color: var(--accent);
-  background: #fff;
-  box-shadow: inset 0 3px var(--accent);
+.farm-lab-small {
+  font-size: 0.85rem;
 }
 
-/* A glass dome with what grows in it, here and on the card */
-:is(.farm-jar, .farm-lab .farm-item-picture) {
-  position: relative;
+.farm-lab-screen .casino-btn {
+  min-height: 46px;
+  font-weight: 700;
 }
 
-.farm-jar {
-  width: min(88px, 86%);
-  height: 88px;
-  margin-top: 14px;
-  display: grid;
-  justify-items: center;
-}
-
-.farm-jar .farm-icon {
-  width: min(80px, 92%);
-  height: 80px;
-  margin-top: 5px;
-  grid-area: 1 / 1;
-}
-
-.farm-jar .farm-icon + .farm-icon {
-  width: 48px;
-  height: 48px;
-  margin-top: 11px;
-}
-
-:is(.farm-jar, .farm-lab .farm-item-picture)::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border: 2px solid color-mix(in srgb, var(--farm-glass) 70%, transparent);
-  border-bottom: 5px solid #c3ccd6;
-  border-radius: 44px 44px 4px 4px;
-  background: linear-gradient(105deg, transparent 18%, rgba(255, 255, 255, 0.2) 18% 27%, transparent 27%);
-}
-
-.farm-lab .farm-item-picture::after {
-  inset: -4px -4px -2px;
-  border-color: var(--farm-glass-edge);
-  border-bottom-color: var(--farm-steel);
-}
-
-/* The one being made is in liquid, that rises until it's done (--done, from farm.js) */
-.farm-lab .farm-item.is-locked .farm-item-picture {
-  filter: none;
+.farm-lab-screen .casino-btn:disabled {
+  background: #1d4a3d;
+  color: #a9c9be;
   opacity: 1;
 }
 
-:is(.farm-jar.is-making, .farm-lab .is-locked .farm-item-picture)::after {
-  background: linear-gradient(to top, color-mix(in srgb, #3aa4e0 60%, transparent) max(10%, var(--done, 0%)), transparent 0);
+.farm-lab-wait:not([hidden]) {
+  display: grid;
+  gap: 6px;
 }
 
-/* No strain there: only the dome, and in the first of them a plus that starts a new one */
-.farm-jar.is-empty::after {
-  border-color: color-mix(in srgb, var(--farm-glass) 30%, transparent);
-  border-bottom-color: #6f8796;
-  background: none;
+.farm-lab-rows {
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
 }
 
-.is-new .farm-jar::before {
-  content: "+";
-  place-self: center;
-  color: #fff;
-  font-size: 2.4rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-/* The card of the chosen strain: a white sheet, with a clip at the top */
-.farm-sample {
+ul.farm-lab-rows,
+.farm-lab-traits,
+.farm-lab-extras,
+.farm-lab-seeds {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.farm-sample .farm-item,
-.farm-sample-none {
-  position: relative;
+.farm-lab-rows > div,
+.farm-lab-need {
+  min-height: 38px;
+  padding: 3px 10px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   border-radius: 8px;
-  background: #fff;
-  box-shadow: 0 6px 14px rgba(16, 48, 66, 0.25);
+  background: #1c4137;
 }
 
-.farm-sample .farm-item {
-  height: auto;
-  padding: 28px 16px 16px;
-  grid-template-rows: auto;
-  gap: 12px 16px;
+.farm-lab-rows > div {
+  justify-content: space-between;
 }
 
-.farm-window-scroll .farm-sample-none {
-  margin: 0;
-  padding: 32px 16px 20px;
+.farm-lab-rows dd {
+  font-weight: 700;
 }
 
-:is(.farm-sample .farm-item, .farm-sample-none)::before {
-  content: "";
-  width: 84px;
-  height: 14px;
-  position: absolute;
-  top: -3px;
-  left: calc(50% - 42px);
-  border-radius: 4px 4px 7px 7px;
-  background: linear-gradient(#dbe4ea, #8fa3b0);
+.farm-lab-need .farm-icon {
+  width: 30px;
+  height: 30px;
 }
 
-.farm-sample .farm-item-name {
-  font-size: 1.15rem;
+.farm-need-count {
+  margin-left: auto;
+  color: #ffb59d;
+  font-weight: 700;
+}
+
+.is-enough .farm-need-count {
+  color: var(--farm-growth);
+}
+
+.farm-lab-trouble {
+  color: #ffb59d;
+  font-weight: 700;
+}
+
+/* What a strain comes to: a bar for each of what most genes change, and a line for each of the others */
+.farm-lab-traits {
+  display: grid;
+  gap: 7px;
+}
+
+.farm-lab-trait {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 3px 8px;
+  font-size: 0.88rem;
+  line-height: 1.2;
+}
+
+.farm-trait-is {
+  font-weight: 700;
+}
+
+.farm-lab-trait .farm-bar {
+  height: 10px;
+  grid-column: 1 / -1;
+}
+
+.farm-lab-trait .farm-bar-fill {
+  background: var(--farm-gene, #ff7a5c); /* the seeds that fail are no gene */
+}
+
+.farm-lab-extras {
+  display: grid;
+  gap: 5px;
+}
+
+.farm-lab-extra {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.farm-gene-mark {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--farm-gene);
+}
+
+.farm-gene-mark .farm-icon {
+  width: 15px;
+  height: 15px;
+}
+
+.farm-lab-about {
+  padding-top: 8px;
+  display: grid;
+  gap: 2px;
+  border-top: 2px solid #1c4137;
+}
+
+.farm-lab-strain {
+  display: grid;
+  gap: 10px;
+}
+
+.farm-lab-seeds .farm-item-buy {
+  gap: 6px;
+  background: none;
+}
+
+.farm-lab-seeds .farm-item-buy[hidden] {
+  display: none;
+}
+
+.farm-lab-seeds .farm-buy {
+  min-height: 48px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.farm-lab-seeds .farm-buy:hover:enabled {
+  filter: brightness(1.08);
+}
+
+.farm-lab-seeds .farm-buy:disabled {
+  background: #1d4a3d;
+  color: #a9c9be;
+}
+
+.farm-lab-seeds .farm-item-keep .casino-input {
+  background: var(--farm-frame);
+  color: var(--farm-frame-ink);
 }
 
 .farm-lab-bin {
-  min-height: 32px;
-  margin-top: 6px;
-  padding: 2px 10px;
+  min-height: 36px;
+  padding: 4px 12px;
+  justify-self: start;
   border: none;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
+  background: #1c4137;
   color: var(--text);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-size: 0.85rem;
   cursor: var(--farm-point);
 }
 
 .farm-lab-bin:hover {
-  background: color-mix(in srgb, var(--text) 16%, transparent);
+  background: #a3290f;
 }
 
-.farm-sample-genes {
-  margin: 0;
-  padding: 10px 0;
-  display: grid;
-  grid-column: 1 / -1;
-  gap: 6px;
-  border-block: var(--farm-line);
-  font-size: 0.85rem;
-  line-height: 1.35;
-  list-style: none;
+/* The strand */
+.farm-strand {
+  width: 100%;
+  height: 36px;
+  display: block;
 }
 
-/* Each with a stripe in its colour, as on the strand */
-.farm-sample-genes li {
-  padding-left: 14px;
-  box-shadow: inset 5px 0 var(--farm-gene);
+.farm-wave,
+.farm-rung {
+  fill: none;
+  stroke: #f1f4f8;
+  stroke-width: 6;
+  stroke-linecap: round;
 }
 
-.farm-sample .farm-item-text {
-  line-height: 1.4;
+.farm-wave.is-behind {
+  stroke: var(--accent);
 }
 
-/* New strain: the crops in petri dishes */
-.farm-dishes {
-  margin: 0;
+.farm-rung {
+  stroke: #2b5a4c;
+  stroke-width: 8;
+}
+
+.farm-rung[data-key] {
+  stroke: var(--farm-gene);
+}
+
+.farm-rung.is-next {
+  stroke: var(--farm-gene);
+  animation: farm-rung-next 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes farm-rung-next {
+  from { opacity: 0.2; }
+}
+
+.farm-strand-mark circle {
+  fill: var(--farm-gene);
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.farm-strand-leaf {
+  fill: #63c04e;
+}
+
+/* The scanner in the middle (hbHubFarmScanner() in farm.php). Its ring goes up and down what the lab is working on */
+.farm-lab-middle {
+  min-width: 0;
+  height: 0;
+  min-height: 100%; /* as high as there's room for, without the drawing making the room higher */
+  grid-column: 2; /* also without a strain, when there's nothing on the left */
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+}
+
+.farm-scanner {
+  width: 100%;
+  height: 0;
+  min-height: 0;
+  flex: 1;
+  display: block;
+}
+
+.farm-scanner:not(.is-planted) .farm-scan-roots {
+  display: none;
+}
+
+.farm-scan-lamp {
+  fill: var(--accent);
+}
+
+.is-working .farm-scan-lamp {
+  fill: #6fd34f;
+}
+
+.is-working .farm-scan-ring {
+  animation: farm-scan 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes farm-scan {
+  from { transform: translateY(62px); }
+  to { transform: translateY(-104px); }
+}
+
+.farm-lab-crop {
+  margin: 6px auto 12px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 22px;
+  background: var(--farm-frame);
+  color: var(--farm-frame-ink);
+}
+
+.farm-lab-crop button {
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
-  gap: 8px 4px;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: var(--farm-point);
+}
+
+.farm-lab-crop button:hover {
+  background: var(--farm-frame-dark);
+}
+
+.farm-lab-crop svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.farm-lab-crop select {
+  min-width: 130px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-align-last: center;
+  cursor: var(--farm-point);
+}
+
+/* What there is to choose from: a part of the frame, with a place for each */
+.farm-lab-strip {
+  margin: 0;
+  padding: 10px 12px 2px;
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  background: var(--farm-frame);
+  color: var(--farm-frame-ink);
   list-style: none;
 }
 
-.farm-dish {
+.farm-lab-strip li {
+  min-width: 0;
+  display: grid;
+}
+
+.farm-gene,
+.farm-gene-pick,
+.farm-bay {
+  min-width: 0;
+  border-radius: 10px;
+  background: var(--farm-frame-dark);
+}
+
+.farm-gene-pick,
+.farm-bay {
   width: 100%;
-  padding: 2px 0 4px;
+  padding: 8px 2px;
+  box-sizing: border-box;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 3px;
   border: none;
-  border-radius: 12px;
-  background: none;
-  color: var(--text);
+  color: inherit;
   font: inherit;
-  font-size: 0.75rem;
-  line-height: 1.25;
+  font-size: 0.78rem;
+  line-height: 1.15;
   text-align: center;
   cursor: var(--farm-point);
 }
 
-.farm-dish-glass {
-  width: 56px;
-  height: 56px;
-  margin-bottom: 4px;
-  box-sizing: border-box;
-  display: grid;
-  place-items: center;
-  border: 3px solid var(--farm-glass-edge);
-  border-radius: 50%;
-  background: radial-gradient(#fff 45%, #d5e8f2 47%, #eef7fb 62%);
-  box-shadow: 0 3px 5px rgba(16, 48, 66, 0.25);
-}
-
-.farm-dish-glass .farm-icon {
-  width: 34px;
-  height: 34px;
-}
-
-.farm-dish:hover .farm-dish-glass {
-  border-color: var(--text);
-}
-
-.farm-dish[aria-pressed="true"] .farm-dish-glass {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
-}
-
-.farm-dish-name {
-  font-weight: 700;
-}
-
-/* The genes: a test tube for each in a rack, with what it does and the buttons that fill it */
-.farm-rack {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
-  gap: 10px;
-  list-style: none;
-}
-
-.farm-gene {
-  height: 100%;
-  padding: 12px;
-  box-sizing: border-box;
-  display: grid;
-  grid-template: minmax(0, 1fr) auto / 34px minmax(0, 1fr);
-  gap: 8px 14px;
-  border-radius: 10px;
+:is(.farm-gene-pick, button.farm-bay):hover {
   background: #fff;
-  box-shadow: 0 2px 5px rgba(16, 48, 66, 0.2);
-  font-variant-numeric: tabular-nums;
 }
 
-.farm-gene-about span {
-  display: block;
+:is(.farm-gene-pick, .farm-bay)[aria-pressed="true"],
+.farm-gene:has([aria-pressed="true"]) {
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--accent);
 }
 
-.farm-gene-does,
-.farm-gene-cost {
-  font-size: 0.8rem;
-  line-height: 1.35;
+.farm-gene .farm-gene-pick[aria-pressed="true"] {
+  box-shadow: none; /* it's around the steps too */
 }
 
-.farm-gene:not(.is-none) .farm-gene-does {
-  color: var(--farm-growth);
-  font-weight: 600;
-}
-
-.farm-gene-cost {
-  opacity: 0.8;
-}
-
-/* The tube, with a part for each level from the bottom: full, empty, or closed off until it's researched */
-.farm-levels {
-  min-height: 118px;
-  margin-top: 5px;
-  padding: 7px 3px 3px;
+/* A cartridge: the gene's mark, a light for each level, and the pins it's put in with */
+.farm-gene-face {
+  width: 50px;
+  height: 64px;
+  padding: 6px;
+  box-sizing: border-box;
   position: relative;
-  display: flex;
-  grid-row: 1 / 3;
-  flex-direction: column-reverse;
-  gap: 2px;
-  border: 2px solid var(--farm-glass-edge);
-  border-top: none;
-  border-radius: 0 0 17px 17px;
-  background: #eef7fb;
+  display: grid;
+  grid-template-rows: 1fr 10px;
+  gap: 5px;
+  border-radius: 8px 8px 4px 4px;
+  background: #b7c6d0;
 }
 
-.farm-levels::before {
+.farm-gene-face::after {
   content: "";
   height: 6px;
   position: absolute;
-  inset: -5px -6px auto;
-  border-radius: 3px;
-  background: var(--farm-glass-edge);
+  inset: 100% 9px auto;
+  background: repeating-linear-gradient(90deg, #d9a93a 0 5px, transparent 5px 9px);
+}
+
+.farm-gene-face > .farm-icon {
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: var(--farm-gene);
+}
+
+.is-none .farm-gene-face > .farm-icon {
+  background: #7f949f;
+}
+
+.farm-levels {
+  display: flex;
+  gap: 2px;
 }
 
 .farm-levels i {
   flex: 1;
   border-radius: 2px;
-  background: repeating-linear-gradient(135deg, #c3d0d9 0 3px, #dde6ec 3px 6px);
-  transition: background-color 0.3s;
-}
-
-.farm-levels i:first-child {
-  border-radius: 2px 2px 12px 12px;
+  background: #8fa3af;
 }
 
 .farm-levels .is-open {
-  background: color-mix(in srgb, var(--farm-gene) 22%, #fff);
+  background: #fff;
 }
 
 .farm-levels .is-lit {
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.45) 0 22%, transparent 22%) var(--farm-gene);
+  background: color-mix(in srgb, var(--farm-gene) 85%, #000);
+}
+
+.farm-gene-name,
+.farm-bay-name {
+  margin-top: 8px;
+  min-height: 2.3em;
+  display: grid;
+  align-content: center;
+  font-weight: 700;
+}
+
+.farm-bay-name {
+  margin-top: 0;
+  min-height: 0;
+}
+
+.farm-gene-is,
+.farm-bay-count {
+  font-size: 0.72rem;
+}
+
+.is-busy .farm-gene-is {
+  font-weight: 700;
+}
+
+.farm-gene-start {
+  padding: 3px 8px;
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% - 6px);
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .farm-gene-steps {
+  padding: 0 0 6px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
 }
 
 .farm-gene-step {
-  width: 44px;
-  height: 44px;
+  width: 28px;
+  height: 32px;
   flex: none;
   padding: 0;
-  border: 1px solid var(--farm-steel);
-  border-bottom-width: 4px;
-  border-radius: 10px;
-  background: linear-gradient(#fff, var(--farm-steel-light));
-  color: var(--text);
+  border: none;
+  border-radius: 7px;
+  background: #143f33;
+  color: #fff;
   font: inherit;
-  font-size: 1.3rem;
+  font-size: 1.5rem;
   font-weight: 700;
   line-height: 1;
   cursor: var(--farm-point);
 }
 
 .farm-gene-step:hover:enabled {
-  background: #fff;
-}
-
-.farm-gene-step:active:enabled {
-  padding-top: 3px;
-  border-bottom-width: 1px;
+  background: var(--accent);
 }
 
 .farm-gene-step:disabled {
-  color: color-mix(in srgb, var(--text) 40%, transparent);
+  background: #c3ccd6;
+  color: #73828e;
   cursor: not-allowed;
 }
 
 .farm-gene-level {
-  min-width: 3em;
-  flex: 1;
-  font-weight: 700;
+  min-width: 28px;
+  font-size: 0.78rem;
   text-align: center;
+  white-space: nowrap;
 }
 
-/* What the new strain comes to: the screen of the machine that makes it, beside its button */
-.farm-console {
-  padding: 12px 24px 6px;
-  display: grid;
-  flex: none;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 16px;
-  border-top: 2px solid #fff;
-  background: linear-gradient(var(--farm-steel-light), var(--farm-steel));
+/* A strain: the crop under a small dome */
+.farm-bay {
+  min-height: 146px;
+  box-sizing: border-box;
 }
 
-.farm-console[hidden] {
-  display: none;
+div.farm-bay {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--farm-frame-dark);
+  cursor: auto;
 }
 
-.farm-screen {
-  padding: 8px 14px;
-  display: grid;
-  grid-template-columns: minmax(120px, 1.2fr) auto auto minmax(auto, 1.6fr);
-  align-items: start;
-  gap: 2px 24px;
-  border-radius: 8px;
-  background: var(--farm-screen);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
-  color: #dff4ff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-screen p {
-  margin: 0;
-}
-
-.farm-screen .farm-bar {
-  height: 6px;
-  margin-top: 4px;
-  background: #06151d;
-}
-
-.farm-screen .farm-bar-fill {
-  background: var(--farm-glass);
-}
-
-.farm-lab-cost {
-  text-align: right;
-}
-
-.farm-screen .farm-lab-trouble {
-  min-height: 1.4em; /* so nothing moves when it goes away */
-  grid-column: 1 / -1;
-  color: #ffc58a;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.farm-console .casino-btn {
-  min-width: 150px;
-  border-radius: 12px;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.farm-console .casino-btn:disabled {
-  background: #c3d0d8;
-  color: #4a5f6d;
-  opacity: 1;
-}
-
-/* Research: a flask for each gene, as full as it's researched. It fills up while the next level is */
-.farm-flasks {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
-  gap: 12px;
-  list-style: none;
-}
-
-.farm-research {
-  height: 100%;
-  padding: 12px 14px 14px;
+.farm-bay-dome {
+  width: 66px;
+  height: 62px;
   box-sizing: border-box;
   display: grid;
-  grid-template: auto minmax(0, 1fr) auto / 84px minmax(0, 1fr);
-  gap: 8px 14px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 2px 5px rgba(16, 48, 66, 0.2);
-  font-variant-numeric: tabular-nums;
+  place-items: end center;
+  border: 3px solid #9db4bd;
+  border-bottom: 7px solid #8a5c38;
+  border-radius: 32px 32px 6px 6px;
+  background: #eafaf6;
 }
 
+.farm-bay-dome .farm-icon {
+  width: 46px;
+  height: 46px;
+  margin-bottom: -5px;
+}
+
+.is-making .farm-bay-dome .farm-icon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: -3px;
+}
+
+.is-new .farm-bay-dome {
+  place-items: center;
+  color: #c4481a;
+  font-size: 3rem;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.farm-bay-genes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+}
+
+.farm-bay-genes .farm-gene-mark {
+  width: 18px;
+  height: 18px;
+}
+
+.farm-bay-genes .farm-icon {
+  width: 12px;
+  height: 12px;
+}
+
+/* The flask a gene's sticker in the Collection Book has */
 .farm-flask {
   width: 84px;
   height: 92px;
@@ -2834,65 +2868,177 @@ button.farm-bay:hover {
   stroke-linecap: round;
 }
 
-.farm-research .farm-item-about {
-  align-self: start;
+/* The DNA Lab with less room: the scanner over its screens, and at the narrowest everything under each other. The row at the bottom scrolls sideways */
+@media (max-width: 900px) {
+  .farm-lab-room {
+    padding-inline: 14px;
+    grid-template: none / repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 10px;
+  }
+
+  .farm-lab-middle {
+    min-height: 0;
+    height: 220px;
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .farm-lab-screen {
+    max-height: none;
+    margin-bottom: 0;
+    align-self: start;
+    overflow: visible;
+  }
+
+  .farm-lab-middle + .farm-lab-screen {
+    grid-column: auto;
+  }
+
+  .farm-lab-room::after {
+    content: "";
+    height: 4px;
+    grid-column: 1 / -1;
+  }
+
+  .farm-lab-strip {
+    padding: 10px 8px 6px;
+    grid-auto-columns: minmax(88px, 1fr);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  /* On the cartridge, as a row that scrolls cuts off what's over it */
+  .farm-gene-start {
+    bottom: auto;
+    top: 2px;
+  }
 }
 
-.farm-research .farm-research-time {
-  margin-top: 4px;
-  font-size: 0.85rem;
-  font-weight: 700;
+@media (max-width: 600px) {
+  .farm-lab .farm-window-body {
+    border-width: 6px;
+    border-radius: 16px;
+  }
+
+  .farm-lab .farm-window-head {
+    padding: 8px 4px 8px 14px;
+  }
+
+  .farm-lab .farm-shop-tabs {
+    padding: 0 8px 8px;
+  }
+
+  .farm-lab-room {
+    padding-inline: 10px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-lab-middle {
+    height: 180px;
+  }
 }
 
-.farm-research > .farm-bar {
-  grid-column: 1 / -1;
-  align-self: end;
+/* A small laptop: everything a bit tighter, so the button to press is there without scrolling */
+@media (max-height: 740px) {
+  .farm-lab .farm-window-head {
+    padding-block: 4px;
+  }
+
+  .farm-lab .farm-shop-tabs {
+    padding-bottom: 8px;
+  }
+
+  .farm-lab .farm-shop-tabs .farm-tool {
+    min-height: 38px;
+    padding-block: 4px;
+  }
+
+  .farm-lab-screen {
+    margin-bottom: 8px;
+    padding-block: 9px;
+    gap: 5px;
+  }
+
+  .farm-lab-rows {
+    gap: 4px;
+  }
+
+  .farm-lab-rows > div,
+  .farm-lab-need {
+    min-height: 32px;
+    padding-block: 1px;
+  }
+
+  .farm-lab-room {
+    padding-top: 0;
+  }
+
+  .farm-lab-crop {
+    margin-block: 2px 6px;
+  }
+
+  .farm-lab-strip {
+    padding-top: 6px;
+  }
+
+  .farm-gene-pick,
+  .farm-bay {
+    min-height: 0;
+    padding-block: 5px;
+  }
+
+  .farm-gene-face {
+    width: 44px;
+    height: 48px;
+    padding: 4px;
+    grid-template-rows: 1fr 7px;
+    gap: 3px;
+  }
+
+  .farm-gene-steps {
+    padding-bottom: 4px;
+  }
+
+  .farm-gene-step {
+    height: 28px;
+  }
 }
 
-.farm-research.is-none .farm-item-own {
-  color: inherit;
-  opacity: 0.8;
+/* Too low for the row to stay: it's under the rest, and all of it scrolls */
+@media (max-height: 560px) {
+  .farm-lab {
+    --farm-foot: var(--secondary);
+  }
+
+  .farm-lab-panels > section {
+    overflow-y: auto;
+  }
+
+  .farm-lab-room {
+    flex: none;
+    grid-template-rows: auto;
+    overflow: visible;
+  }
+
+  .farm-lab-screen {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .farm-lab-middle {
+    min-height: 0;
+    height: 260px;
+  }
 }
 
-.farm-research-needs {
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-content: start;
-  gap: 4px 14px;
-  list-style: none;
-}
-
-.farm-research-need {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.85rem;
-}
-
-.farm-research-need .farm-icon {
-  width: 24px;
-  height: 24px;
-}
-
-.farm-research-count {
-  font-weight: 700;
-}
-
-.farm-research-need.is-enough .farm-research-count {
-  color: var(--farm-growth);
-}
-
-.farm-research .farm-research-hint {
-  margin: 0;
-  grid-column: 1 / -1;
-  font-size: 0.85rem;
-  line-height: 1.4;
-}
-
-.farm-research .farm-item-buy {
-  align-self: end;
+@media (prefers-reduced-motion: reduce) {
+  .is-working .farm-scan-ring,
+  .farm-rung.is-next {
+    animation: none;
+  }
 }
 
 /* The Collection Book: an album with a cover of denim, sewn along the edge, as a farmer's overalls. Inside are two paper pages beside
@@ -8045,11 +8191,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     content: none;
   }
 
-  /* The cabinet over the card */
-  .farm-lab-room {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .farm-roots {
     display: none;
   }
@@ -8280,10 +8421,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     padding-block: 6px;
   }
 
-  .farm-console {
-    padding-block: 6px 0;
-  }
-
   /* The plan's brushes beside its buttons */
   .farm.is-planning .farm-dock {
     grid-template-columns: auto minmax(0, 1fr);
@@ -8470,12 +8607,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-window-foot .casino-btn {
     grid-column: 1 / -1;
-  }
-
-  .farm-console {
-    padding: 8px 10px 4px;
-    gap: 8px;
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .farm-window-head .farm-silo-count {
@@ -8738,20 +8869,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-throws button {
     flex: 1;
-  }
-
-  .farm-screen {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 14px;
-    font-size: 0.85rem;
-  }
-
-  .farm-bay {
-    font-size: 0.75rem;
-  }
-
-  .farm-bay-count {
-    font-size: 0.7rem;
   }
 
   .farm-turf-plant .farm-icon {
