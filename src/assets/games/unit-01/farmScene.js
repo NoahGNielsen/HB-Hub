@@ -2199,7 +2199,7 @@
             for (const dy of [-0.45, 0.1]) b.line(COLOURS.brickEdge, 0.9, spot(-0.8, dy), spot(0.85, dy));
             for (const [dx, dy] of [[-0.1, -0.7], [0.4, -0.2], [-0.4, -0.2], [0.1, 0.4]]) b.line(COLOURS.brickEdge, 0.9, spot(dx, dy - 0.2), spot(dx, dy + 0.3));
         };
-        if (!hasPaint) [['front', -0.9, 9, 1], ['front', 0.31, 27, 1.1], ['front', 0.7, 6, 0.9], ['front', -0.3, 31, 0.7]].forEach(scar);
+        if (!hasPaint) [['front', -0.87, 9, 1], ['front', 0.31, 27, 1.1], ['front', 0.7, 6, 0.9], ['front', -0.3, 31, 0.7]].forEach(scar);
         if (!isDone) [['side', 0.42, 10, 1.1], ['side', -0.4, 26, 1.2], ['side', 0.12, 47, 1]].forEach(scar);
         if (!hasGlass) {
             b.line(COLOURS.woodDark, 0.9, at(-0.42, long, 37), at(-0.36, long, 30), at(-0.4, long, 24), at(-0.31, long, 15));
