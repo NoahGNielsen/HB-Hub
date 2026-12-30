@@ -4201,7 +4201,7 @@
         const speed = { x: 0, y: 0, zoom: 0 }; // how fast the camera's x, y and 1 / scale change now, a ms
         let drag = null; // while the picture is dragged: {x, y, path}, where the camera would be without an edge to stop at, and where it was lately: [time, x, y] each
         let isStill = false; // nothing glides (the Effects setting)
-        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity, isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
+        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity, aim: [0, 0], from: [0, 0, 0], isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
         let floats = []; // {x, y, text, colour, coins, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same, and {turn, spin} when it's a leaf
         let drawn = 0;
@@ -6081,7 +6081,9 @@
             const asleep = R.isAsleep(tile.crop, now) || R.stillBy(s, i) === 'lamps'; // it's never dark under the lamps of a greenhouse
             const [picture, box] = cropPicture(tile, i, stage, golden, asleep);
             if (CONFIG.crops[tile.crop].night && !asleep && stage > 0) glows.push([x, y - (isTitan ? 40 : 14), (isTitan ? 110 : 60) * (isStunted ? 0.6 : 1) * (0.6 + 0.4 * grown)]);
+            const bounce = bounceOf(i, now, still);
             if (isTitan && isInHouse(i)) stretchPicture(picture, box, x, y - bob, { wide: 0.72, high: 0.58 }); // the same for a giant of Giant Growth
+            else if (bounce) stretchPicture(picture, box, x, y - bob, { wide: bounce[0], high: bounce[1] });
             else copyPicture(ctx, lens, picture, box, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
             else if (pulled.has(i)) drawPulled(i, x, y, 1, now, still);
@@ -7141,7 +7143,7 @@
         // ----- The android
 
         function drawAndroid(s, now, { still, tool }) {
-            const { x, y } = android;
+            let { x, y } = android;
             const hasSteps = !still && isWalking();
             const boots = R.wears(s, 'boots');
             const hop = hasSteps && boots ? Math.abs(Math.sin(now / 105)) : 0; // from 0 on the ground to 1 at the top
@@ -7150,8 +7152,10 @@
             const working = still ? 1 : Math.min(1, (now - android.workAt) / (SWINGS[android.tool]?.at(-1)[0] ?? WORK_MS));
             const held = working < 1 ? android.tool : tool === 'hand' ? null : tool;
             const isCutting = working < 1 && held === 'sickle';
-            const [toolSwing, lean] = working < 1 && SWINGS[held] ? swingOf(now) : [null, 0];
+            const [toolSwing, lean, out] = working < 1 && SWINGS[held] ? swingOf(now) : [null, 0, 0];
             const swing = isCutting ? sickleSwing(now) : toolSwing !== null ? toolSwing : working < 1 ? Math.sin(working * Math.PI) : 0;
+
+            if (out) [x, y] = [x + android.aim[0] * out, y + android.aim[1] * out]; // a step into it, and back
 
             p.blob(x, y + 2, 16 - hop * 3, 7 - hop * 1.4, COLOURS.shadow);
             ctx.save();
@@ -7160,7 +7164,10 @@
             if (isCutting) {
                 ctx.transform(1, 0, swing * 0.05, 1, 0, 0); // it leans into the cut, with its feet where they are
                 if (!isPlain()) drawStroke(now);
-            } else if (lean) ctx.transform(1, 0, -lean, 1, 0, 0); // and into the hoe and the weeder
+            } else if (toolSwing !== null) {
+                ctx.transform(1, 0, -lean, 1, 0, 0); // and into the hoe and the weeder
+                if (!isPlain()) drawTrail(now);
+            }
             paintAndroid({
                 still, now, step, bob, held, swing, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
                 skin: guest?.works ? guest.robot : CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
@@ -7475,6 +7482,8 @@
         function face(tile) {
             const [x, y] = placeOf(tile);
             const aside = x - android.x;
+            const far = Math.hypot(aside, y - android.y);
+            android.aim = far < 1 ? [0, 0] : [aside / far, (y - android.y) / far];
             if (Math.abs(aside) > TILE_W / 8) android.left = aside < 0;
             if (tile !== standsOn() && y > android.y + TILE_H / 4) android.away = false;
         }
@@ -7488,7 +7497,7 @@
             if (SWINGS[tool]) {
                 const isGoing = android.tool === tool && drawn - android.workAt < SWINGS[tool].at(-1)[0];
                 if (isGoing && drawn - android.workAt < HIT_MS[tool]) return; // the same stroke takes this one along
-                android.from = isGoing ? swingOf(drawn) : [0, 0]; // in the middle of the last one, the arm goes on from where it is
+                android.from = isGoing ? swingOf(drawn) : [0, 0, 0]; // in the middle of the last one, the arm goes on from where it is
             }
             android.tool = tool;
             android.workAt = drawn;
@@ -7903,35 +7912,41 @@
                 one.born ??= now;
                 const seconds = (now - one.born) / 1000;
                 const size = one.size * (1 - (now - one.born) / one.lasts * 0.6);
-                const [x, y] = [one.x + one.aside * seconds, one.y - one.up * seconds + 190 * seconds * seconds];
+                const [x, y] = [one.x + one.aside * seconds, one.y - one.up * seconds + (one.fall ?? 190) * seconds * seconds];
                 if (one.spin === undefined) p.blob(x, y, size, size, one.colour);
                 else p.leaf(x, y, size * 3, size * 1.2, one.turn + one.spin * seconds, one.colour);
             }
         }
 
         // ----- Tilling and weeding. In the game the tile is tilled, or its weeds are gone, the moment the player taps it, but here that waits for the tool.
-        // The hoe is lifted, chops into the far side of the tile and is dragged towards the android: the grass on it is turned over along the way, with a
-        // ridge of clods in front, and the soil under it is dark until it has dried. The weeder is stuck into the ground and lifts the weeds: each
-        // stretches, lets go with its roots and is gone, and leaves a hole for a moment. A drone does the same without the arm and with fewer bits.
+        // The hoe chops into the tile, which gives way, leaps up as a slab of earth, turns over in the air and lands with the soil up, so hard that dust
+        // flies from under it. The weeder is stuck into the ground and pulls: the weeds stretch, all three snap loose with their roots, and the crop
+        // bounces as it's free of them. A drone does the same without the arm, a bit lower and with fewer bits.
         // Without movement (still), and far out, the tile only changes
 
-        const SWINGS = { // where the arm is on the way: [ms, how far it's swung (see drawToolArm()), how far the body leans over it]. It starts where it is
-            hoe: [[60, 2.1, -0.1], [95, 0.6, 0.16], [120, 0.55, 0.16], [230, 0.15, 0.02], [380, 0, 0]],
-            weeder: [[45, 0.95, 0.04], [80, 0.45, 0.18], [135, 0.45, 0.18], [225, 1.45, -0.08], [380, 0, 0]],
+        const SWINGS = { // where the arm is on the way: [ms, how far it's swung (see drawToolArm()), how far the body leans over it, how far it steps towards the tile (world pixels)]. It starts where it is
+            hoe: [[65, 2.2, -0.12, -2], [100, 0.5, 0.2, 9], [150, 0.45, 0.2, 9], [240, 0.95, 0.02, 4], [400, 0, 0, 0]],
+            weeder: [[45, 1.05, 0.02, 3], [80, 0.4, 0.22, 10], [160, 0.5, 0.2, 9], [220, 1.75, -0.14, -2], [280, 1.6, -0.1, -1], [420, 0, 0, 0]],
         };
-        const HIT_MS = { hoe: 95, weeder: 80 }; // when the tool is in the ground
-        const TURN_MS = 230; // how long the grass on a tile takes to be turned over
-        const NEXT_TILE_MS = 70; // how much later that begins on the next tile of the same tap
-        const DAMP_MS = 900; // how long the soil is dark after that
-        const TUG_MS = 60; // how long a weed holds on
-        const NEXT_WEED_MS = 45; // and how much later the next one is pulled
-        const LIFT_OUT_MS = 270; // from when it lets go until it's gone
-        const HOLE_MS = 700; // how long its hole can be seen
+        const HIT_MS = { hoe: 100, weeder: 80 }; // when the tool is in the ground
+        const TRAILS = { hoe: [65, 150], weeder: [160, 270] }; // when it's so fast that there's light on its way
+        const PRESS_MS = 45; // how long a tile gives way to the hoe,
+        const FLIP_MS = 250; // is in the air
+        const LAND_MS_TILE = 110; // and is flat again after it has landed
+        const DUST_MS = 330; // how long the dust from under it can be seen
+        const NEXT_TILE_MS = 80; // how much later the next tile of the same tap is
+        const DAMP_MS = 700; // how long the soil is dark after it has landed
+        const THICK = 11; // of the slab
+        const TUG_MS = 80; // how long the weeds hold on
+        const NEXT_WEED_MS = 22; // and how much later the next one lets go
+        const LIFT_OUT_MS = 300; // from then until it's gone
+        const HOLE_MS = 420; // how long its hole takes to close
+        const BOUNCE_MS = 380; // how long the crop bounces after that
         const WEED_BOX = { left: -16, top: -24, width: 32, height: 38 }; // what the picture of one weed covers around its foot
-        const turned = new Map(); // tile => {at: when the hoe gets there, side: the way it's dragged over the tile, as [columns, rows], isDrone, thrown: how many times clods flew}
-        const pulled = new Map(); // tile => {at: when the weeder gets there, side: -1 or 1, isDrone, out: how many weeds have let go}
+        const turned = new Map(); // tile => {at: when the hoe gets there, isDrone, isThrown: whether clods flew}
+        const pulled = new Map(); // tile => {at: when the weeder gets there, side: -1 or 1, isDrone, isThrown}
 
-        /** Where the arm with the hoe or the weeder is now: [how far it's swung, how far the body leans]. */
+        /** Where the arm with the hoe or the weeder is at that time: [how far it's swung, how far the body leans, how far it has stepped]. */
         function swingOf(now) {
             const since = now - android.workAt;
             let [begin, ...last] = [0, ...android.from];
@@ -7945,139 +7960,187 @@
             return last;
         }
 
+        /** The light on the way of the hoe or the weeder, as drawStroke() has it for the sickle. */
+        function drawTrail(now) {
+            const since = now - android.workAt;
+            const [from, to] = TRAILS[android.tool];
+            if (since < from || since > to + 60) return;
+            const turnAt = (time) => Math.PI / 2 - 0.2 - swingOf(time)[0] * 1.25; // the tool turns back a little in the hand
+            const [head, tail] = [turnAt(now), turnAt(Math.max(android.workAt + from, now - 55))];
+            if (Math.abs(head - tail) < 0.02) return;
+            ctx.strokeStyle = COLOURS.sparkle;
+            ctx.globalAlpha = 0.4 * Math.min(1, 1 - (since - to) / 60);
+            for (const [part, width] of [[0, 2.5], [0.35, 5], [0.65, 8]]) { // wider towards the tool
+                ctx.beginPath();
+                ctx.arc(android.away ? 9.5 : 11.5, -29, 33, tail + (head - tail) * part, head, head < tail);
+                ctx.lineWidth = width;
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
         /** When the android's tool is in the ground, or now when it has been there already. */
         const hitsAt = (tool) => (android.tool === tool ? Math.max(drawn, android.workAt + HIT_MS[tool]) : drawn);
 
         /** Those tiles were grass and are tilled now. isDrone: a drone did it, or else the android, whose hoe is on its way (work()). */
         function till(tiles, isDrone = false) {
-            const [col, row] = spotOf(android);
             tiles.forEach((i, n) => {
-                if (!isSeen(...placeOf(i))) return;
-                const [cols, rows] = [col - i % STRIDE, row - Math.floor(i / STRIDE)]; // the way to the android
-                const side = isDrone || Math.abs(rows) >= Math.abs(cols) ? [0, isDrone ? 1 : Math.sign(rows) || 1] : [Math.sign(cols), 0];
-                turned.set(i, { at: (isDrone ? drawn : hitsAt('hoe')) + n * NEXT_TILE_MS, side, isDrone, thrown: 0 });
+                if (isSeen(...placeOf(i))) turned.set(i, { at: (isDrone ? drawn : hitsAt('hoe')) + n * NEXT_TILE_MS, isDrone, isThrown: false });
             });
         }
 
         /** The weeds on that tile were pulled. isDrone: as with till(). */
         function weed(tile, isDrone = false) {
             const [x, y] = placeOf(tile);
-            if (isSeen(x, y)) pulled.set(tile, { at: isDrone ? drawn : hitsAt('weeder'), side: Math.sign(android.x - x) || 1, isDrone, out: 0 });
+            if (isSeen(x, y)) pulled.set(tile, { at: isDrone ? drawn : hitsAt('weeder'), side: Math.sign(android.x - x) || 1, isDrone, isThrown: false });
         }
 
-        /** Bits of soil flying up around a point, with some that are green and turn over in the air: tufts of grass or leaves. aside: the way they mostly go. */
-        function throwSoil(x, y, wide, count, greens, aside) {
+        /** Clods and green bits (tufts or leaves) thrown up from a point, evenly to both sides, which fall down fast. */
+        function throwClods(x, y, count, greens, wide) {
             for (let n = 0; n < count; n++) {
-                const isGreen = n % 3 === 2;
+                const aside = count === 1 ? 0 : n / (count - 1) * 2 - 1;
+                const isGreen = n % 2 === 1;
+                if (y < android.y && Math.abs(x + aside * wide * 0.4 - android.x) < 22) continue; // behind the android, which it would be drawn over
                 bits.push({
-                    x: x + (Math.random() - 0.5) * wide, y: y + (Math.random() - 0.5) * wide / 2 - 3, aside: aside + (Math.random() - 0.5) * 55, up: 45 + Math.random() * 45,
-                    size: isGreen ? 2.2 + Math.random() : 1.6 + Math.random() * 2, colour: isGreen ? greens[n % greens.length] : [COLOURS.dryRow, COLOURS.wet][n % 2],
-                    born: null, lasts: 340 + Math.random() * 200, ...(isGreen ? { turn: Math.random() * 6, spin: (Math.random() - 0.5) * 14 } : {}),
+                    x: x + aside * wide * 0.4, y: y + (Math.random() - 0.5) * wide * 0.4, aside: aside * wide * 2 + (Math.random() - 0.5) * 30, up: 85 + Math.random() * 130 - Math.abs(aside) * 25, fall: 640,
+                    size: isGreen ? 2.8 : 2.4 + Math.random() * 1.4, colour: isGreen ? greens[n % greens.length] : n % 4 ? COLOURS.wet : COLOURS.dryRow,
+                    born: null, lasts: 400 + Math.random() * 90, ...(isGreen ? { turn: aside, spin: aside * 12 } : {}),
                 });
             }
             if (bits.length > BITS_MAX) bits = bits.slice(-BITS_MAX);
         }
 
-        /** The grass that's still on the tiles being tilled, over the soil that's in the ground's picture already. isOver: they're only tilled. */
-        function drawTilling(now, isOver) {
+        /** The grass on the tiles the hoe hasn't got to yet, as the ground's picture has their soil already. isOver: they're only tilled. */
+        function drawUntilled(now, isOver) {
             if (isOver) turned.clear();
-            for (const [i, one] of turned) {
-                const since = now - one.at;
-                if (since > TURN_MS + DAMP_MS || soilNow[i] === 'grass' || !soilNow[i]) {
-                    turned.delete(i);
-                    continue;
-                }
-                const [x, y] = placeOf(i);
-                if (since > 0 && soilNow[i] === 'dry') fillDiamond(x, y, 0.94, COLOURS.wetRow, 0.42 * Math.min(1, 1 - (since - TURN_MS) / DAMP_MS));
-                if (since >= TURN_MS) continue;
-                const grass = soilPicture(i, 'grass');
-                if (since <= 0) {
-                    copyPicture(ctx, lens, grass, SOIL_BOX, x, y);
-                    continue;
-                }
-                const part = since / TURN_MS;
-                const edge = part * (2 - part) - 0.5; // how far it has come over the tile, from -0.5 to 0.5
-                const [toCol, toRow] = one.side;
-                /** A point on the tile: that far along the way of the hoe, and across it. */
-                const at = (along, across) => {
-                    const [dx, dy] = place(along * toCol + across * toRow, along * toRow + across * toCol);
-                    return [x + dx, y + dy];
-                };
-                const ragged = (n) => edge + ((i * 7 + n * 5) % 4 - 1.5) * 0.035;
-                ctx.save();
-                ctx.beginPath();
-                ctx.moveTo(...at(0.53, -0.53));
-                for (let n = 0; n <= 6; n++) ctx.lineTo(...at(Math.min(0.53, ragged(n)), -0.53 + 1.06 * n / 6));
-                ctx.lineTo(...at(0.53, 0.53));
-                ctx.closePath();
-                ctx.clip();
-                ctx.drawImage(grass.canvas, x + SOIL_BOX.left, y + SOIL_BOX.top, SOIL_BOX.width, SOIL_BOX.height);
-                ctx.restore();
-                const high = Math.sin(Math.min(1, part * 1.15 + 0.12) * Math.PI); // the ridge grows, and is flat again at the end
-                const clods = [0, 1, 2, 3, 4, 5].map((n) => [...at(Math.min(0.45, ragged(n)), -0.4 + 0.16 * n), n]).sort((one, other) => one[1] - other[1]);
-                for (const [cx, cy, n] of clods) {
-                    const size = (5.5 + (i + n * 3) % 3) * Math.max(0, high);
-                    if (size < 0.5) continue;
-                    p.blob(cx, cy + 1, size * 1.2, size * 0.6, COLOURS.wetRow);
-                    p.blob(cx, cy - size * 0.45, size, size * 0.72, n % 2 ? COLOURS.dryRow : COLOURS.wet);
-                    if (n % 2 === 0) for (const turn of [-0.7, 0.2, 0.9]) p.leaf(cx, cy - size * 0.9, size * 0.95, 1.5, turn + part * 1.5, COLOURS.grassBlade); // a tuft on its way over
-                }
-                if (one.thrown < (y < android.y && !one.isDrone ? 1 : 2) && part >= one.thrown * 0.4) { // not close to the android, or they'd be over it
-                    one.thrown++;
-                    const [fromX, fromY] = at(edge, 0);
-                    throwSoil(fromX, fromY, 34, (one.isDrone ? 2 : 5) - (isPlain() ? 1 : 0), [COLOURS.grassBlade, COLOURS.grass], (at(1, 0)[0] - x) * 0.35);
-                }
+            for (const [i, { at }] of turned) {
+                if (now - at > PRESS_MS + FLIP_MS + DAMP_MS || soilNow[i] === 'grass' || !soilNow[i]) turned.delete(i);
+                else if (now < at) copyPicture(ctx, lens, soilPicture(i, 'grass'), SOIL_BOX, ...placeOf(i));
             }
         }
 
-        /** The weeds on tile i on their way out, where drawWeeds() had them. isHidden: a giant is in front of them, so no soil flies, which would be over it. */
+        /** A slab of earth with that soil or grass on it. high: how much of its height can be seen, 0 to 1. thick: how much of its side. isLit: it's as light as the tiles within reach. */
+        function drawSlab(picture, x, y, { wide = 1, high = 1, thick = 0, isLit = false }) {
+            const [aside, down] = [TILE_W / 2 * 0.98 * wide, TILE_H / 2 * 0.98 * high];
+            if (thick > 0.3) {
+                p.shape(COLOURS.dryRow, [x - aside, y], [x, y + down], [x, y + down + thick], [x - aside, y + thick]);
+                p.shape(COLOURS.wet, [x + aside, y], [x, y + down], [x, y + down + thick], [x + aside, y + thick]);
+            }
+            stretchPicture(picture, SOIL_BOX, x, y, { wide, high });
+            if (isLit) p.shape(COLOURS.reach, [x, y - down * 0.96], [x + aside * 0.96, y], [x, y + down * 0.96], [x - aside * 0.96, y]);
+        }
+
+        /** The tile the hoe is in: it gives way, leaps, turns over and lands. Drawn with its tile, before what stands on it. */
+        function drawTurned(i, x, y, now) {
+            const one = turned.get(i);
+            const since = now - one.at;
+            if (since < 0) return;
+            const landed = since - PRESS_MS - FLIP_MS;
+            const soil = soilPicture(i, soilNow[i]);
+            const isLit = !guest && canReach(i);
+            if (landed >= 0) {
+                const part = Math.min(1, landed / LAND_MS_TILE);
+                if (part < 1 && !one.isDrone) { // it's pressed flat, and a bit wider than its place. Not under a drone, whose shadow it would cover
+                    const squash = Math.sin(part * Math.PI);
+                    drawSlab(soil, x, y - 2 * (1 - part), { wide: 1 + 0.07 * squash, high: 1 + 0.07 * squash, thick: 3 * (1 - part), isLit });
+                }
+                if (soilNow[i] === 'dry') fillDiamond(x, y, 0.95, COLOURS.wetRow, 0.4 * Math.max(0, 1 - landed / DAMP_MS));
+                if (landed < DUST_MS && !isPlain()) {
+                    const far = landed / DUST_MS;
+                    ctx.globalAlpha = 0.5 * (1 - far);
+                    for (let n = 0; n < 14; n++) {
+                        const [right, down] = [Math.cos((n + 0.5) / 7 * Math.PI), Math.sin((n + 0.5) / 7 * Math.PI)];
+                        const edge = 1 / (Math.abs(right) + Math.abs(down)); // around the diamond and not in a ring
+                        const out = edge * (0.98 + 0.3 * far * (2 - far));
+                        const size = (n % 2 ? 9 : 6.5) * (0.55 + 0.75 * far);
+                        p.blob(x + right * TILE_W / 2 * out, y + down * TILE_H / 2 * out - 8 * far, size, size * 0.66, COLOURS.dryLight);
+                    }
+                    ctx.globalAlpha = 1;
+                }
+                return;
+            }
+            fillDiamond(x, y, 0.97, COLOURS.wet); // the hole it came out of
+            fillDiamond(x, y + 2, 0.82, COLOURS.wetRow);
+            const grass = soilPicture(i, 'grass');
+            if (since < PRESS_MS) {
+                const press = Math.sin(since / PRESS_MS * Math.PI / 2);
+                drawSlab(grass, x, y + 3 * press, { wide: 1 - 0.09 * press, high: 1 - 0.13 * press, isLit });
+                return;
+            }
+            if (!one.isThrown) {
+                one.isThrown = true;
+                throwClods(x, y, (one.isDrone ? 3 : 7) - (isPlain() ? 2 : 0), [COLOURS.grassBlade, COLOURS.grass], 30);
+            }
+            const part = (since - PRESS_MS) / FLIP_MS;
+            const up = (one.isDrone ? 26 : 36) * 4 * part * (1 - part);
+            const turn = Math.PI * part * part * (3 - 2 * part);
+            const face = Math.cos(turn);
+            drawSlab(face > 0 ? grass : soil, x, y - up, { wide: 1 - 0.1 * Math.sin(turn), high: Math.max(0.03, Math.abs(face)), thick: THICK * (0.55 + 0.45 * Math.sin(turn)) * Math.min(1, part * 5, (1 - part) * 5 + 0.3), isLit });
+        }
+
+        /** The weeds on tile i on their way out, where drawWeeds() had them. isHidden: a giant is in front of them, so nothing flies, which would be over it. */
         function drawPulled(i, x, y, size, now, still, isHidden = false) {
-            const { at, side, isDrone } = pulled.get(i);
+            const one = pulled.get(i);
+            const { at, side, isDrone } = one;
             if (still || isFar()) return;
+            const since = now - at;
+            if (since >= TUG_MS && !one.isThrown) {
+                one.isThrown = true;
+                if (!isHidden) for (const [dx, dy] of WEEDS) throwClods(x + dx * size, y + dy * size, isDrone || isPlain() ? 2 : 4, [COLOURS.weed, COLOURS.weedLight], 11);
+            }
             WEEDS.forEach(([dx, dy, own], n) => {
                 const [footX, footY] = [x + dx * size, y + dy * size];
-                const since = now - at - n * NEXT_WEED_MS;
-                const loose = since - TUG_MS;
-                const show = (hasRoots, how) => {
+                const loose = since - TUG_MS - n * NEXT_WEED_MS;
+                const show = (hasRoots, { up = 0, aside = 0, turn = 0, lean = 0, wide = 1, high = 1 } = {}) => {
                     const picture = pictureOf(`weed ${n} ${hasRoots}`, WEED_BOX, (brush) => {
                         const b = pen(brush);
                         if (hasRoots) {
-                            for (const [toX, toY] of [[-4, 8], [0.5, 11], [4.5, 7]]) b.line(COLOURS.straw, 1.3, [0, 0], [toX * 0.6, toY * 0.5], [toX * own, toY * own]);
-                            b.blob(0, 2, 4.4 * own, 3 * own, COLOURS.dryRow);
+                            for (const [toX, toY] of [[-4, 8], [0.5, 11], [4.5, 7]]) b.line(COLOURS.straw, 1.5, [0, 0], [toX * 0.6, toY * 0.5], [toX * own, toY * own]);
+                            b.blob(0, 2, 5 * own, 3.6 * own, COLOURS.wet);
+                            b.blob(-1, 1.2, 3.4 * own, 2.2 * own, COLOURS.dryRow);
                         }
                         paintWeed(b, n, 0, 0);
                     });
-                    stretchPicture(picture, WEED_BOX, footX, footY - (how.up ?? 0), { ...how, wide: size * (how.wide ?? 1), high: size * (how.high ?? 1) });
+                    stretchPicture(picture, WEED_BOX, footX + aside, footY - up, { turn, lean, wide: size * wide, high: size * high });
                 };
-                if (loose > 0 && loose < HOLE_MS) {
-                    const see = Math.min(1, 2 - 2 * loose / HOLE_MS);
-                    ctx.globalAlpha = see;
-                    p.blob(footX, footY + 1, 6.5 * own * size, 3 * own * size, COLOURS.dryRow);
-                    p.blob(footX, footY + 1.4, 4.2 * own * size, 1.8 * own * size, COLOURS.wetRow);
-                    ctx.globalAlpha = 1;
+                if (since < 0) {
+                    p.blob(footX, footY + 1, 7 * own * size, 3 * own * size, COLOURS.shadow);
+                    show(false);
+                } else if (loose < 0) { // it's pressed down where the weeder goes in, and then holds on for as long as it can
+                    const tug = Math.min(1, since / TUG_MS);
+                    const pull = Math.max(0, (tug - 0.25) / 0.75);
+                    const press = tug < 0.25 ? Math.sin(tug * 4 * Math.PI) : 0;
+                    p.blob(footX, footY + 1, (7 + 2 * pull) * own * size, (3 + pull) * own * size, COLOURS.dryRow); // the soil lifts around it
+                    show(false, { wide: 1 + 0.2 * press - 0.3 * pull, high: 1 - 0.25 * press + 0.75 * pull * pull, lean: -side * 0.3 * pull });
+                } else {
+                    const open = Math.max(0, 1 - loose / HOLE_MS);
+                    if (open > 0) {
+                        p.blob(footX, footY + 1, 7.5 * own * size * open, 3.6 * own * size * open, COLOURS.dryRow);
+                        p.blob(footX, footY + 1.5, 5 * own * size * open, 2.2 * own * size * open, COLOURS.wetRow);
+                    }
+                    const part = loose / LIFT_OUT_MS;
+                    if (part >= 1) return;
+                    const snap = Math.max(0, 1 - part * 5); // it was stretched until it let go
+                    const swell = 1 + 0.3 * Math.sin(Math.min(1, part / 0.6) * Math.PI / 2);
+                    const gone = Math.max(0, (part - 0.6) / 0.4);
+                    const rest = swell * (1 - gone * gone * (3 - 2 * gone)); // it shrinks to nothing at the top
+                    show(true, { up: (isDrone ? 28 : 38) * part * (2 - part), aside: side * 9 * part, turn: side * part * (n === 1 ? -1.1 : 1.1), wide: (1 - 0.3 * snap) * rest, high: (1 + 0.75 * snap) * rest });
                 }
-                if (loose <= 0) {
-                    const tug = Math.max(0, since / TUG_MS);
-                    show(false, { wide: 1 - 0.22 * tug, high: 1 + 0.4 * tug, lean: -side * 0.25 * tug + Math.sin(tug * 9) * 0.06 });
-                    return;
-                }
-                const one = pulled.get(i);
-                if (one.out === n) {
-                    one.out++;
-                    if (!isHidden) throwSoil(footX, footY, 8, (isDrone ? 2 : 4) - (isPlain() ? 1 : 0), [COLOURS.weed, COLOURS.weedLight], side * 12);
-                }
-                const part = loose / LIFT_OUT_MS;
-                if (part >= 1) return;
-                const gone = Math.max(0, (part - 0.5) / 0.5);
-                const rest = 1 - 0.45 * gone;
-                const snap = Math.max(0, 1 - part * 4); // it was stretched until it let go
-                show(true, { up: 30 * Math.sin(part * Math.PI * 0.62), turn: side * part * 0.85, wide: (1 - 0.22 * snap) * rest, high: (1 + 0.4 * snap) * rest, see: 1 - gone * gone });
             });
         }
 
-        /** Forgets the tiles where all the weeds and their holes are gone. */
+        /** How the crop on tile i is stretched while it bounces, as its weeds have just let go: [wide, high], or null when it stands still. */
+        function bounceOf(i, now, still) {
+            const since = pulled.has(i) && !still && !isFar() ? now - pulled.get(i).at - TUG_MS : -1;
+            if (since < 0 || since > BOUNCE_MS) return null;
+            const part = since / BOUNCE_MS;
+            const sway = Math.sin(part * Math.PI * 3) * (1 - part) ** 1.5;
+            return [1 - 0.16 * sway, 1 + 0.26 * sway];
+        }
+
+        /** Forgets the tiles where the weeds are gone, their holes are closed and the crop stands still. */
         function clearPulled(now) {
-            for (const [i, { at }] of pulled) if (now - at > 2 * NEXT_WEED_MS + TUG_MS + HOLE_MS) pulled.delete(i);
+            for (const [i, { at }] of pulled) if (now - at > TUG_MS + 2 * NEXT_WEED_MS + Math.max(HOLE_MS, BOUNCE_MS)) pulled.delete(i);
         }
 
         // ----- The harvest. In the game a crop is gone the moment it's cut, but here it stands until the sickle gets to it (CUT_MS), is pressed down, pops up
@@ -9227,7 +9290,7 @@
                 if (tile?.fed && isSeen(...placeOf(i))) drawFertiliser(tile.fed, ...placeOf(i));
             };
             const hasField = isFar() && !heartFall; // the tiles are drawn as in "Far out". Not while the heart falls: that's all over the farm
-            drawTilling(now, still || hasField);
+            drawUntilled(now, still || hasField);
             clearPulled(now);
             if (!hasField) bare.tiles.forEach((tile, i) => drawSoiled(i, tile));
             if (!guest) s.tiles.forEach((tile, i) => { if (tile && !draft && canReach(i)) fillDiamond(...placeOf(i), 0.94, COLOURS.reach); });
@@ -9319,6 +9382,7 @@
                         if (isOnlyPictures(i, tile) && !later.has(i)) goFlat();
                         else leaveFlat();
                         if (roof) drawHouseBack(...roof, x, y);
+                        if (turned.has(i) && !isField) drawTurned(i, x, y, now);
                         if (tile.sprinkler) {
                             drawSprinkler(x, y, at, look.still, !isField || Boolean(vine));
                             if (!vine) turning.push([SPRINKLER, x, y, i]);
