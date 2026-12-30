@@ -22,14 +22,14 @@
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
 //     draft: the player is drawing a greenhouse on the farm
-//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn()) and the first silo (paintOldSilo())
+//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn()) and the first silo (paintOldSilo()). The mill, the press and the kitchen are ruins until they're bought (paintMillRuin()...)
 //     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
 //                                  pixels) with no buttons over it. The camera's middle is the middle of that, not of the canvas
 //   tileAt(s, x, y), pointOf(tile) the number of the tile at a point on the canvas (CSS pixels) or -1, and the other way
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
-//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'silo' (any of them), 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
+//   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'silo' (any of them), 'lab' (once it's bought), 'mill', 'press', 'kitchen' (on the player's own farm also before that, when they're ruins), 'powerHouse' (once it's bought), 'station' (the
 //                                  loading station or its truck, once the truck is bought), 'home' (Niels' house, while he's in it) or null
 //   fit(s, glide, isWhole)         the whole patch in the middle, close enough to work on it, with the loading station and Niels' house beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
@@ -156,6 +156,7 @@
         tileOld: '#8f6150', tileOldLight: '#a07261', tileOldDark: '#754c3e', moss: '#6c8240', tarp: '#4a86b8', tarpDark: '#356a96',
         barnOld: '#9a6655', barnOldDark: '#79493c', barnOldLine: '#532f26', trimOld: '#b9ab95', trimOldDark: '#998b77', boardOld: '#8f8474', boardOldDark: '#736959', // the barn before he has painted it, and its boards with no paint left
         rust: '#8a5a40', rustLight: '#a06d4c', rustDark: '#623d2c', steelOld: '#7b7672', steelOldLight: '#918b85', // and its old roof
+        ruinWall: '#cdc6b2', ruinWallDark: '#a59e8b', ruinInside: '#5d584d', ruinBrick: '#a8654f', ruinBrickDark: '#84493a', ruinBrickIn: '#6d4034', ruinBrickTop: '#c08a76', // the old mill and kitchen before they're repaired
         cabDark: '#c4520e', // the truck's side, as light is its front
         crow: '#1b2530', beak: '#f0953a', // as the crow in the crowCreek icon in icons.svg
         crowDark: '#0f161e', crowLight: '#38495e', crowShine: '#5f7a99', beakDark: '#c26a1d', // and its far wing, its feathers, the light on them and under its beak
@@ -258,7 +259,8 @@
     // The loading station: how far its legs are from its middle (in columns and rows), how high up its deck, the top of its bin
     // and the top of the bin's roof are, half the bin's width, how high its lift is, how many columns that's from the middle, and half the width and the height of its foot
     const STATION = { legs: [0.6, 0.44], deck: 82, bin: 118, roof: 137, wide: 31, lift: 148, liftAt: -1.18, foot: [0.24, 34] };
-    const BARN_ROW = -0.9; // the row the barn's front is in, from the patch's last one
+    const BARN_ROW = -0.9; // the row the barn's front is in, from the patch's last one,
+    const BARN_LEAST = [3.8, 4.4, 4.4]; // but at least this far down for each of BARNS, as the kitchen's ruin is there from the start and a small patch would put the barn on top of it (barnRow())
     const BARNS = [ // the barn before the Bigger Barn and after each one bought: the column its side along the fence is in, its size in tiles, how high its walls, its roof over them and its door are, how many leaves the door has, and where the windows are along its side. wing: the shed on its other side: how wide and long it is, how far its front is behind the barn's, and how high its roof is at the barn and at its outer edge
         { side: -1.45, wide: 1.15, long: 1.2, high: 34, roof: 26, door: 27, leaves: 1, windows: [[0.35, 0.65]] },
         { side: -1.1, wide: 2.3, long: 2.9, high: 76, roof: 59, door: 50, leaves: 2, windows: [[0.1, 0.26], [0.42, 0.58], [0.74, 0.9]], hasVent: true },
@@ -304,6 +306,7 @@
     // one is in behind the silos, far enough up the big road to come out past the loading station. lines: how many rows past the patch the front one is, with one line of charging stations,
     // with the power house, and with two lines. join: and where it comes to the big road. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass
     const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72' };
+    const RUIN_BOX = { left: -90, top: -116, width: 180, height: 164 }; // what the picture of a ruin covers around its middle, until that machine is bought (paintMillRuin() and the two after it)
     // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
     // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]
     const TOWN = {
@@ -1853,6 +1856,243 @@
             p.line(COLOURS.plaster, 1.5, half(low, right), half(left, high));
             p.line(COLOURS.plaster, 1.5, half(low, left), half(right, high));
         }
+    }
+
+    // ----- What's left of those three until the player repairs them: each stands on the farm from the start, on the same foundations as the finished one, so
+    // that only has to take its place. Only on the player's own farm (drawMachineHouses())
+
+    /** What the ruins share: stones or bricks that fell off, ivy up a wall and a bush that has grown wild, each in world pixels from the ruin's middle. */
+    function ruinPen(b) {
+        const stones = (list, light, dark) => {
+            for (const [x, y, size = 1] of list) {
+                b.blob(x + 1, y + 1.2, 5.2 * size, 2.6 * size, COLOURS.shadow);
+                b.shape(dark, [x - 4.4 * size, y + 0.6], [x - 3.4 * size, y - 3.6 * size], [x + 3 * size, y - 4 * size], [x + 4.6 * size, y], [x + 1, y + 2 * size]);
+                b.shape(light, [x - 3.4 * size, y - 3.6 * size], [x + 3 * size, y - 4 * size], [x + 1.6 * size, y - 1.4 * size], [x - 3.2 * size, y - 1.2 * size]);
+            }
+        };
+        const ivy = (...spots) => { // [x, y, size], from the ground and up
+            for (const [x, y, size = 1] of spots) b.blob(x, y, 5.4 * size, 4.6 * size, COLOURS.treeDark);
+            for (const [x, y, size = 1] of spots) b.blob(x - 1.2, y - 1.4, 3.8 * size, 3 * size, COLOURS.tree);
+            for (const [x, y, size = 1] of spots) b.blob(x - 2, y - 2.4, 1.5 * size, 1.1 * size, COLOURS.treeLight);
+        };
+        const shrub = (x, y, size = 1) => {
+            b.blob(x + 1.5, y + 1, 12 * size, 5 * size, COLOURS.shadow);
+            b.blob(x, y - 6 * size, 11.5 * size, 8 * size, COLOURS.treeDark);
+            b.blob(x - 1.5 * size, y - 8 * size, 9.5 * size, 6.4 * size, COLOURS.tree);
+            b.blob(x - 4 * size, y - 10.5 * size, 4.6 * size, 3 * size, COLOURS.treeLight);
+        };
+        return { stones, ivy, shrub, ...yardPen(b) };
+    }
+
+    /** The mill's ruin: the top of its tower has fallen down on the far side, and the cap with it. What's left of its sails still hangs on the side to the farm. */
+    function paintMillRuin(ctx) {
+        const b = pen(ctx);
+        const { wall, drum } = roundPen(b);
+        const { weed, stones, ivy, shrub } = ruinPen(b);
+        const { wide: [foot, neck], high } = MILL;
+        const halfAt = (up) => foot + (neck - foot) * up / high;
+        const on = (angle, up) => [Math.cos(angle) * halfAt(up), Math.sin(angle) * halfAt(up) * 0.5 - up];
+        // How high up the wall still goes, [angle, up]: from the right over the front to the left, and then round the back
+        const front = [[0, 68], [0.3, 71], [0.55, 66], [0.8, 69], [1.05, 60], [1.4, 58], [1.46, 46], [1.84, 46], [1.9, 49], [2.2, 41], [2.45, 43], [2.8, 31], [Math.PI, 34]];
+        const back = [[3.6, 39], [4, 36], [4.4, 50], [4.8, 53], [5.2, 66], [5.7, 64], [Math.PI * 2, 68]];
+        const edge = front.map((at) => on(...at));
+        const ring = (from, to) => Array.from({ length: 17 }, (_, n) => on(from + (to - from) * n / 16, 3));
+
+        b.blob(7, 5, foot + 15, (foot + 15) * 0.5, COLOURS.shadow);
+        drum([-2, foot + 6], [3, foot + 5], [COLOURS.concreteEdge, COLOURS.concreteEdge, COLOURS.concrete]);
+        b.shape(COLOURS.ruinInside, ...edge, ...back.map((at) => on(...at)));
+        b.shape(COLOURS.ruinWall, ...ring(Math.PI, 0), ...edge);
+        const inShade = front.filter(([angle]) => angle <= 1.05);
+        b.shape(COLOURS.ruinWallDark, ...ring(1.05, 0), ...inShade.map((at) => on(...at)));
+        b.line(COLOURS.plaster, 1.8, ...edge); // the broken stone along the top
+        for (const [angle, up] of [[2.5, 20], [1.9, 33], [1.2, 40], [0.7, 52], [0.5, 27], [2.3, 32], [0.3, 42]]) b.line(COLOURS.ruinInside, 1.4, on(angle, up), on(angle - 0.24, up));
+        b.line(COLOURS.ruinInside, 1.3, on(1.6, 46), on(1.72, 38), on(1.55, 31), on(1.7, 22)); // a crack down from the window
+        // The door is gone, and somebody nailed two boards over the hole a long time ago
+        wall(COLOURS.woodDark, [3, halfAt(3)], [28, halfAt(28)], 0.72, 1.32);
+        wall(COLOURS.visor, [3, halfAt(3)], [25, halfAt(25)], 0.79, 1.25);
+        b.line(COLOURS.boardOld, 3.4, on(1.4, 19), on(0.68, 13));
+        b.line(COLOURS.boardOldDark, 3.4, on(1.36, 7), on(0.98, 11));
+
+        // The sails, where paintSails() has them when they stand still, but further down: one with rags on it, one without, half of one and a stub
+        const hub = 55;
+        const at = (angle, out, aside) => {
+            const [along, up] = [Math.cos(angle) * out - Math.sin(angle) * aside, Math.sin(angle) * out + Math.cos(angle) * aside];
+            return [16 - along * 0.72, 9 + along * 0.36 - up * 0.87 - hub];
+        };
+        b.line(COLOURS.rustDark, 6, [6, 4 - hub], [16, 9 - hub]);
+        [[46, 4], [22, 1], [46, 4], [11, 0]].forEach(([long, laths], n) => {
+            const angle = 0.72 + n * Math.PI / 2;
+            const step = 8.5;
+            if (n === 0) b.shape(COLOURS.trimOld, at(angle, 12, 1), at(angle, 36, 1), at(angle, 30, 6), at(angle, 32, 12), at(angle, 22, 9), at(angle, 12, 13));
+            if (n === 2) b.shape(COLOURS.trimOldDark, at(angle, 12, 1), at(angle, 21, 1), at(angle, 17, 8), at(angle, 12, 10));
+            for (let k = 0; k <= laths; k++) b.line(COLOURS.boardOld, 1.4, at(angle, 12 + k * step, 0), at(angle, 12 + k * step, k === 2 ? 7 : 13));
+            if (laths > 1) for (const [aside, to] of [[6.5, 46], [13, n ? 29 : 21]]) b.line(COLOURS.boardOld, 1.4, at(angle, 12, aside), at(angle, to, aside));
+            b.line(COLOURS.boardOldDark, 3, at(angle, 0, 0), at(angle, long, 0));
+        });
+        b.blob(...at(0, 0, 0), 4.6, 5, COLOURS.rustDark);
+        b.blob(...at(0, 0.6, 0.6), 3.2, 3.6, COLOURS.rustLight);
+
+        // The cap, on the ground where it landed, with a hole in it
+        b.blob(-39, 13, 25, 9, COLOURS.shadow);
+        ctx.save();
+        ctx.translate(-41, 10);
+        ctx.rotate(-0.42);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, neck + 1.5, neck + 1, 0, Math.PI, Math.PI * 2);
+        ctx.ellipse(0, 0, neck + 1.5, 6, 0, 0, Math.PI);
+        ctx.fillStyle = COLOURS.barnOld;
+        ctx.fill();
+        b.shape(COLOURS.visor, [1, -15], [9, -16], [14, -8], [8, -5], [3, -7]);
+        b.line(COLOURS.woodDark, 1.6, [6, -16], [8, -5]);
+        b.bend(COLOURS.barnOldDark, 3, [-neck - 1, 1], [0, 10], [neck + 1, 1]);
+        ctx.restore();
+
+        stones([[-22, 19], [-8, 24, 0.8], [-31, -6, 0.9], [38, 12, 0.7], [-55, 21, 0.7]], COLOURS.ruinWall, COLOURS.ruinWallDark);
+        ivy([-24, 8], [-26, 1, 0.9], [-22, -5, 1.1], [-24, -13, 0.9], [-20, -20, 0.8], [-17, -13, 0.7], [-21, -28, 0.7], [27, 3, 0.9], [27, -5, 0.8], [25, -12, 0.7]);
+        shrub(-62, 8, 0.8);
+        for (const [col, row, size] of [[0.62, 0.02, 1], [0.5, 0.36, 1.1], [0.2, 0.62, 0.9], [-0.1, 0.72, 1], [-0.7, 0.5, 1]]) weed(col, row, size);
+    }
+
+    /** The press' ruin: its roof has come down, one of the posts in front has snapped so the beam hangs, and the barrel has lost some of its staves. */
+    function paintPressRuin(ctx) {
+        const b = pen(ctx);
+        const { wall } = roundPen(b);
+        const { weed, stones, ivy, shrub } = ruinPen(b);
+        const at = beside;
+        b.shape(COLOURS.shadow, at(-0.68, -0.72), at(0.78, -0.72), at(0.78, 0.86), at(-0.68, 0.86));
+        paintBlock(b, [-0.64, 0.64], [-0.66, 0.74], [-2, 3], [COLOURS.concreteEdge, COLOURS.ruinInside, COLOURS.ruinInside]);
+        b.line(COLOURS.ruinInside, 1.4, at(-0.64, 0.1, 3), at(-0.4, 0.2, 3), at(-0.3, 0.05, 3), at(-0.05, 0.12, 3));
+        b.line(COLOURS.ruinInside, 1.4, at(0.64, 0.42, 3), at(0.45, 0.36, 3), at(0.4, 0.55, 3));
+
+        // The boards at the back that still stand, and the corner of the roof they carry
+        for (const [col, up] of [[-0.58, 64], [-0.4, 63], [-0.22, 58], [-0.04, 27], [0.14, 39], [0.32, 15]]) paintBlock(b, [col, col + 0.165], [-0.62, -0.5], [3, up], [COLOURS.boardOld, COLOURS.boardOld, COLOURS.boardOldDark]);
+        ivy([-3, -24], [1, -31, 0.9], [-2, -39, 1], [4, -46, 0.8], [0, -54, 0.7]);
+        b.shape(COLOURS.barnOldLine, at(-0.7, -0.14, 52), at(-0.3, -0.2, 47), at(-0.3, -0.2, 50), at(-0.7, -0.14, 56));
+        b.shape(COLOURS.barnOld, at(-0.7, -0.78, 80), at(0, -0.78, 72), at(-0.12, -0.6, 66), at(-0.02, -0.45, 60), at(-0.3, -0.2, 50), at(-0.7, -0.14, 56));
+        for (const [col, up, down] of [[-0.48, 77.5, 53], [-0.26, 75, 51]]) b.line(COLOURS.barnOldDark, 1.4, at(col, -0.78, up), at(col, -0.2, down));
+        b.line(COLOURS.woodDark, 2.6, at(0, -0.74, 70), at(0.3, -0.7, 60)); // a rafter with nothing on it
+        // The rest of it lies where it fell, up against the back
+        b.shape(COLOURS.shadow, at(0.02, -0.4, 3), at(0.72, -0.4, 3), at(0.74, 0.12, 1), at(0.1, 0.16, 3));
+        b.shape(COLOURS.barnOldLine, at(0.08, 0.1, 3), at(0.68, 0.06, 1), at(0.68, 0.06, 5), at(0.08, 0.1, 7));
+        b.shape(COLOURS.barnOld, at(0.02, -0.46, 33), at(0.6, -0.46, 24), at(0.68, 0.06, 5), at(0.42, 0.02, 8), at(0.36, 0.09, 6), at(0.08, 0.1, 7));
+        for (const [col, up, down] of [[0.2, 30, 7], [0.42, 27, 8]]) b.line(COLOURS.barnOldDark, 1.4, at(col, -0.46, up), at(col + 0.05, 0.04, down));
+
+        // The barrel. A stave each: from one angle to the next, and how high up it goes
+        const [x, y] = at(0.02, 0.3, 3);
+        ctx.save();
+        ctx.translate(x, y);
+        b.line(COLOURS.boardOldDark, 6, [-28, 1], [-28, -PRESS.beam]); // the post that still stands, and the other one
+        b.shape(COLOURS.boardOldDark, [25, 1], [31, 1], [31, -20], [29, -29], [27.6, -22], [25, -25]);
+        b.blob(0, 0, 25, 12.5, COLOURS.rustDark);
+        b.blob(0, -1.5, 21, 10.5, COLOURS.visor);
+        [24, 21, 24, 8, 12, 24, 23, 17].forEach((up, n) => { // the far side, seen through the holes
+            const [from, to] = [Math.PI * (1 + n / 8), Math.PI * (1 + (n + 0.92) / 8)];
+            b.shape(COLOURS.woodDark, ...[[from, 1], [to, 1], [to, up], [from, up]].map(([angle, high]) => [Math.cos(angle) * 20, Math.sin(angle) * 10 - high]));
+        });
+        ctx.save(); // the plate has fallen into it, and its screw leans out
+        ctx.rotate(-0.24);
+        b.line(COLOURS.rustDark, 5.5, [5, -16], [5, -54]);
+        for (let n = 0; n < 6; n++) b.line(COLOURS.rustLight, 1.4, [2.6, -23 - n * 5.5], [7.4, -25 - n * 5.5]);
+        b.blob(5, -14, 16, 7, COLOURS.rustDark);
+        b.blob(5, -16.5, 16, 7, COLOURS.rust);
+        ctx.restore();
+        [22, 24, 13, 6, 18, 24, 9, 23].forEach((up, n) => {
+            const [from, to] = [Math.PI * n / 8, Math.PI * (n + 0.92) / 8];
+            wall(n < 3 ? COLOURS.boardOldDark : COLOURS.boardOld, [1, 20], [up, 20], from, to);
+        });
+        wall(COLOURS.rustDark, [5, 20.6], [7.4, 20.6]);
+        b.bend(COLOURS.rustDark, 2.2, [-20.5, -17], [-11, -2], [9, -8]); // the other hoop has slid down
+        // The beam, held by the one post
+        b.line(COLOURS.boardOldDark, 9, [-33, 1.5 - PRESS.beam], [31, -26]);
+        b.line(COLOURS.boardOld, 6.5, [-33, -PRESS.beam], [31, -27.5]);
+        ctx.restore();
+
+        // The tub has tipped over
+        b.blob(x + 25, y + 24, 11, 5, COLOURS.shadow);
+        b.blob(x + 21, y + 18.5, 8.5, 7.5, COLOURS.rustDark);
+        b.blob(x + 26, y + 20, 7, 7.4, COLOURS.rust, 0.25);
+        b.blob(x + 27, y + 20.4, 5.2, 5.8, COLOURS.visor, 0.25);
+        stones([[-50, 14, 0.8], [-39, 21, 0.7], [57, 6, 0.8]], COLOURS.concrete, COLOURS.concreteEdge);
+        ivy([-45, 0], [-44, -8, 0.8]);
+        shrub(-61, 3, 0.75);
+        for (const [col, row, size] of [[-0.42, 0.62, 1.1], [-0.12, 0.82, 1], [0.72, 0.2, 1], [0.74, -0.3, 1.1], [-0.35, 0.12, 0.8], [0.42, 0.52, 0.8]]) weed(col, row, size);
+    }
+
+    /** The kitchen's ruin: the roof is gone but for a corner and a few rafters, half of the walls have come down, and a young tree grows in there. The chimney still stands. */
+    function paintKitchenRuin(ctx) {
+        const b = pen(ctx);
+        const at = beside;
+        const { weed, stones, ivy, shrub } = ruinPen(b);
+        const { half: [wide, long], high, roof, chimney: [chimneyCol, chimneyRow], top } = KITCHEN;
+        const line = (list, spot) => list.map(([along, up]) => spot(along, up)); // along the top of a wall: [how far along it, how high it still is]
+        const onSide = (along, up) => at(wide, along, up);
+        const onFront = (along, up) => at(along, long, up);
+
+        b.shape(COLOURS.shadow, at(-wide, -long, -3), at(wide + 0.16, -long, -3), at(wide + 0.16, long + 0.16, -3), at(-wide, long + 0.16, -3));
+        b.shape(COLOURS.side, at(-wide, -long), at(wide, -long), at(wide, long), at(-wide, long)); // the floor is earth now
+        // The two walls at the back, from the inside
+        b.shape(COLOURS.ruinBrickIn, at(-wide, -long), at(wide, -long), ...line([[wide, 41], [0.4, 48], [0.2, 45], [0, 52], [-0.15, 43], [-0.4, 39], [-wide, 27]], (along, up) => at(along, -long, up)));
+        b.shape(COLOURS.ruinInside, at(-wide, -long), at(-wide, long), ...line([[long, 30], [0.5, 25], [0.3, 28], [0.05, 14], [-0.3, 18], [-long, 27]], (along, up) => at(-wide, along, up)));
+
+        const thick = 0.13;
+        const block = (from, to, [left, right] = [-thick, thick]) => paintBlock(b, [chimneyCol + left, chimneyCol + right], [chimneyRow - thick, chimneyRow + thick], [from, to], [COLOURS.visor, COLOURS.ruinBrick, COLOURS.ruinBrickDark]);
+        block(0, top - 9);
+        block(top - 9, top - 3, [-thick, -0.02]);
+        for (let up = 34; up < top - 9; up += 5) b.line(COLOURS.brickEdge, 0.9, at(chimneyCol - thick, chimneyRow + thick, up), at(chimneyCol + thick, chimneyRow + thick, up), at(chimneyCol + thick, chimneyRow - thick, up));
+
+        // The tree, up through where the roof was
+        const [x, y] = at(-0.22, 0.06);
+        b.line(COLOURS.trunk, 5, [x, y], [x + 1, y - 34], [x - 1, y - 52]);
+        b.line(COLOURS.trunk, 2.6, [x + 1, y - 32], [x + 11, y - 46]);
+        b.blob(x, y - 60, 19, 15, COLOURS.treeDark);
+        b.blob(x + 13, y - 50, 10, 8, COLOURS.treeDark);
+        b.blob(x - 2, y - 63, 16, 12.5, COLOURS.tree);
+        b.blob(x + 12, y - 52, 7.6, 5.6, COLOURS.tree);
+        b.blob(x - 6, y - 68, 8, 5.6, COLOURS.treeLight);
+
+        // The ridge and the rafters that are left, and a corner of the roof on them
+        b.line(COLOURS.woodDark, 3, at(0, -long, 52), at(0, 0.02, high + roof - 9));
+        for (const [row, to, up] of [[-0.18, wide, high - 3], [0.02, 0.36, 50]]) b.line(COLOURS.boardOldDark, 2.6, at(0, row, high + roof - 11), at(to, row, up));
+        b.shape(COLOURS.steelOld, at(wide + 0.1, -long - 0.1, high - 4), at(wide + 0.1, -0.42, high - 5), at(0.56, -0.34, 44), at(0.44, -0.46, 50), at(0.24, -0.4, 57), at(0.1, -0.56, 62), at(0.06, -long - 0.1, 67));
+        for (const part of [0.35, 0.62]) b.line(COLOURS.roof, 1.2, at((wide + 0.1) * part, -long - 0.1, high + roof - 34 * part), at((wide + 0.1) * part, -0.52, high + roof - 34 * part));
+
+        // The two walls to the front, with their bricks and how thick they are where they're broken
+        const sideTop = [[-long, 38], [-0.56, 40], [-0.44, 36], [-0.12, 37], [-0.04, 30], [0.1, 32], [0.16, 24], [0.3, 15], [0.46, 13], [0.54, 21], [long, 24]];
+        const frontTop = [[-wide, 33], [-0.55, 36], [-0.44, 45], [-0.32, 47], [-0.22, 56], [-0.08, 61], [0.02, 58], [0.1, 47], [0.24, 45], [0.4, 39], [0.5, 40], [0.58, 29], [wide, 24]];
+        const bricks = (colour, spot, [from, to], tops) => {
+            b.shape(colour, spot(from, 0), ...line(tops, spot), spot(to, 0));
+            ctx.save();
+            ctx.clip(); // to the wall it just filled
+            for (let up = 6; up < high + roof; up += 6) {
+                b.line(COLOURS.brickEdge, 0.9, spot(from, up), spot(to, up));
+                for (let n = 0; n < 5; n++) b.line(COLOURS.brickEdge, 0.9, spot(-0.6 + n * 0.28 + (up % 12 ? 0.14 : 0), up), spot(-0.6 + n * 0.28 + (up % 12 ? 0.14 : 0), up - 6));
+            }
+            ctx.restore();
+            b.line(COLOURS.ruinBrickTop, 2.4, ...line(tops, spot));
+        };
+        bricks(COLOURS.ruinBrickDark, onSide, [-long, long], sideTop);
+        bricks(COLOURS.ruinBrick, onFront, [-wide, wide], frontTop);
+
+        // The holes where its windows and its door were, as KITCHEN_WINDOWS. The second window is where the wall is lowest
+        for (const one of [KITCHEN_WINDOWS[0], KITCHEN_WINDOWS[2]]) {
+            const [wall, from, to] = one;
+            b.shape(COLOURS.trimOldDark, ...kitchenWindow([wall, from - 0.05, to + 0.05], [12.5, 32]));
+            b.shape(COLOURS.visor, ...kitchenWindow(one));
+        }
+        const [low, right, , left] = kitchenWindow(KITCHEN_WINDOWS[2]);
+        b.shape(COLOURS.waterDark, low, [low[0] + (right[0] - low[0]) * 0.6, low[1] + (right[1] - low[1]) * 0.6], [left[0], left[1] + 6]); // what's left of the glass
+        b.line(COLOURS.boardOld, 3.2, at(wide, -0.56, 19), at(wide, -0.06, 26));
+        b.shape(COLOURS.concrete, at(0.08, long + 0.12), at(0.48, long + 0.12), at(0.48, long), at(0.08, long));
+        b.shape(COLOURS.trimOld, onFront(0.08, 0), onFront(0.48, 0), onFront(0.48, 31), onFront(0.08, 31));
+        b.shape(COLOURS.visor, onFront(0.12, 0), onFront(0.44, 0), onFront(0.44, 28.5), onFront(0.12, 28.5));
+        b.shape(COLOURS.doorGreen, onFront(0.17, -2), onFront(0.47, 3), onFront(0.41, 29), onFront(0.12, 24)); // the door hangs from its lower hinge
+        b.line(COLOURS.wellyDark, 1, onFront(0.27, 0), onFront(0.22, 25));
+        b.line(COLOURS.wellyDark, 1, onFront(0.37, 2), onFront(0.32, 27));
+
+        stones([[59, 2], [50, 9, 0.8], [66, -6, 0.7], [41, 16, 0.9], [-52, 13, 0.8], [-30, 28, 0.7]], COLOURS.ruinBrickTop, COLOURS.ruinBrickDark);
+        ivy([-61, 0], [-63, -8, 0.9], [-58, -13, 1], [-62, -21, 0.8], [-54, -20, 0.8], [-52, -6, 0.8], [-55, -29, 0.7], [62, -22, 0.9], [63, -31, 0.8], [57, -28, 0.7], [64, -40, 0.7]);
+        shrub(71, -9, 0.75);
+        for (const [col, row, size] of [[-0.5, 0.9, 1], [-0.12, 0.92, 1.1], [0.62, 0.86, 1], [0.82, 0.5, 0.9], [0.8, 0.14, 1.1]]) weed(col, row, size);
     }
 
     // ----- Niels' house, on the other side of the road: yellow walls and a red tile roof. It's a ruin when Unit 01 comes, and he does something about it in
@@ -4640,10 +4880,13 @@
         /** How far Niels is with fixing it: 0 when it's falling apart, and BARN_STAGES - 1 when it's finished, as a Bigger Barn always is. */
         const barnStage = (s) => (R.has(s, 'barn') ? BARN_STAGES : Math.min(s.chapter, BARN_STAGES)) - 1;
 
+        /** The row its front is in. Only the player's own farm has the kitchen's ruin behind it. */
+        const barnRow = (s) => Math.max(R.size(s)[1] + BARN_ROW, guest ? -Infinity : BARN_LEAST[BARNS.indexOf(barnOf(s))]);
+
         /** The middle of the barn's door, on the ground. */
         function barnDoor(s) {
             const { side, wide } = barnOf(s);
-            return place(side - wide / 2, R.size(s)[1] + BARN_ROW);
+            return place(side - wide / 2, barnRow(s));
         }
 
         /**
@@ -4721,11 +4964,13 @@
             ground.restore();
         }
 
-        const MACHINES = { mill: [{ ...MILL, at: guest?.mill ?? MILL.at }, paintMill], press: [PRESS, paintPress], kitchen: [KITCHEN, paintKitchen] };
+        const MACHINES = { mill: [{ ...MILL, at: guest?.mill ?? MILL.at }, paintMill, paintMillRuin], press: [PRESS, paintPress, paintPressRuin], kitchen: [KITCHEN, paintKitchen, paintKitchenRuin] };
+        const isRuin = (s, id) => !guest && !R.has(s, id); // it's on the player's own farm from the start, but has to be repaired. The other farms only have what works
 
-        /** The player's own machines that are bought, without what moves in them (drawMachines()). */
+        /** The player's own machines, without what moves in them (drawMachines()), and the ruins of those that aren't bought yet: small pictures, so a new farm's ground is as quick to draw as without them. */
         function drawMachineHouses(s) {
-            for (const [id, [{ at }, paint]] of Object.entries(MACHINES)) {
+            for (const [id, [{ at }, paint, paintRuin]] of Object.entries(MACHINES)) {
+                if (isRuin(s, id)) copyPicture(ground, groundAt.lens, pictureOf(`ruin ${id}`, RUIN_BOX, paintRuin), RUIN_BOX, ...place(...at));
                 if (!R.has(s, id)) continue;
                 ground.save();
                 ground.translate(...place(...at));
@@ -4879,7 +5124,7 @@
                 const [powerCol, powerRow] = powerSpot(s);
                 const past = level ? powerCol + powerWide(level) : DOCK.first[0] + (Math.min(s.chargers.length, DOCK.line) - 1) * DOCK.apart[0] + DOCK.half;
                 const row = rows + lines[s.chargers.length > DOCK.line ? 2 : level ? 1 : 0];
-                roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [past, row], ...(past + 1.7 < cols ? [[past + 1.05, rows + join]] : []), [road, past + 1.7 < cols ? rows + join : row]]);
+                roads.front = wander([[door, barnRow(s) - 0.2], [door, row], [past, row], ...(past + 1.7 < cols ? [[past + 1.05, rows + join]] : []), [road, past + 1.7 < cols ? rows + join : row]]);
                 if (level) roads.door = wander([[powerCol + powerWide(level) - 0.3, powerRow + POWER_HOUSE.half[1]], [powerCol + powerWide(level) - 0.4, row]]);
             }
             return roads;
@@ -4898,6 +5143,7 @@
             if (R.has(s, 'powerHouse')) for (const aside of [-0.5, 0.5]) spots.push([powerSpot(s)[0] + aside, powerSpot(s)[1], 0.9]);
             if (R.has(s, 'lab')) spots.push([...LAB.at, 1.75]);
             if (roads.street) spots.push([...TOWN.square, 1.1], [-7.1, 1.9, 0.9], [-5, 1.9, 0.9], [-3, 1.9, 0.9], ...Object.values(MACHINES).map(([{ at }]) => [...at, 1.05]));
+            for (const [id, [{ at }]] of Object.entries(MACHINES)) if (isRuin(s, id)) spots.push([...at, 0.85]);
             const bare = new Set();
             for (const [col, row, far] of spots) {
                 for (let c = Math.ceil((col - far) * 4); c <= (col + far) * 4; c++) {
@@ -5397,7 +5643,7 @@
                 if (!isPlain()) drawMeadow(cols, rows, bare, sees);
                 drawRoads(s, roads);
                 if (guest) drawSurroundings(cols, rows);
-                if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the street comes there with the mill
+                if (guest && !R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // where the player's own farm has the kitchen
                 drawTree(0.3, -3, 1.15);
                 if (!roads.back) drawTree(-1.9, -1.8, 0.9); // where the road goes
                 drawLab(s);
@@ -8243,7 +8489,7 @@
             });
             if (isOnSilo) return 'silo';
             const { side, wide, long, high, roof, wing } = barnOf(s);
-            const end = rows + BARN_ROW;
+            const end = barnRow(s);
             // The roof gets narrower on its way up, in steps: a little up to the knee, and then the rest
             const roofWide = (up) => (up < BARN_ROOF.part ? 0.5 - (0.5 - BARN_ROOF.knee) * up / BARN_ROOF.part : BARN_ROOF.knee * (1 - up) / (1 - BARN_ROOF.part));
             if ([0, 0.33, BARN_ROOF.part, 0.83, 1].some((up) => isOnBlock(point, around(side - wide / 2, wide * roofWide(up)), [end - long, end], high + roof * up))) return 'barn';
@@ -8263,13 +8509,13 @@
             const level = R.has(s, 'powerHouse');
             const [powerCol, powerRow] = powerSpot(s);
             if (level && [0, 0.5, 0.9].some((part) => isOnBlock(point, around(powerCol, powerWide(level)), around(powerRow, POWER_HOUSE.half[1] * (1 - part)), POWER_HOUSE.high + POWER_HOUSE.roof * part))) return 'powerHouse';
-            const isOver = (id, across, along, high) => {
+            const isOver = (id, across, along, high, ruinHigh) => { // ruinHigh: how high what's left of it is
                 const [col, row] = MACHINES[id][0].at;
-                return R.has(s, id) > 0 && isOnBlock(point, around(col, across), around(row, along), high);
+                return (R.has(s, id) > 0 || isRuin(s, id)) && isOnBlock(point, around(col, across), around(row, along), isRuin(s, id) ? ruinHigh : high);
             };
-            if (isOver('kitchen', ...KITCHEN.half, KITCHEN.high + KITCHEN.roof * 0.6)) return 'kitchen';
-            if (isOver('press', 0.64, 0.7, 70)) return 'press';
-            if (isOver('mill', 0.36, 0.36, MILL.high + 16)) return 'mill';
+            if (isOver('kitchen', ...KITCHEN.half, KITCHEN.high + KITCHEN.roof * 0.6, 50)) return 'kitchen';
+            if (isOver('press', 0.64, 0.7, 70, 58)) return 'press';
+            if (isOver('mill', 0.36, 0.36, MILL.high + 16, 70)) return 'mill';
             return null;
         }
 
@@ -8481,8 +8727,8 @@
                 lamps.push([homeX + x + 8, homeY + y - 6, stage < 3 ? 62 : 80, stage < 3 ? 0.5 : 0.8]);
             }
             const { side, wide, long, high } = barnOf(s);
-            const [doorX, doorY] = place(side - wide / 2, rows + BARN_ROW);
-            const [wallX, wallY] = place(side, rows + BARN_ROW - long / 2);
+            const [doorX, doorY] = place(side - wide / 2, barnRow(s));
+            const [wallX, wallY] = place(side, barnRow(s) - long / 2);
             lamps.push([doorX, doorY - high * 0.4, 70 + high, 0.7]);
             if (barnStage(s) >= 2) lamps.push([wallX, wallY - high * 0.55, 50 + high, 0.7]); // its window, once it isn't boarded up
             if (R.has(s, 'lab')) {

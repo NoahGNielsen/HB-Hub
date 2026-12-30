@@ -682,11 +682,11 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 14,
             'help' => 'Fourteen pieces in all. I never had that much myself, so you\'ll have to work out the rest.'],
     ]],
-    ['name' => 'Something\'s cooking', 'plant' => 'onion', 'text' => 'All day the factories turn your crops into something better, and keep the difference. You have a mill to build, and a kitchen to try.', 'reward' => 250000, 'tasks' => [
+    ['name' => 'Something\'s cooking', 'plant' => 'onion', 'text' => 'All day the factories turn your crops into something better, and keep the difference. You have an old mill to repair, and then a kitchen.', 'reward' => 250000, 'tasks' => [
         ['text' => 'Make flour', 'what' => 'made', 'id' => 'flour', 'count' => 800,
-            'help' => 'Build the Mill, open Goods and put wheat in its queue. It grinds by itself, also while you\'re away, so you can get on with other things.'],
+            'help' => 'Repair the Mill, open Goods and put wheat in its queue. It grinds by itself, also while you\'re away, so you can get on with other things.'],
         ['text' => 'Cook dishes', 'what' => 'dishes', 'count' => 800,
-            'help' => 'Once you have the Kitchen, start with bread. It\'s the easiest: flour from the Mill, and cornmeal. Keep the queue full, and it bakes by itself.'],
+            'help' => 'Once the Kitchen is repaired, start with bread. It\'s the easiest: flour from the Mill, and cornmeal. Keep the queue full, and it bakes by itself.'],
         ['text' => 'Finish a contract for goods', 'what' => 'goodsContracts', 'count' => 1,
             'help' => 'Some of the contracts ask for goods instead of crops, and they pay well. Look for one with something you make already, and you\'re halfway there.'],
         ['text' => 'Bake pumpkin pies', 'what' => 'made', 'id' => 'pie', 'count' => 300,
@@ -960,9 +960,9 @@ const HBHUB_FARM_STORY = [
     ]],
 
     'kitchen' => ['chapter' => 8, 'lines' => [
-        ['sad', 'There used to be a kitchen here. It belonged to Ulla, my wife. People drove a long way for her pumpkin pie.'],
+        ['sad', 'You know the old kitchen behind the fence? It belonged to Ulla, my wife. People drove a long way for her pumpkin pie.'],
         ['happy', 'I haven\'t baked since. But I still have the recipe, and now I have you.'],
-        ['happy', 'Let\'s build the Mill first, because everything starts with flour. Then the Press, and then the Kitchen. I\'ll go and find the recipe.'],
+        ['happy', 'Let\'s repair the Mill first, because everything starts with flour. Then the Press, and then the Kitchen. I\'ll go and find the recipe.'],
     ]],
     'pie' => ['chapter' => 8, 'when' => ['what' => 'made', 'id' => 'pie', 'count' => 1], 'lines' => [
         ['surprised', 'Is that the pie? Let me taste it.'],
@@ -1098,10 +1098,10 @@ const HBHUB_FARM_TREE = [
     'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours, and give it a new hat', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour or a hat you have bought is yours, so you can change back and forth.', 'says' => ['happy', 'So you want to look nice? Good for you. I\'ve had this shirt since 1998, and it still has most of its buttons.'], 'tempts' => ['happy', 'This one won\'t earn us anything, so I\'ll be honest: it\'s paint and hats. But you\'ve worked hard, and you should have something just because it\'s nice.']],
     'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 30000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load. You can visit them, and ask them to leave a crop or two to you.', 'says' => ['surprised', 'You can buy the neighbours now? Their farms, I mean. Don\'t tell them I got excited.']],
 
-    'mill' => ['chapter' => 8, 'needs' => [], 'place' => [1, 1], 'about' => 'Wheat and corn are worth more as flour and cornmeal, and the kitchen bakes with both.', 'says' => ['proud', 'Look at it turn! I could stand here and watch it all day. I think I will.']],
-    'press' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [3, 1], 'about' => 'Presses oil out of peanuts and juice out of tomatoes. The kitchen fries in the oil.', 'says' => ['happy', 'Oil from peanuts, and juice from tomatoes! I\'ve only ever pressed flowers. They were for Ulla.']],
+    'mill' => ['chapter' => 8, 'needs' => [], 'place' => [1, 1], 'about' => 'Wheat and corn are worth more as flour and cornmeal, and the kitchen bakes with both.', 'says' => ['proud', 'Look at it turn again! I could stand here and watch it all day. I think I will.']],
+    'press' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [3, 1], 'about' => 'Presses oil out of peanuts and juice out of tomatoes. The kitchen fries in the oil.', 'says' => ['happy', 'Oil from peanuts, and juice from tomatoes! The last thing I ever pressed was flowers. They were for Ulla.']],
     'pantry' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [1, 2], 'about' => 'When the pantry is full, the machines wait with what they have made until there is room.', 'says' => ['happy', 'More shelves. Ulla always said you can\'t have too many. She was right about most things.'], 'tempts' => ['happy', 'The machines have to stop when the pantry is full. With more shelves they can go on for a lot longer, and you don\'t have to keep an eye on them.']],
-    'kitchen' => ['chapter' => 8, 'needs' => ['press'], 'place' => [3, 2], 'about' => 'Bakes bread from flour and cornmeal as soon as it stands. The other recipes are unlocked here.', 'says' => ['sad', 'There\'s a kitchen here again. I\'d forgotten what it\'s like to hear somebody in there.']],
+    'kitchen' => ['chapter' => 8, 'needs' => ['press'], 'place' => [3, 2], 'about' => 'Bakes bread from flour and cornmeal as soon as it is repaired. The other recipes are unlocked here.', 'says' => ['sad', 'There\'s a kitchen here again. I\'d forgotten what it\'s like to hear somebody in there.']],
     'crisps' => ['chapter' => 8, 'needs' => ['kitchen'], 'cost' => 100000, 'place' => [5, 2], 'text' => 'A recipe for the kitchen: potatoes fried in peanut oil', 'about' => 'They take a lot of potatoes, so give a few drones a field of them.', 'says' => ['happy', 'Crisps! My doctor says I can\'t have any. So put a bowl by the door, and we won\'t talk about it.'], 'tempts' => ['happy', 'If you feel like trying something new in the kitchen, make crisps. They usually sell for about 50% more than bread, and you get 40 from every batch.']],
     'soup' => ['chapter' => 8, 'needs' => ['kitchen'], 'cost' => 130000, 'place' => [3, 3], 'text' => 'A recipe for the kitchen: carrots, onions and tomatoes', 'about' => 'All three crops go into the same pot, so keep some of each back in the silo.', 'says' => ['happy', 'Soup! Ulla made that when I was ill. Sometimes I was only a little bit ill.']],
     'pie' => ['chapter' => 8, 'needs' => ['soup'], 'cost' => 190000, 'place' => [5, 3], 'text' => 'A recipe for the kitchen: pumpkins and flour', 'about' => 'The dish that sells for the most. It takes as many pumpkins as flour, so keep the mill going.', 'says' => ['sad', 'That\'s Ulla\'s recipe. See the stain in the corner? It\'s from the first one she ever made me.']],
