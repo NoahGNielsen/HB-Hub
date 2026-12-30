@@ -7165,7 +7165,9 @@
         find('talk-count').hidden = talk.lines.length === 1;
         put('talk-count', `${talk.n + 1} / ${talk.lines.length}`);
         typeTo(hbHubEffects.reducedMotion.matches ? Infinity : 0);
-        sounds.speak(breathsOf(spoken(talk.lines[talk.n][1])));
+        const [mood, text] = talk.lines[talk.n];
+        if (mood === 'sad') sounds.stopSpeaking(); // the mumbling is funny, and these lines aren't, so they're quiet
+        else sounds.speak(breathsOf(spoken(text)));
         drawFace(0);
         renderNote();
     }
