@@ -88,6 +88,13 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     Header always set X-XSS-Protection "0"
     Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://*.giphy.com; script-src 'self' 'wasm-unsafe-eval' 'report-sample'; style-src 'self' 'report-sample'; font-src 'self';" "expr=-z resp('Content-Security-Policy')"
 
+    # The sitemaps have a policy of their own: browsers show an XML file with a built-in stylesheet, which counts as an
+    # inline one, so the policy above left them as one big lump of text. Nothing else in them can load or run.
+    # sitemap-profiles.xml is made by PHP, which sends the same policy itself (otherPages/sitemapProfiles.php).
+    <FilesMatch "^sitemap(-pages)?\.xml$">
+        Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'"
+    </FilesMatch>
+
     # The test sites (dev.noahgajnielsen.dk from the dev branch, dev2.noahgajnielsen.dk from farming-game; the same list
     # as in assets/php/devSite.php) must never show up in search engines, so every answer from them (pages, pictures,
     # files, error pages) says noindex, nofollow. header.php adds the same as a <meta> tag. The real site is untouched,

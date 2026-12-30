@@ -26,6 +26,8 @@ $statement = hbHubDatabase()->prepare('SELECT userId, userAvatarAttachmentId,
 $statement->execute([HBHUB_SESSION_STATUS_BANNED]);
 
 header('Content-Type: application/xml; charset=utf-8');
+// Lets the browser use its own stylesheet for showing XML, the same as for the other sitemaps in .htaccess
+header('Content-Security-Policy: default-src \'none\'; style-src \'unsafe-inline\'');
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 ?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
