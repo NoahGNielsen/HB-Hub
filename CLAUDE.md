@@ -1,4 +1,4 @@
-Last updated 17/12-26
+Last updated 30/12-26
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -128,6 +128,9 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
   change goes in both.
+  **Phones can't play it, on purpose**: they only get "Please use a computer." (`.farm-phone` in `farm.css`, `PHONE` in
+  `farm.js`, with the same sizes in both), and the game doesn't start there. So don't design, fix or test it for phones.
+  Tablets and other touch screens bigger than a phone can still play, so touch has to keep working.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.
 - **Notifications**: types are `"section.kind"`; add a section with a file in `assets/php/notificationTypes/` and call
@@ -195,3 +198,13 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - The Ore Mining Inc. balance sim builds a page from the real `miner.php` constants and the rules part of
   `spaceOreMiner.js`. When the game gets a new `SALT_*` constant or `CONFIG` key, add it to the harness's mapping, or
   the sim dies with a ReferenceError. Where the harness lives is in Claude's memory.
+
+## Headless Brave on Windows
+Never start Brave with an empty profile: it causes failed Windows logons
+and locks my account.
+- Always pass --user-data-dir pointing to a folder under
+  %LOCALAPPDATA%\claude-brave\
+- Before the first launch with a folder, if it has no "Local State" file,
+  create it (UTF-8, no BOM) with exactly:
+  {"password_manager":{"os_password_blank":false,"os_password_last_changed":"9223372036854775807"}}
+- This also applies to scripts using Playwright or Puppeteer.
