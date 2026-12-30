@@ -2308,6 +2308,21 @@
             const high = count * 2.4 - 0.6;
             b.line(shade, 0.7, at(col - 0.1, row + 0.12, high), at(col - 0.1, row - 0.1, high), at(col + 0.12, row - 0.1, high)); // so its top can be told from the stack behind it
         };
+        const brick = ([left, right], [back, front], low, n) => { // one brick, a little lighter or darker than the next
+            const [face, shade, up] = [[COLOURS.brick, COLOURS.brickDark, COLOURS.tileLight], [COLOURS.tile, COLOURS.tileShade, COLOURS.barnLight], [COLOURS.tileLight, COLOURS.brickDark, COLOURS.tileLight]][n % 3];
+            paintBlock(b, [left, right], [back, front], [low, low + 3.7], [up, face, shade]);
+        };
+        const bricks = (col, row, count) => { // a pile of them, two side by side in each layer and every other layer across the one under it, with dark gaps between them
+            const [left, right, back, front] = [col - 0.12, col + 0.14, row - 0.12, row + 0.14];
+            rest([left, right], [back, front]);
+            for (let n = 0; n < count; n++) {
+                paintBlock(b, [left, right], [back, front], [n * 4.3 - (n ? 0.6 : 0), n * 4.3 + 3], [COLOURS.tileDark, COLOURS.tileDark, COLOURS.tileDark]);
+                for (const [part, from, to] of [[0, 0, 0.122], [1, 0.138, 0.26]]) {
+                    if (n % 2) brick([left + from, left + to], [back, front], n * 4.3, n + part);
+                    else brick([left, right], [back + from, back + to], n * 4.3, n + part);
+                }
+            }
+        };
         const post = (col, row, tall, colours = [COLOURS.wood, COLOURS.woodDark], tilt = 0) => {
             const [x, y] = at(col, row);
             stand(col, row);
@@ -2332,8 +2347,10 @@
             for (const [col, row] of [[1.08, 0.3], [1.1, -0.35], [-1.5, 0.3]]) weed(col, row);
             ladder([0.5, long + 0.5, [0.17, 0]], [0.5, over, eave + 9]);
             planks(0.7, 1.25, 4);
-            stack(-0.9, 0.84, 3, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
-            stack(-0.62, 0.84, 5, [COLOURS.tile, COLOURS.tileShade, COLOURS.tileLight]);
+            bricks(-0.94, 0.84, 2); // for the new chimney
+            bricks(-0.62, 0.84, 3);
+            rest([-0.44, -0.22], [0.74, 0.86], 0.5); // and one that's left over
+            brick([-0.44, -0.22], [0.74, 0.86], 0, 1);
         } else if (stage === 2) {
             stack(1.36, 0.05, 5, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]); // the old tiles
             stack(1.36, 0.4, 3, [COLOURS.tileOld, COLOURS.tileOldDark, COLOURS.tileOldLight]);

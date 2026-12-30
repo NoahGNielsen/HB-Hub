@@ -751,7 +751,7 @@ const HBHUB_FARM_STORY = [
     ]],
     'planted' => ['chapter' => 1, 'when' => ['what' => 'planted', 'count' => 1], 'opens' => ['can'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['worried', 'Poor thing, it\'s thirsty. It\'s struggling to grow.'],
-        ['happy', 'Here, take my watering can. Choose it and tap the crop to give it a drink, or just use the right mouse button.'],
+        ['happy', 'Here, take my watering can. Select it and tap the crop to give it a drink, or just use the right mouse button.'],
     ]],
     // Before the arrow goes on to the other tiles (isNielsFirst() in farm.js), so nobody wonders why it does
     'rest' => ['chapter' => 1, 'when' => ['what' => 'room', 'count' => 1], 'unless' => ['what' => 'harvested', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
