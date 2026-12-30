@@ -89,7 +89,6 @@
 (() => {
     const TILE_W = 96;
     const TILE_H = 48;
-    const DEPTH = 16; // how thick the patch is, seen from the side
     const SCALE_MIN = 0.25;
     const SCALE_FAR = 0.6; // zoomed out further than this it's drawn with a few shortcuts (see "Far out"), and fit() only goes further out for the whole farm
     const SCALE_FIT = 1.6; // how close fit() goes
@@ -125,7 +124,7 @@
         meadow: '#2c5733', meadowLight: '#34643a', meadowDark: '#274d2e', blade: '#4c8a45',
         grass: '#57984c', grassOther: '#4f8e46', grassBlade: '#79b863',
         dry: '#a5754b', dryRow: '#85592f', dryLight: '#bd8c5e', wet: '#63412b', wetRow: '#452c1d', wetLight: '#7d583d',
-        side: '#5b3d28', sideDark: '#432c1d', sideGrass: '#447f3d', sideGrassDark: '#366a33',
+        side: '#5b3d28', rim: '#3f7d3b', rimLine: 'rgba(12, 30, 14, 0.4)', // earth seen from the side, and the grass around the patch with the line under it
         leaf: '#63c04e', leafDark: '#3f9138', leafLight: '#8fdc6e', stem: '#4f9a3f', old: '#b9b04a',
         golden: '#ffd84a', goldenDark: '#e0a81f', goldenLeaf: '#f3e08a', sparkle: '#fffbe0',
         rain: 'rgba(200, 225, 250, 0.6)', rainTint: 'rgba(40, 60, 90, 0.22)', sunGlow: 'rgba(255, 225, 120, 0.45)', sunTint: 'rgba(255, 235, 160, 0.1)',
@@ -5595,14 +5594,14 @@
             }
         }
 
-        /** The patch's two front sides, under its edges. */
-        function drawSides(cols, rows) {
-            const [left, front, right] = [corner(-0.5, rows - 0.5), corner(cols - 0.5, rows - 0.5), corner(cols - 0.5, -0.5)];
-            const down = ([x, y], by) => [x, y + by];
-            for (const [from, to, colour, grass] of [[left, front, COLOURS.side, COLOURS.sideGrass], [front, right, COLOURS.sideDark, COLOURS.sideGrassDark]]) {
-                g.shape(COLOURS.shadow, down(from, DEPTH), down(to, DEPTH), down(to, DEPTH + 7), down(from, DEPTH + 7));
-                g.shape(colour, from, to, down(to, DEPTH), down(from, DEPTH));
-                g.shape(grass, from, to, down(to, 5), down(from, 5));
+        /**
+         * The narrow strip of grass around the patch, under its tiles. The patch lies flat on the meadow, so there's only a thin dark line
+         * where the two meet in front: a side or a wider shadow makes it look like it's floating.
+         */
+        function drawRim(cols, rows) {
+            const out = 0.5 + 0.05;
+            for (const [colour, down] of [[COLOURS.rimLine, 1.4], [COLOURS.rim, 0]]) {
+                g.shape(colour, corner(-out, -out, -down), corner(cols - 1 + out, -out, -down), corner(cols - 1 + out, rows - 1 + out, -down), corner(-out, rows - 1 + out, -down));
             }
         }
 
@@ -5683,7 +5682,7 @@
                 drawStationBack(s);
                 drawSiloPipes(s);
                 drawFence(cols, rows);
-                drawSides(cols, rows);
+                drawRim(cols, rows);
                 if (s.vines.won > 0) drawPicnic(cols);
                 one.soil.forEach((kind, i) => {
                     if (!kind) return;
