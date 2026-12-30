@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Trigonometri: hvilken formel skal du bruge? | Matfys, kom nu lidt!</title>
+    <meta name="description" content="Trigonometri i vilkårlige trekanter: hvornår du bruger sinusrelationen, cosinusrelationen og arealformlen, med et eksempel regnet helt igennem.">
+    <meta name="author" content="Noah G. Nielsen">
+    <link rel="canonical" href="https://matfyskomnulidt.dk/trigonometri/">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#fbfcfe">
+
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="da_DK">
+    <meta property="og:site_name" content="Matfys, kom nu lidt!">
+    <meta property="og:title" content="Trigonometri: hvilken formel skal du bruge? | Matfys, kom nu lidt!">
+    <meta property="og:description" content="Trigonometri i vilkårlige trekanter: hvornår du bruger sinusrelationen, cosinusrelationen og arealformlen, med et eksempel regnet helt igennem.">
+    <meta property="og:url" content="https://matfyskomnulidt.dk/trigonometri/">
+    <meta property="og:image" content="https://matfyskomnulidt.dk/images/del/trigonometri.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Trekant ABC, hvor vinkel A er 60°, siden b er 5,0, siden c er 7,0, og siden a er ukendt.">
+    <meta property="article:published_time" content="2026-12-22">
+    <meta property="article:modified_time" content="2026-12-22">
+    <meta property="article:section" content="Matematik">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css">
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "BlogPosting",
+            "@id": "https://matfyskomnulidt.dk/trigonometri/#indlaeg",
+            "headline": "Trigonometri: hvilken formel skal du bruge?",
+            "description": "Trigonometri i vilkårlige trekanter: hvornår du bruger sinusrelationen, cosinusrelationen og arealformlen, med et eksempel regnet helt igennem.",
+            "image": [
+                "https://matfyskomnulidt.dk/images/del/trigonometri.png",
+                "https://matfyskomnulidt.dk/images/trigonometri.svg"
+            ],
+            "datePublished": "2026-12-22",
+            "dateModified": "2026-12-22",
+            "inLanguage": "da-DK",
+            "url": "https://matfyskomnulidt.dk/trigonometri/",
+            "mainEntityOfPage": "https://matfyskomnulidt.dk/trigonometri/",
+            "author": [
+                {
+                    "@type": "Person",
+                    "name": "Noah G. Nielsen"
+                },
+                {
+                    "@type": "Organization",
+                    "name": "Matfys, kom nu lidt!",
+                    "url": "https://matfyskomnulidt.dk/"
+                }
+            ],
+            "publisher": {
+                "@type": "Organization",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://matfyskomnulidt.dk/images/apple-touch-icon.png"
+                }
+            },
+            "isPartOf": {
+                "@type": "Blog",
+                "@id": "https://matfyskomnulidt.dk/#blog",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/"
+            },
+            "articleSection": "Matematik"
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Forside",
+                    "item": "https://matfyskomnulidt.dk/"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Trigonometri: hvilken formel skal du bruge?",
+                    "item": "https://matfyskomnulidt.dk/trigonometri/"
+                }
+            ]
+        }
+    ]
+}
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#indhold">Gå til indholdet</a>
+    <div class="sheet">
+        <header class="site-header">
+            <p class="site-title"><a href="/">Matfys, kom nu lidt!</a></p>
+            <nav class="site-nav" aria-label="Emner">
+                <ul>
+                    <li><a href="/#matematik">Matematik</a></li>
+                    <li><a href="/#fysik">Fysik</a></li>
+                    <li><a href="/hb-hub/">HB Hub</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main id="indhold">
+            <article class="post">
+                <header>
+                    <h1>Trigonometri: hvilken formel skal du bruge?</h1>
+                    <p class="meta"><time datetime="2026-12-22">22. december 2026</time><a href="/#matematik">Matematik</a></p>
+                </header>
+                <figure class="post-figure">
+                    <img src="/images/trigonometri.svg" width="480" height="300" alt="Trekant ABC, hvor vinkel A er 60°, siden b er 5,0, siden c er 7,0, og siden a er ukendt." fetchpriority="high">
+                    <figcaption>To sider og vinklen mellem dem: her skal du bruge cosinusrelationen.</figcaption>
+                </figure>
+
+            <p>
+                Formlerne til trekanter står i formelsamlingen, så det svære er at vælge den rigtige.
+                Tegn trekanten, skriv det kendte på, og husk, at siden a altid ligger over for vinkel A.
+            </p>
+            <h2>Vælg efter det, du kender</h2>
+            <ul>
+                <li><strong>En ret vinkel:</strong> brug sin, cos og tan, eller Pythagoras, hvis det kun handler
+                    om sider.</li>
+                <li><strong>To sider og vinklen mellem dem:</strong> brug cosinusrelationen,
+                    a<sup>2</sup> = b<sup>2</sup> + c<sup>2</sup> − 2 · b · c · cos A.</li>
+                <li><strong>Alle tre sider:</strong> brug cosinusrelationen igen, men isoler vinklen:
+                    cos A = (b<sup>2</sup> + c<sup>2</sup> − a<sup>2</sup>) / (2 · b · c).</li>
+                <li><strong>En side og dens modstående vinkel, plus en side eller vinkel mere:</strong> brug
+                    sinusrelationen, a / sin A = b / sin B = c / sin C.</li>
+            </ul>
+            <h2>Et regneeksempel</h2>
+            <p>
+                Vi kender b = 5,0, c = 7,0 og A = 60°. Så er a<sup>2</sup> = 5,0<sup>2</sup> + 7,0<sup>2</sup>
+                − 2 · 5,0 · 7,0 · cos 60° = 25 + 49 − 35 = 39, og a = √39 ≈ 6,2.
+            </p>
+            <p>
+                Nu kender vi alle tre sider, så cos B = (39 + 49 − 25) / (2 · √39 · 7,0) ≈ 0,721, og B ≈ 43,9°.
+                Den sidste vinkel er C = 180° − 60° − 43,9° = 76,1°. Arealet er
+                ½ · b · c · sin A = ½ · 5,0 · 7,0 · sin 60° ≈ 15,2.
+            </p>
+            <h2>To steder, det går galt</h2>
+            <p>
+                Når du finder en vinkel med sinusrelationen, kan der være to svar, fordi sin v = sin(180° − v).
+                Lommeregneren giver dig kun den spidse vinkel, så du skal selv tjekke, om den stumpe også passer
+                i trekanten. Med cosinusrelationen er der kun ét svar.
+            </p>
+            <p>
+                Den anden klassiker er, at regneprogrammet står i radianer. Skriv sin(30°) ind, før du går i gang.
+                Får du ikke 0,5, så skift til grader.
+            </p>
+            </article>
+
+            <aside class="related" aria-labelledby="laes-ogsaa">
+                <h2 id="laes-ogsaa">Læs også</h2>
+                <ul>
+                    <li><a href="/vektorer/">Vektorer uden hovedpine</a></li>
+                    <li><a href="/skraaplan/">Skråplanet: tegn kræfterne, før du regner</a></li>
+                    <li><a href="/">Alle indlæg på forsiden</a></li>
+                </ul>
+            </aside>
+        </main>
+
+        <footer class="site-footer">
+            <div>
+                <h2>Om bloggen</h2>
+                <p>
+                    Matfys, kom nu lidt! er en elevblog om matematik og fysik på HTX, skrevet af elever på HANSENBERG
+                    i Kolding. Bloggen er ikke en del af skolens egne sider.
+                </p>
+                <p>
+                    Vil du snakke opgaverne igennem med klassen, så kan I gøre det i klassechatten på
+                    <a href="https://hbhub.noahgajnielsen.dk/?utm_source=matfyskomnulidt.dk">HB Hub</a>.
+                </p>
+            </div>
+            <nav aria-labelledby="fod-matematik">
+                <h2 id="fod-matematik">Matematik</h2>
+                <ul>
+                    <li><a href="/differentialligninger/">Differentialligninger: gør prøve, før du afleverer</a></li>
+                    <li><a href="/trigonometri/">Trigonometri: hvilken formel skal du bruge?</a></li>
+                    <li><a href="/eksponentiel-vaekst/">Eksponentiel vækst: fra procent til halveringstid</a></li>
+                    <li><a href="/mundtlig-eksamen/">Mundtlig eksamen i matematik: sådan forbereder du dig</a></li>
+                    <li><a href="/integralregning/">Integralregning: areal, stamfunktioner og rumfang</a></li>
+                    <li><a href="/vektorer/">Vektorer uden hovedpine</a></li>
+                    <li><a href="/differentialregning/">Differentialregning: fra sekant til tangent</a></li>
+                    <li><a href="/matematik-a/">Sådan kommer du igennem Matematik A på HANSENBERG</a></li>
+                </ul>
+            </nav>
+            <nav aria-labelledby="fod-fysik">
+                <h2 id="fod-fysik">Fysik</h2>
+                <ul>
+                    <li><a href="/elektriske-kredsloeb/">Elektriske kredsløb: serie, parallel og Ohms lov</a></li>
+                    <li><a href="/varmefylde/">Varmefylde: find ud af, hvad loddet er lavet af</a></li>
+                    <li><a href="/skraaplan/">Skråplanet: tegn kræfterne, før du regner</a></li>
+                    <li><a href="/energibevarelse/">Energibevarelse: den formel, der redder dig i mekanik</a></li>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/usikkerhed/">Usikkerhed og fejlkilder: skriv mere end "menneskelige fejl"</a></li>
+                    <li><a href="/fysikrapporter/">Fysikrapporter uden panik</a></li>
+                </ul>
+            </nav>
+            <p class="copyright">&copy; Matfys, kom nu lidt! 2026</p>
+        </footer>
+    </div>
+</body>
+</html>

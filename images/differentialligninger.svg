@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Graf over kaffens temperatur, der falder fra 85 °C mod stuetemperaturen på 21 °C. Tangenten i starten har hældningen −6,4 °C pr. minut.</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M70 40V240H450" fill="none" stroke="#17213a" stroke-width="2"/>
+  <path d="M70 198H440" stroke="#556077" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <path d="M70 70L146.5 178.8" stroke="#d8434c" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M70.0 70.0L76.2 78.5L82.3 86.4L88.5 93.7L94.6 100.6L100.8 107.0L106.9 113.1L113.0 118.7L119.2 123.9L125.3 128.8L131.5 133.4L137.7 137.6L143.8 141.6L149.9 145.3L156.1 148.8L162.2 152.1L168.4 155.1L174.6 157.9L180.7 160.6L186.8 163.1L193.0 165.4L199.2 167.5L205.3 169.5L211.4 171.4L217.6 173.2L223.8 174.8L229.9 176.3L236.0 177.8L242.2 179.1L248.3 180.4L254.5 181.5L260.6 182.6L266.8 183.6L273.0 184.6L279.1 185.5L285.2 186.3L291.4 187.1L297.6 187.8L303.7 188.5L309.9 189.1L316.0 189.7L322.1 190.2L328.3 190.7L334.4 191.2L340.6 191.7L346.8 192.1L352.9 192.5L359.1 192.8L365.2 193.2L371.4 193.5L377.5 193.8L383.7 194.1L389.8 194.3L396.0 194.6L402.1 194.8L408.2 195.0L414.4 195.2L420.6 195.4L426.7 195.6L432.9 195.7L439.0 195.9" fill="none" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="70" cy="70" r="5" fill="#17213a"/>
+  <circle cx="160" cy="150.9" r="5" fill="#1f4fb8"/>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#17213a">
+    <g text-anchor="end"><text x="60" y="75">85 °C</text><text x="60" y="203">21 °C</text></g>
+    <text x="172" y="146" font-size="16" fill="#1f4fb8">44,5 °C efter 10 minutter</text>
+    <text x="122" y="90" font-size="16" fill="#d8434c">hældning i starten: −6,4 °C pr. minut</text>
+    <text x="440" y="218" text-anchor="end" fill="#556077">stuetemperatur</text>
+    <text x="70" y="30" fill="#556077">kaffens temperatur</text>
+    <text x="450" y="264" text-anchor="end" fill="#556077">tid</text>
+  </g>
+</svg>

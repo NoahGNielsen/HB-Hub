@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Graf, hvor loddets temperatur falder fra 100 °C, og vandets stiger fra 20 °C, til de mødes ved 30 °C.</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M70 40V240H450" fill="none" stroke="#17213a" stroke-width="2"/>
+  <path d="M70 186H440" stroke="#556077" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <path d="M70.0 60.0L76.2 71.4L82.3 81.8L88.5 91.2L94.7 99.8L100.8 107.6L107.0 114.7L113.2 121.1L119.3 127.0L125.5 132.4L131.7 137.2L137.8 141.6L144.0 145.6L150.2 149.3L156.3 152.6L162.5 155.6L168.7 158.4L174.8 160.9L181.0 163.2L187.2 165.2L193.3 167.1L199.5 168.8L205.7 170.4L211.8 171.8L218.0 173.1L224.2 174.2L230.3 175.3L236.5 176.3L242.7 177.2L248.8 178.0L255.0 178.7L261.2 179.3L267.3 179.9L273.5 180.5L279.7 181.0L285.8 181.4L292.0 181.9L298.2 182.2L304.3 182.6L310.5 182.9L316.7 183.2L322.8 183.4L329.0 183.7L335.2 183.9L341.3 184.1L347.5 184.2L353.7 184.4L359.8 184.5L366.0 184.7L372.2 184.8L378.3 184.9L384.5 185.0L390.7 185.1L396.8 185.2L403.0 185.2L409.2 185.3L415.3 185.4L421.5 185.4L427.7 185.5L433.8 185.5L440.0 185.6" fill="none" stroke="#d8434c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M70.0 204.0L76.2 202.4L82.3 200.9L88.5 199.5L94.7 198.3L100.8 197.2L107.0 196.2L113.2 195.3L119.3 194.4L125.5 193.7L131.7 193.0L137.8 192.3L144.0 191.8L150.2 191.2L156.3 190.8L162.5 190.3L168.7 189.9L174.8 189.6L181.0 189.3L187.2 189.0L193.3 188.7L199.5 188.5L205.7 188.2L211.8 188.0L218.0 187.8L224.2 187.7L230.3 187.5L236.5 187.4L242.7 187.3L248.8 187.1L255.0 187.0L261.2 187.0L267.3 186.9L273.5 186.8L279.7 186.7L285.8 186.7L292.0 186.6L298.2 186.5L304.3 186.5L310.5 186.4L316.7 186.4L322.8 186.4L329.0 186.3L335.2 186.3L341.3 186.3L347.5 186.3L353.7 186.2L359.8 186.2L366.0 186.2L372.2 186.2L378.3 186.2L384.5 186.1L390.7 186.1L396.8 186.1L403.0 186.1L409.2 186.1L415.3 186.1L421.5 186.1L427.7 186.1L433.8 186.1L440.0 186.1" fill="none" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round"/>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#17213a">
+    <g text-anchor="end"><text x="62" y="65">100 °C</text><text x="62" y="209">20 °C</text></g>
+    <text x="440" y="160" text-anchor="end">fælles sluttemperatur: 30 °C</text>
+    <text x="150" y="104" fill="#d8434c" font-size="16">loddet afgiver varme</text>
+    <text x="150" y="222" fill="#1f4fb8" font-size="16">vandet modtager varme</text>
+    <text x="70" y="30" fill="#556077">temperatur</text>
+    <text x="450" y="264" text-anchor="end" fill="#556077">tid</text>
+  </g>
+</svg>

@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Differentialligninger: gør prøve, før du afleverer | Matfys, kom nu lidt!</title>
+    <meta name="description" content="Differentialligninger på Matematik A: hvad ligningen siger, de tre typer med færdige løsninger, og et eksempel med en kop kaffe, der køler af.">
+    <meta name="author" content="Noah G. Nielsen">
+    <link rel="canonical" href="https://matfyskomnulidt.dk/differentialligninger/">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#fbfcfe">
+
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="da_DK">
+    <meta property="og:site_name" content="Matfys, kom nu lidt!">
+    <meta property="og:title" content="Differentialligninger: gør prøve, før du afleverer | Matfys, kom nu lidt!">
+    <meta property="og:description" content="Differentialligninger på Matematik A: hvad ligningen siger, de tre typer med færdige løsninger, og et eksempel med en kop kaffe, der køler af.">
+    <meta property="og:url" content="https://matfyskomnulidt.dk/differentialligninger/">
+    <meta property="og:image" content="https://matfyskomnulidt.dk/images/del/differentialligninger.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Graf over kaffens temperatur, der falder fra 85 °C mod stuetemperaturen på 21 °C. Tangenten i starten har hældningen −6,4 °C pr. minut.">
+    <meta property="article:published_time" content="2026-12-30">
+    <meta property="article:modified_time" content="2026-12-30">
+    <meta property="article:section" content="Matematik">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css">
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "BlogPosting",
+            "@id": "https://matfyskomnulidt.dk/differentialligninger/#indlaeg",
+            "headline": "Differentialligninger: gør prøve, før du afleverer",
+            "description": "Differentialligninger på Matematik A: hvad ligningen siger, de tre typer med færdige løsninger, og et eksempel med en kop kaffe, der køler af.",
+            "image": [
+                "https://matfyskomnulidt.dk/images/del/differentialligninger.png",
+                "https://matfyskomnulidt.dk/images/differentialligninger.svg"
+            ],
+            "datePublished": "2026-12-30",
+            "dateModified": "2026-12-30",
+            "inLanguage": "da-DK",
+            "url": "https://matfyskomnulidt.dk/differentialligninger/",
+            "mainEntityOfPage": "https://matfyskomnulidt.dk/differentialligninger/",
+            "author": [
+                {
+                    "@type": "Person",
+                    "name": "Noah G. Nielsen"
+                },
+                {
+                    "@type": "Organization",
+                    "name": "Matfys, kom nu lidt!",
+                    "url": "https://matfyskomnulidt.dk/"
+                }
+            ],
+            "publisher": {
+                "@type": "Organization",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://matfyskomnulidt.dk/images/apple-touch-icon.png"
+                }
+            },
+            "isPartOf": {
+                "@type": "Blog",
+                "@id": "https://matfyskomnulidt.dk/#blog",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/"
+            },
+            "articleSection": "Matematik"
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Forside",
+                    "item": "https://matfyskomnulidt.dk/"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Differentialligninger: gør prøve, før du afleverer",
+                    "item": "https://matfyskomnulidt.dk/differentialligninger/"
+                }
+            ]
+        }
+    ]
+}
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#indhold">Gå til indholdet</a>
+    <div class="sheet">
+        <header class="site-header">
+            <p class="site-title"><a href="/">Matfys, kom nu lidt!</a></p>
+            <nav class="site-nav" aria-label="Emner">
+                <ul>
+                    <li><a href="/#matematik">Matematik</a></li>
+                    <li><a href="/#fysik">Fysik</a></li>
+                    <li><a href="/hb-hub/">HB Hub</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main id="indhold">
+            <article class="post">
+                <header>
+                    <h1>Differentialligninger: gør prøve, før du afleverer</h1>
+                    <p class="meta"><time datetime="2026-12-30">30. december 2026</time><a href="/#matematik">Matematik</a></p>
+                </header>
+                <figure class="post-figure">
+                    <img src="/images/differentialligninger.svg" width="480" height="300" alt="Graf over kaffens temperatur, der falder fra 85 °C mod stuetemperaturen på 21 °C. Tangenten i starten har hældningen −6,4 °C pr. minut." fetchpriority="high">
+                    <figcaption>Kaffen køler hurtigst i starten, hvor forskellen til stuen er størst.</figcaption>
+                </figure>
+
+            <p>
+                I en almindelig ligning leder du efter et tal. I en differentialligning leder du efter en funktion,
+                og det, du får at vide, er noget om dens hældning. y' = 0,5 · y betyder fx, at grafens hældning
+                hele tiden er halvt så stor som funktionsværdien.
+            </p>
+            <h2>De tre typer</h2>
+            <p>Mange opgaver kan føres tilbage til en af disse tre. Her er a, b og k konstanter, og a og b er ikke 0.</p>
+            <ul>
+                <li><strong>Eksponentiel vækst:</strong> y' = k · y har løsningen y = c · e<sup>k·x</sup>.</li>
+                <li><strong>Forskudt eksponentiel vækst:</strong> y' = b − a · y har løsningen
+                    y = b/a + c · e<sup>−a·x</sup>.</li>
+                <li><strong>Logistisk vækst:</strong> y' = y · (b − a · y) har for a og b større end 0 og y mellem 0 og b/a
+                    løsningen y = (b/a) / (1 + c · e<sup>−b·x</sup>), hvor c er positiv.</li>
+            </ul>
+            <p>Konstanten c finder du til sidst ved at sætte et kendt punkt ind.</p>
+            <h2>Et regneeksempel: kaffen køler af</h2>
+            <p>
+                En kop kaffe er 85 °C, og stuen er 21 °C. Vi antager, at temperaturen y følger
+                y' = 2,1 − 0,10 · y, hvor tiden x er i minutter. Det er den anden type med b = 2,1 og a = 0,10, så
+                y = 21 + c · e<sup>−0,10·x</sup>. Til tiden 0 er y = 85, og derfor er c = 64. Efter 10 minutter er
+                kaffen 21 + 64 · e<sup>−1</sup> ≈ 44,5 °C.
+            </p>
+            <h2>Gør prøve</h2>
+            <p>
+                Du kan altid kontrollere en løsning. Differentier den, sæt den ind, og se, om de to sider
+                er ens. Her er y' = −6,4 · e<sup>−0,10·x</sup>, og højresiden giver
+                2,1 − 0,10 · (21 + 64 · e<sup>−0,10·x</sup>) = −6,4 · e<sup>−0,10·x</sup>. De passer.
+            </p>
+            <p>
+                Står der i opgaven, at du skal undersøge, om en funktion er en løsning, er prøven hele opgaven.
+                Du behøver slet ikke at løse ligningen.
+            </p>
+            </article>
+
+            <aside class="related" aria-labelledby="laes-ogsaa">
+                <h2 id="laes-ogsaa">Læs også</h2>
+                <ul>
+                    <li><a href="/differentialregning/">Differentialregning: fra sekant til tangent</a></li>
+                    <li><a href="/eksponentiel-vaekst/">Eksponentiel vækst: fra procent til halveringstid</a></li>
+                    <li><a href="/">Alle indlæg på forsiden</a></li>
+                </ul>
+            </aside>
+        </main>
+
+        <footer class="site-footer">
+            <div>
+                <h2>Om bloggen</h2>
+                <p>
+                    Matfys, kom nu lidt! er en elevblog om matematik og fysik på HTX, skrevet af elever på HANSENBERG
+                    i Kolding. Bloggen er ikke en del af skolens egne sider.
+                </p>
+                <p>
+                    Vil du snakke opgaverne igennem med klassen, så kan I gøre det i klassechatten på
+                    <a href="https://hbhub.noahgajnielsen.dk/?utm_source=matfyskomnulidt.dk">HB Hub</a>.
+                </p>
+            </div>
+            <nav aria-labelledby="fod-matematik">
+                <h2 id="fod-matematik">Matematik</h2>
+                <ul>
+                    <li><a href="/differentialligninger/">Differentialligninger: gør prøve, før du afleverer</a></li>
+                    <li><a href="/trigonometri/">Trigonometri: hvilken formel skal du bruge?</a></li>
+                    <li><a href="/eksponentiel-vaekst/">Eksponentiel vækst: fra procent til halveringstid</a></li>
+                    <li><a href="/mundtlig-eksamen/">Mundtlig eksamen i matematik: sådan forbereder du dig</a></li>
+                    <li><a href="/integralregning/">Integralregning: areal, stamfunktioner og rumfang</a></li>
+                    <li><a href="/vektorer/">Vektorer uden hovedpine</a></li>
+                    <li><a href="/differentialregning/">Differentialregning: fra sekant til tangent</a></li>
+                    <li><a href="/matematik-a/">Sådan kommer du igennem Matematik A på HANSENBERG</a></li>
+                </ul>
+            </nav>
+            <nav aria-labelledby="fod-fysik">
+                <h2 id="fod-fysik">Fysik</h2>
+                <ul>
+                    <li><a href="/elektriske-kredsloeb/">Elektriske kredsløb: serie, parallel og Ohms lov</a></li>
+                    <li><a href="/varmefylde/">Varmefylde: find ud af, hvad loddet er lavet af</a></li>
+                    <li><a href="/skraaplan/">Skråplanet: tegn kræfterne, før du regner</a></li>
+                    <li><a href="/energibevarelse/">Energibevarelse: den formel, der redder dig i mekanik</a></li>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/usikkerhed/">Usikkerhed og fejlkilder: skriv mere end "menneskelige fejl"</a></li>
+                    <li><a href="/fysikrapporter/">Fysikrapporter uden panik</a></li>
+                </ul>
+            </nav>
+            <p class="copyright">&copy; Matfys, kom nu lidt! 2026</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Trekant ABC, hvor vinkel A er 60°, siden b er 5,0, siden c er 7,0, og siden a er ukendt.</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M80 240H360L180 66.8Z" fill="none" stroke="#17213a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M360 240L180 66.8" stroke="#d8434c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M120 240A40 40 0 0 0 100 205.4" fill="none" stroke="#1f4fb8" stroke-width="2.5"/>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="16" fill="#17213a">
+    <text x="122" y="214" fill="#1f4fb8">60°</text>
+    <text x="118" y="148" text-anchor="end"><tspan font-family="Georgia, serif" font-style="italic">b</tspan> = 5,0</text>
+    <text x="220" y="266" text-anchor="middle"><tspan font-family="Georgia, serif" font-style="italic">c</tspan> = 7,0</text>
+    <text x="282" y="144" fill="#d8434c"><tspan font-family="Georgia, serif" font-style="italic">a</tspan> = ?</text>
+  </g>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="19" fill="#17213a"><text x="58" y="254">A</text><text x="368" y="254">B</text><text x="173" y="56">C</text></g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">En kasse på et skråplan på 30° med tyngdekraften lodret ned, normalkraften vinkelret på planet og gnidningskraften op langs planet.</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+    <marker id="ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#17213a"/></marker>
+    <marker id="blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1f4fb8"/></marker>
+    <marker id="red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d8434c"/></marker>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M90 250H420V59.5Z" fill="none" stroke="#17213a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M150 250A60 60 0 0 0 142 220" fill="none" stroke="#17213a" stroke-width="1.5"/>
+  <rect x="-30" y="-40" width="60" height="40" transform="translate(254.5 155) rotate(-30)" fill="#fff" stroke="#17213a" stroke-width="2.5"/>
+  <path d="M244.5 137.7L244.5 237.7" stroke="#d8434c" stroke-width="3" stroke-linecap="round" marker-end="url(#red)"/>
+  <path d="M244.5 137.7L201.2 62.7" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round" marker-end="url(#blue)"/>
+  <path d="M273.5 127.9L297.7 113.9" stroke="#17213a" stroke-width="3" stroke-linecap="round" marker-end="url(#ink)"/>
+  <circle cx="244.5" cy="137.7" r="4" fill="#17213a"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-size="18">
+    <text x="256" y="234" fill="#d8434c">F<tspan font-size="12" dy="4">t</tspan></text>
+    <text x="164" y="62" fill="#1f4fb8">F<tspan font-size="12" dy="4">n</tspan></text>
+    <text x="266" y="98" fill="#17213a">F<tspan font-size="12" dy="4">gnid</tspan></text>
+  </g>
+  <text x="158" y="242" font-family="'Segoe UI', Arial, sans-serif" font-size="15" fill="#17213a">30°</text>
+</svg>

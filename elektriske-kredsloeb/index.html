@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Elektriske kredsløb: serie, parallel og Ohms lov | Matfys, kom nu lidt!</title>
+    <meta name="description" content="Elektriske kredsløb i fysik: Ohms lov, serie- og parallelforbindelser regnet igennem med tal, effekt og hvordan du måler indre resistans.">
+    <meta name="author" content="Noah G. Nielsen">
+    <link rel="canonical" href="https://matfyskomnulidt.dk/elektriske-kredsloeb/">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#fbfcfe">
+
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="da_DK">
+    <meta property="og:site_name" content="Matfys, kom nu lidt!">
+    <meta property="og:title" content="Elektriske kredsløb: serie, parallel og Ohms lov | Matfys, kom nu lidt!">
+    <meta property="og:description" content="Elektriske kredsløb i fysik: Ohms lov, serie- og parallelforbindelser regnet igennem med tal, effekt og hvordan du måler indre resistans.">
+    <meta property="og:url" content="https://matfyskomnulidt.dk/elektriske-kredsloeb/">
+    <meta property="og:image" content="https://matfyskomnulidt.dk/images/del/elektriske-kredsloeb.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="To kredsløb med 12 V og resistorer på 100 Ω og 220 Ω. I serie går den samme strøm gennem begge, i parallel er der den samme spænding over begge.">
+    <meta property="article:published_time" content="2026-12-27">
+    <meta property="article:modified_time" content="2026-12-27">
+    <meta property="article:section" content="Fysik">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css">
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "BlogPosting",
+            "@id": "https://matfyskomnulidt.dk/elektriske-kredsloeb/#indlaeg",
+            "headline": "Elektriske kredsløb: serie, parallel og Ohms lov",
+            "description": "Elektriske kredsløb i fysik: Ohms lov, serie- og parallelforbindelser regnet igennem med tal, effekt og hvordan du måler indre resistans.",
+            "image": [
+                "https://matfyskomnulidt.dk/images/del/elektriske-kredsloeb.png",
+                "https://matfyskomnulidt.dk/images/elektriske-kredsloeb.svg"
+            ],
+            "datePublished": "2026-12-27",
+            "dateModified": "2026-12-27",
+            "inLanguage": "da-DK",
+            "url": "https://matfyskomnulidt.dk/elektriske-kredsloeb/",
+            "mainEntityOfPage": "https://matfyskomnulidt.dk/elektriske-kredsloeb/",
+            "author": [
+                {
+                    "@type": "Person",
+                    "name": "Noah G. Nielsen"
+                },
+                {
+                    "@type": "Organization",
+                    "name": "Matfys, kom nu lidt!",
+                    "url": "https://matfyskomnulidt.dk/"
+                }
+            ],
+            "publisher": {
+                "@type": "Organization",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://matfyskomnulidt.dk/images/apple-touch-icon.png"
+                }
+            },
+            "isPartOf": {
+                "@type": "Blog",
+                "@id": "https://matfyskomnulidt.dk/#blog",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/"
+            },
+            "articleSection": "Fysik"
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Forside",
+                    "item": "https://matfyskomnulidt.dk/"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Elektriske kredsløb: serie, parallel og Ohms lov",
+                    "item": "https://matfyskomnulidt.dk/elektriske-kredsloeb/"
+                }
+            ]
+        }
+    ]
+}
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#indhold">Gå til indholdet</a>
+    <div class="sheet">
+        <header class="site-header">
+            <p class="site-title"><a href="/">Matfys, kom nu lidt!</a></p>
+            <nav class="site-nav" aria-label="Emner">
+                <ul>
+                    <li><a href="/#matematik">Matematik</a></li>
+                    <li><a href="/#fysik">Fysik</a></li>
+                    <li><a href="/hb-hub/">HB Hub</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main id="indhold">
+            <article class="post">
+                <header>
+                    <h1>Elektriske kredsløb: serie, parallel og Ohms lov</h1>
+                    <p class="meta"><time datetime="2026-12-27">27. december 2026</time><a href="/#fysik">Fysik</a></p>
+                </header>
+                <figure class="post-figure">
+                    <img src="/images/elektriske-kredsloeb.svg" width="480" height="300" alt="To kredsløb med 12 V og resistorer på 100 Ω og 220 Ω. I serie går den samme strøm gennem begge, i parallel er der den samme spænding over begge." fetchpriority="high">
+                    <figcaption>I serie er strømmen fælles, i parallel er spændingen fælles.</figcaption>
+                </figure>
+
+            <p>
+                De fleste kredsløbsopgaver kan løses med Ohms lov, U = R · I, og ét spørgsmål: hvad har komponenterne
+                til fælles? Sidder de i serie, går den samme strøm gennem dem alle. Sidder de parallelt, er der
+                den samme spænding over dem alle.
+            </p>
+            <h2>I serie</h2>
+            <p>
+                Tag et batteri på 12 V og to resistorer på 100 Ω og 220 Ω. I serie lægger du resistanserne sammen:
+                R = 100 Ω + 220 Ω = 320 Ω. Strømmen er I = 12 V / 320 Ω = 0,0375 A, altså 37,5 mA.
+                Spændingen deler sig: 100 Ω · 0,0375 A = 3,75 V over den lille og 220 Ω · 0,0375 A = 8,25 V over den store.
+                Tilsammen giver det 12 V, og det er en god kontrol.
+            </p>
+            <h2>Parallelt</h2>
+            <p>
+                Nu får begge resistorer 12 V. Strømmene er 12 V / 100 Ω = 0,120 A og 12 V / 220 Ω ≈ 0,055 A, i alt cirka 0,175 A.
+                Den samlede resistans finder du med 1/R = 1/R<sub>1</sub> + 1/R<sub>2</sub>, som her giver R ≈ 69 Ω.
+                Den er mindre end den mindste af de to, og sådan er det altid. Får du noget større, har du nok glemt
+                at tage den reciprokke værdi til sidst.
+            </p>
+            <h2>Effekt</h2>
+            <p>
+                Effekten er P = U · I. I serie bliver det 12 V · 0,0375 A = 0,45 W, og parallelt
+                12 V · 0,175 A ≈ 2,1 W. De samme dele bruger altså næsten fem gange så meget energi pr. sekund, når de
+                sidder parallelt.
+            </p>
+            <h2>Når batteriet ikke er ideelt</h2>
+            <p>
+                Et rigtigt batteri har en indre resistans, så spændingen falder lidt, når du trækker strøm:
+                U = U<sub>0</sub> − R<sub>i</sub> · I. Mål U og I for forskellige belastninger, og lav
+                <a href="/grafer-og-regression/">lineær regression</a> med I på x-aksen. Så er skæringen med y-aksen
+                U<sub>0</sub>, og hældningen er −R<sub>i</sub>.
+            </p>
+            <p>
+                Husk også, at et amperemeter skal sidde i serie og et voltmeter parallelt. Sætter du amperemeteret
+                direkte over batteriet, kortslutter du det.
+            </p>
+            </article>
+
+            <aside class="related" aria-labelledby="laes-ogsaa">
+                <h2 id="laes-ogsaa">Læs også</h2>
+                <ul>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/varmefylde/">Varmefylde: find ud af, hvad loddet er lavet af</a></li>
+                    <li><a href="/">Alle indlæg på forsiden</a></li>
+                </ul>
+            </aside>
+        </main>
+
+        <footer class="site-footer">
+            <div>
+                <h2>Om bloggen</h2>
+                <p>
+                    Matfys, kom nu lidt! er en elevblog om matematik og fysik på HTX, skrevet af elever på HANSENBERG
+                    i Kolding. Bloggen er ikke en del af skolens egne sider.
+                </p>
+                <p>
+                    Vil du snakke opgaverne igennem med klassen, så kan I gøre det i klassechatten på
+                    <a href="https://hbhub.noahgajnielsen.dk/?utm_source=matfyskomnulidt.dk">HB Hub</a>.
+                </p>
+            </div>
+            <nav aria-labelledby="fod-matematik">
+                <h2 id="fod-matematik">Matematik</h2>
+                <ul>
+                    <li><a href="/differentialligninger/">Differentialligninger: gør prøve, før du afleverer</a></li>
+                    <li><a href="/trigonometri/">Trigonometri: hvilken formel skal du bruge?</a></li>
+                    <li><a href="/eksponentiel-vaekst/">Eksponentiel vækst: fra procent til halveringstid</a></li>
+                    <li><a href="/mundtlig-eksamen/">Mundtlig eksamen i matematik: sådan forbereder du dig</a></li>
+                    <li><a href="/integralregning/">Integralregning: areal, stamfunktioner og rumfang</a></li>
+                    <li><a href="/vektorer/">Vektorer uden hovedpine</a></li>
+                    <li><a href="/differentialregning/">Differentialregning: fra sekant til tangent</a></li>
+                    <li><a href="/matematik-a/">Sådan kommer du igennem Matematik A på HANSENBERG</a></li>
+                </ul>
+            </nav>
+            <nav aria-labelledby="fod-fysik">
+                <h2 id="fod-fysik">Fysik</h2>
+                <ul>
+                    <li><a href="/elektriske-kredsloeb/">Elektriske kredsløb: serie, parallel og Ohms lov</a></li>
+                    <li><a href="/varmefylde/">Varmefylde: find ud af, hvad loddet er lavet af</a></li>
+                    <li><a href="/skraaplan/">Skråplanet: tegn kræfterne, før du regner</a></li>
+                    <li><a href="/energibevarelse/">Energibevarelse: den formel, der redder dig i mekanik</a></li>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/usikkerhed/">Usikkerhed og fejlkilder: skriv mere end "menneskelige fejl"</a></li>
+                    <li><a href="/fysikrapporter/">Fysikrapporter uden panik</a></li>
+                </ul>
+            </nav>
+            <p class="copyright">&copy; Matfys, kom nu lidt! 2026</p>
+        </footer>
+    </div>
+</body>
+</html>

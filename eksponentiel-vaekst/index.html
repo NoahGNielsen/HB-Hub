@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Eksponentiel vækst: fra procent til halveringstid | Matfys, kom nu lidt!</title>
+    <meta name="description" content="Eksponentielle funktioner forklaret: fremskrivningsfaktor, forskrift ud fra to punkter, fordoblings- og halveringstid og et eksempel med koffein.">
+    <meta name="author" content="Noah G. Nielsen">
+    <link rel="canonical" href="https://matfyskomnulidt.dk/eksponentiel-vaekst/">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#fbfcfe">
+
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="da_DK">
+    <meta property="og:site_name" content="Matfys, kom nu lidt!">
+    <meta property="og:title" content="Eksponentiel vækst: fra procent til halveringstid | Matfys, kom nu lidt!">
+    <meta property="og:description" content="Eksponentielle funktioner forklaret: fremskrivningsfaktor, forskrift ud fra to punkter, fordoblings- og halveringstid og et eksempel med koffein.">
+    <meta property="og:url" content="https://matfyskomnulidt.dk/eksponentiel-vaekst/">
+    <meta property="og:image" content="https://matfyskomnulidt.dk/images/del/eksponentiel-vaekst.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Graf over mængden af koffein, der halveres hver femte time: 80, 40, 20, 10 og 5 mg.">
+    <meta property="article:published_time" content="2026-12-16">
+    <meta property="article:modified_time" content="2026-12-16">
+    <meta property="article:section" content="Matematik">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css">
+
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@graph": [
+        {
+            "@type": "BlogPosting",
+            "@id": "https://matfyskomnulidt.dk/eksponentiel-vaekst/#indlaeg",
+            "headline": "Eksponentiel vækst: fra procent til halveringstid",
+            "description": "Eksponentielle funktioner forklaret: fremskrivningsfaktor, forskrift ud fra to punkter, fordoblings- og halveringstid og et eksempel med koffein.",
+            "image": [
+                "https://matfyskomnulidt.dk/images/del/eksponentiel-vaekst.png",
+                "https://matfyskomnulidt.dk/images/eksponentiel-vaekst.svg"
+            ],
+            "datePublished": "2026-12-16",
+            "dateModified": "2026-12-16",
+            "inLanguage": "da-DK",
+            "url": "https://matfyskomnulidt.dk/eksponentiel-vaekst/",
+            "mainEntityOfPage": "https://matfyskomnulidt.dk/eksponentiel-vaekst/",
+            "author": [
+                {
+                    "@type": "Person",
+                    "name": "Noah G. Nielsen"
+                },
+                {
+                    "@type": "Organization",
+                    "name": "Matfys, kom nu lidt!",
+                    "url": "https://matfyskomnulidt.dk/"
+                }
+            ],
+            "publisher": {
+                "@type": "Organization",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/",
+                "logo": {
+                    "@type": "ImageObject",
+                    "url": "https://matfyskomnulidt.dk/images/apple-touch-icon.png"
+                }
+            },
+            "isPartOf": {
+                "@type": "Blog",
+                "@id": "https://matfyskomnulidt.dk/#blog",
+                "name": "Matfys, kom nu lidt!",
+                "url": "https://matfyskomnulidt.dk/"
+            },
+            "articleSection": "Matematik"
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Forside",
+                    "item": "https://matfyskomnulidt.dk/"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Eksponentiel vækst: fra procent til halveringstid",
+                    "item": "https://matfyskomnulidt.dk/eksponentiel-vaekst/"
+                }
+            ]
+        }
+    ]
+}
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#indhold">Gå til indholdet</a>
+    <div class="sheet">
+        <header class="site-header">
+            <p class="site-title"><a href="/">Matfys, kom nu lidt!</a></p>
+            <nav class="site-nav" aria-label="Emner">
+                <ul>
+                    <li><a href="/#matematik">Matematik</a></li>
+                    <li><a href="/#fysik">Fysik</a></li>
+                    <li><a href="/hb-hub/">HB Hub</a></li>
+                </ul>
+            </nav>
+        </header>
+
+        <main id="indhold">
+            <article class="post">
+                <header>
+                    <h1>Eksponentiel vækst: fra procent til halveringstid</h1>
+                    <p class="meta"><time datetime="2026-12-16">16. december 2026</time><a href="/#matematik">Matematik</a></p>
+                </header>
+                <figure class="post-figure">
+                    <img src="/images/eksponentiel-vaekst.svg" width="480" height="300" alt="Graf over mængden af koffein, der halveres hver femte time: 80, 40, 20, 10 og 5 mg." fetchpriority="high">
+                    <figcaption>Med en halveringstid på 5 timer går mængden fra 80 til 40 til 20 mg.</figcaption>
+                </figure>
+
+            <p>
+                Lineær vækst lægger det samme til hver gang. Eksponentiel vækst ganger med det samme hver gang.
+                Forskriften er f(x) = b · a<sup>x</sup>, hvor b er startværdien, og a er fremskrivningsfaktoren.
+            </p>
+            <h2>Fra procent til fremskrivningsfaktor</h2>
+            <p>
+                Skriv procenten som decimaltal, og læg den til 1: a = 1 + r. En stigning på 3&nbsp;% giver a = 1,03, og et
+                fald på 20&nbsp;% giver a = 0,80. Falder noget 20&nbsp;% to gange, er det ikke faldet 40&nbsp;%, for
+                0,80<sup>2</sup> = 0,64. Det er et fald på 36&nbsp;%.
+            </p>
+            <h2>Formlerne, du får brug for</h2>
+            <ul>
+                <li>Forskrift ud fra to punkter: a = (y<sub>2</sub> / y<sub>1</sub>)<sup>1/(x<sub>2</sub> − x<sub>1</sub>)</sup>,
+                    og derefter b = y<sub>1</sub> / a<sup>x<sub>1</sub></sup>.</li>
+                <li>Fordoblingstid, når a er over 1: T<sub>2</sub> = ln(2) / ln(a).</li>
+                <li>Halveringstid, når a er mellem 0 og 1: T<sub>½</sub> = ln(½) / ln(a).</li>
+            </ul>
+            <h2>Et regneeksempel: koffein</h2>
+            <p>
+                Du drikker en kop kaffe med 80 mg koffein kl. 15. Halveringstiden varierer fra person til person, men vi regner
+                med 5 timer. Så er a = 0,5<sup>1/5</sup> ≈ 0,871, og mængden falder altså med cirka 13&nbsp;% i timen. Kl. 23 er der
+                gået 8 timer, og der er 80 · 0,5<sup>8/5</sup> ≈ 26 mg tilbage. Det er cirka en tredjedel.
+            </p>
+            <h2>Når du skal forklare tallene</h2>
+            <p>
+                Opgaverne spørger tit, hvad a og b fortæller. Svar med ord fra opgaven og med enhed:
+                "Der er 80 mg koffein fra start, og mængden falder med cirka 13&nbsp;% i timen." At skrive
+                "a er hældningen" duer ikke, for en eksponentiel funktion har ikke den samme hældning hele vejen.
+            </p>
+            </article>
+
+            <aside class="related" aria-labelledby="laes-ogsaa">
+                <h2 id="laes-ogsaa">Læs også</h2>
+                <ul>
+                    <li><a href="/differentialligninger/">Differentialligninger: gør prøve, før du afleverer</a></li>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/">Alle indlæg på forsiden</a></li>
+                </ul>
+            </aside>
+        </main>
+
+        <footer class="site-footer">
+            <div>
+                <h2>Om bloggen</h2>
+                <p>
+                    Matfys, kom nu lidt! er en elevblog om matematik og fysik på HTX, skrevet af elever på HANSENBERG
+                    i Kolding. Bloggen er ikke en del af skolens egne sider.
+                </p>
+                <p>
+                    Vil du snakke opgaverne igennem med klassen, så kan I gøre det i klassechatten på
+                    <a href="https://hbhub.noahgajnielsen.dk/?utm_source=matfyskomnulidt.dk">HB Hub</a>.
+                </p>
+            </div>
+            <nav aria-labelledby="fod-matematik">
+                <h2 id="fod-matematik">Matematik</h2>
+                <ul>
+                    <li><a href="/differentialligninger/">Differentialligninger: gør prøve, før du afleverer</a></li>
+                    <li><a href="/trigonometri/">Trigonometri: hvilken formel skal du bruge?</a></li>
+                    <li><a href="/eksponentiel-vaekst/">Eksponentiel vækst: fra procent til halveringstid</a></li>
+                    <li><a href="/mundtlig-eksamen/">Mundtlig eksamen i matematik: sådan forbereder du dig</a></li>
+                    <li><a href="/integralregning/">Integralregning: areal, stamfunktioner og rumfang</a></li>
+                    <li><a href="/vektorer/">Vektorer uden hovedpine</a></li>
+                    <li><a href="/differentialregning/">Differentialregning: fra sekant til tangent</a></li>
+                    <li><a href="/matematik-a/">Sådan kommer du igennem Matematik A på HANSENBERG</a></li>
+                </ul>
+            </nav>
+            <nav aria-labelledby="fod-fysik">
+                <h2 id="fod-fysik">Fysik</h2>
+                <ul>
+                    <li><a href="/elektriske-kredsloeb/">Elektriske kredsløb: serie, parallel og Ohms lov</a></li>
+                    <li><a href="/varmefylde/">Varmefylde: find ud af, hvad loddet er lavet af</a></li>
+                    <li><a href="/skraaplan/">Skråplanet: tegn kræfterne, før du regner</a></li>
+                    <li><a href="/energibevarelse/">Energibevarelse: den formel, der redder dig i mekanik</a></li>
+                    <li><a href="/grafer-og-regression/">Grafer og lineær regression i fysik</a></li>
+                    <li><a href="/usikkerhed/">Usikkerhed og fejlkilder: skriv mere end "menneskelige fejl"</a></li>
+                    <li><a href="/fysikrapporter/">Fysikrapporter uden panik</a></li>
+                </ul>
+            </nav>
+            <p class="copyright">&copy; Matfys, kom nu lidt! 2026</p>
+        </footer>
+    </div>
+</body>
+</html>

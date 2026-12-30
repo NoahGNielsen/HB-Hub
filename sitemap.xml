@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
     <url>
         <loc>https://matfyskomnulidt.dk/</loc>
-        <lastmod>2026-12-10</lastmod>
+        <lastmod>2026-12-30</lastmod>
         <image:image><image:loc>https://matfyskomnulidt.dk/images/skraat-kast.svg</image:loc></image:image>
     </url>
     <url>
@@ -11,6 +11,42 @@
         <lastmod>2026-12-10</lastmod>
         <image:image><image:loc>https://matfyskomnulidt.dk/images/hb-hub-delingsbillede.png</image:loc></image:image>
         <image:image><image:loc>https://matfyskomnulidt.dk/images/hb-hub-logo.svg</image:loc></image:image>
+    </url>
+    <url>
+        <loc>https://matfyskomnulidt.dk/differentialligninger/</loc>
+        <lastmod>2026-12-30</lastmod>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/differentialligninger.svg</image:loc></image:image>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/del/differentialligninger.png</image:loc></image:image>
+    </url>
+    <url>
+        <loc>https://matfyskomnulidt.dk/elektriske-kredsloeb/</loc>
+        <lastmod>2026-12-30</lastmod>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/elektriske-kredsloeb.svg</image:loc></image:image>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/del/elektriske-kredsloeb.png</image:loc></image:image>
+    </url>
+    <url>
+        <loc>https://matfyskomnulidt.dk/trigonometri/</loc>
+        <lastmod>2026-12-30</lastmod>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/trigonometri.svg</image:loc></image:image>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/del/trigonometri.png</image:loc></image:image>
+    </url>
+    <url>
+        <loc>https://matfyskomnulidt.dk/varmefylde/</loc>
+        <lastmod>2026-12-30</lastmod>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/varmefylde.svg</image:loc></image:image>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/del/varmefylde.png</image:loc></image:image>
+    </url>
+    <url>
+        <loc>https://matfyskomnulidt.dk/eksponentiel-vaekst/</loc>
+        <lastmod>2026-12-30</lastmod>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/eksponentiel-vaekst.svg</image:loc></image:image>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/del/eksponentiel-vaekst.png</image:loc></image:image>
+    </url>
+    <url>
+        <loc>https://matfyskomnulidt.dk/skraaplan/</loc>
+        <lastmod>2026-12-30</lastmod>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/skraaplan.svg</image:loc></image:image>
+        <image:image><image:loc>https://matfyskomnulidt.dk/images/del/skraaplan.png</image:loc></image:image>
     </url>
     <url>
         <loc>https://matfyskomnulidt.dk/mundtlig-eksamen/</loc>

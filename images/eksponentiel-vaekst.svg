@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">Graf over mængden af koffein, der halveres hver femte time: 80, 40, 20, 10 og 5 mg.</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <path d="M70 40V240H450" fill="none" stroke="#17213a" stroke-width="2"/>
+  <g stroke="#d8434c" stroke-width="1.5" stroke-dasharray="5 5" fill="none"><path d="M70 150H160V240"/><path d="M70 195H250V240"/><path d="M70 217.5H340V240"/></g>
+  <path d="M70.0 60.0L76.2 68.3L82.3 76.3L88.5 83.8L94.6 91.1L100.8 98.0L106.9 104.5L113.0 110.8L119.2 116.8L125.3 122.5L131.5 127.9L137.7 133.1L143.8 138.0L149.9 142.8L156.1 147.3L162.2 151.5L168.4 155.6L174.6 159.5L180.7 163.3L186.8 166.8L193.0 170.2L199.2 173.4L205.3 176.5L211.4 179.4L217.6 182.2L223.8 184.9L229.9 187.5L236.0 189.9L242.2 192.2L248.3 194.4L254.5 196.5L260.6 198.5L266.8 200.5L273.0 202.3L279.1 204.0L285.2 205.7L291.4 207.3L297.6 208.8L303.7 210.2L309.9 211.6L316.0 212.9L322.1 214.2L328.3 215.4L334.4 216.5L340.6 217.6L346.8 218.6L352.9 219.6L359.1 220.6L365.2 221.5L371.4 222.3L377.5 223.1L383.7 223.9L389.8 224.7L396.0 225.4L402.1 226.1L408.2 226.7L414.4 227.3L420.6 227.9L426.7 228.5L432.9 229.0L439.0 229.5" fill="none" stroke="#1f4fb8" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#1f4fb8"><circle cx="70.0" cy="60.0" r="5"/><circle cx="160.0" cy="150.0" r="5"/><circle cx="250.0" cy="195.0" r="5"/><circle cx="340.0" cy="217.5" r="5"/><circle cx="430.0" cy="228.8" r="5"/></g>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#17213a">
+    <g text-anchor="end"><text x="60" y="65">80</text><text x="60" y="155">40</text><text x="60" y="200">20</text><text x="60" y="222">10</text></g>
+    <g text-anchor="middle"><text x="160" y="260">5</text><text x="250" y="260">10</text><text x="340" y="260">15</text><text x="430" y="260">20</text></g>
+    <text x="70" y="30" fill="#556077">koffein i mg</text>
+    <text x="450" y="284" text-anchor="end" fill="#556077">timer</text>
+    <text x="215" y="110" fill="#d8434c">halveres hver 5. time</text>
+  </g>
+</svg>

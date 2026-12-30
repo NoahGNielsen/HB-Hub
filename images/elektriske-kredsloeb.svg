@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300" role="img" aria-labelledby="t">
+  <title id="t">To kredsløb med 12 V og resistorer på 100 Ω og 220 Ω. I serie går den samme strøm gennem begge, i parallel er der den samme spænding over begge.</title>
+  <defs>
+    <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#e3eaf4"/></pattern>
+  </defs>
+  <rect width="480" height="300" fill="#fff"/>
+  <rect width="480" height="300" fill="url(#g)"/>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="16" font-weight="600" fill="#17213a"><text x="50" y="44">Serie</text><text x="280" y="44">Parallel</text></g>
+  <g fill="none" stroke="#17213a" stroke-width="2.5">
+    <path d="M50 155V90H210V230H50V165"/><path d="M36 155H64" stroke-width="2.5"/><path d="M43 165H57" stroke-width="5"/>
+    <path d="M280 155V90H430V230H280V165M360 90V230"/><path d="M266 155H294" stroke-width="2.5"/><path d="M273 165H287" stroke-width="5"/>
+  </g>
+  <g fill="#fff" stroke="#1f4fb8" stroke-width="2.5">
+    <rect x="105" y="80" width="50" height="20"/><rect x="200" y="135" width="20" height="50"/>
+    <rect x="350" y="135" width="20" height="50"/><rect x="420" y="135" width="20" height="50"/>
+  </g>
+  <g fill="#17213a"><circle cx="360" cy="90" r="4"/><circle cx="360" cy="230" r="4"/></g>
+  <g font-family="'Segoe UI', Arial, sans-serif" font-size="14" fill="#17213a">
+    <text x="72" y="165">12 V</text><text x="302" y="165">12 V</text>
+    <text x="130" y="72" text-anchor="middle" fill="#1f4fb8">100 Ω</text><text x="192" y="165" text-anchor="end" fill="#1f4fb8">220 Ω</text>
+    <text x="360" y="255" text-anchor="middle" fill="#1f4fb8">100 Ω</text><text x="430" y="255" text-anchor="middle" fill="#1f4fb8">220 Ω</text>
+    <text x="130" y="280" text-anchor="middle" fill="#d8434c">samme strøm</text><text x="355" y="280" text-anchor="middle" fill="#d8434c">samme spænding</text>
+  </g>
+</svg>
