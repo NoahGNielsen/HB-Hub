@@ -1554,7 +1554,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, the android, Farms, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, the android, Farms, Stats, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -1941,15 +1941,15 @@
   min-height: var(--farm-window-most); /* the same in both tabs */
 }
 
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(1) { --soil: #6b472c; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(2) { --soil: #744528; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(3) { --soil: #6d3a28; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(4) { --soil: #5c3a34; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(5) { --soil: #4a3a39; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(6) { --soil: #363439; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(7) { --soil: #2c2d33; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(8) { --soil: #23262d; }
-:is(.farm-chapters li, .farm-tree-chapter):nth-child(9) { --soil: #1a2224; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(1) { --soil: #6b472c; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(2) { --soil: #744528; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(3) { --soil: #6d3a28; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(4) { --soil: #5c3a34; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(5) { --soil: #4a3a39; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(6) { --soil: #363439; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(7) { --soil: #2c2d33; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(8) { --soil: #23262d; }
+:is(.farm-chapters li, .farm-tree-chapter, .farm-tally-group):nth-child(9) { --soil: #1a2224; }
 
 .farm-turf {
   height: var(--farm-turf);
@@ -2012,7 +2012,7 @@
     linear-gradient(#9b6a3e 0 0) 50% 0 / 4px 100% no-repeat;
 }
 
-.farm-progress .farm-window-body {
+:is(.farm-progress, .farm-tally) .farm-window-body {
   border-radius: var(--radius);
   background: url("/assets/games/unit-01/ground.svg") 40px -30px, var(--secondary);
 }
@@ -2049,6 +2049,168 @@
   border-color: var(--accent);
   background-color: var(--farm-wood);
   color: var(--farm-ink);
+}
+
+/* Stats: the same ground as Progress. The biggest numbers are in the topsoil, and each part of the farm has a layer under them, darker the
+   deeper it is (its colour, stones and uneven top are with the chapters' layers above) */
+.farm-tally {
+  --farm-turf-strip: 56px;
+  --farm-turf: var(--farm-turf-strip); /* no plants */
+  --soil: #13191b; /* the deepest */
+  --text: #fff4e0;
+  --secondary: #573a26;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-window.farm-tally :focus-visible {
+  outline-color: var(--text);
+}
+
+.farm-tally .farm-window-scroll {
+  padding: 4px 0 0;
+  display: flex;
+  flex-direction: column;
+  border-top: none;
+}
+
+.farm-tally .farm-window-scroll:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -4px;
+}
+
+.farm-tally-top {
+  margin: 0;
+  padding: 0 24px 34px;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  gap: 16px 20px;
+  list-style: none;
+}
+
+.farm-tally-top li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  text-align: center;
+  font-weight: 600;
+}
+
+.farm-tally-top .farm-icon {
+  width: 48px;
+  height: 48px;
+}
+
+.farm-tally-top b {
+  color: #ffd88a;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.farm-window-scroll .farm-tally-more {
+  max-width: none;
+  margin: 0;
+  padding: 0 24px 34px;
+  text-align: center;
+}
+
+.farm-tally-groups {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.farm-tally-group {
+  padding: 14px 24px 28px;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 16px;
+}
+
+.farm-tally-group:last-child {
+  flex: 1 0 auto; /* the bottom of the window is never the topsoil again */
+}
+
+.farm-window-scroll .farm-tally-group h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.farm-tally-group h3 .farm-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.farm-tally-group dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 36px;
+}
+
+.farm-tally-group dl div {
+  padding: 6px 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255, 244, 224, 0.16);
+  line-height: 1.3;
+}
+
+.farm-tally-group dt {
+  font-weight: 500;
+}
+
+.farm-tally-group dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .farm-tally-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .farm-tally-top {
+    padding-inline: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .farm-tally-top li:is(:first-child, :last-child:nth-child(even)) {
+    grid-column: 1 / -1;
+  }
+
+  .farm-tally-top b {
+    font-size: 1.35rem;
+  }
+
+  .farm-tally-top li:first-child b {
+    font-size: 1.8rem;
+  }
+
+  .farm-tally-group {
+    padding-inline: 14px;
+  }
+
+  .farm-tally-group dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The DNA Lab: a room of its own and not the Shop's panel. A white-tiled wall, with the text dark on it, and steel, glass and dark
@@ -3545,13 +3707,15 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-chapters li,
-.farm-tree-chapter {
+.farm-tree-chapter,
+.farm-tally-group {
   position: relative;
   background: url("/assets/games/unit-01/ground.svg"), var(--soil);
 }
 
 .farm-chapters li:nth-child(even),
-.farm-tree-chapter:nth-child(even) {
+.farm-tree-chapter:nth-child(even),
+.farm-tally-group:nth-child(even) {
   background-position: 190px 120px;
 }
 
@@ -3561,7 +3725,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 /* A layer's top isn't straight */
 .farm-chapters li::before,
-.farm-tree-chapter + .farm-tree-chapter::before {
+.farm-tree-chapter + .farm-tree-chapter::before,
+.farm-tally-group::before {
   content: "";
   height: 16px;
   position: absolute;
@@ -3571,7 +3736,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-chapters li:nth-child(even)::before,
-.farm-tree-chapter:nth-child(even)::before {
+.farm-tree-chapter:nth-child(even)::before,
+.farm-tally-group:nth-child(even)::before {
   transform: scaleX(-1);
 }
 
@@ -7889,7 +8055,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 
   /* Only the turf, without the plants */
-  .farm-progress {
+  :is(.farm-progress, .farm-tally) {
     --farm-turf-strip: 30px;
   }
 

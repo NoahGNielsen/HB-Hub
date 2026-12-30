@@ -7060,60 +7060,79 @@
         return hours ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
     }
 
+    // ----- Stats: the most fun numbers big at the top, and under them a layer of soil for each part of the farm (.farm-tally in farm.css). A new
+    // farm only has the first ones: what the player hasn't met yet, like the golden crops, the moles or the drones, isn't there until they have
+
+    /** The numbers at the top: [name, icon, number]. */
+    const topStats = () => [
+        ['Coins earned', 'shop', number(state.earned)],
+        ['Harvests', 'wheat', number(state.harvests)],
+        ...(isShown('golden') || state.caught ? [['Golden crops caught', 'pumpkin', number(state.caught)]] : []),
+        ['Playing time', 'sun', duration(state.played)],
+    ];
+
+    /** The layers under them, from the top: [name, icon, [name of the number, number]...]. One without any numbers isn't there. */
+    function statGroups() {
+        const { droneDone, failures, contracted, outbreaks, traded, goodsSold, vines, owned, made } = state;
+        const [hasTrader, hasTruck, hasLab] = ['trader', 'truck', 'lab'].map((id) => R.has(state, id) > 0);
+        const hasGoods = R.sumOf(made) > 0;
+        const knowsCrows = isShown('crow') || state.shooed + state.pecked > 0;
+        const knowsMoles = isShown('mole') || state.chased + state.dugUp > 0;
+        const coinsOf = (key) => number(owned.reduce((sum, one) => sum + one[key], 0));
+        const when = (isThere, ...rows) => (isThere ? rows : []);
+        return [
+            ['On the field', 'wheat',
+                ...when(R.researched(state, 'titan') || state.titans, ['Giants harvested', number(state.titans)]),
+                ...when(state.sickened, ['Tiles that got sick', number(state.sickened)]),
+                ...when(state.greenhouses.length, ['Greenhouses', number(state.greenhouses.length)], ['Power made', `${inKwh(R.powerAt(state, clock()).made)} kWh`])],
+            [knowsMoles ? 'Crows and moles' : 'Crows', knowsMoles ? 'mole' : 'scarecrow',
+                ...when(knowsCrows, ['Crows shooed', number(state.shooed)]),
+                ...when(state.dronesMade, ['Crows scared off by drones', number(state.scared)]),
+                ...when(knowsCrows, ['Crops eaten by crows', number(state.pecked)]),
+                ...when(knowsMoles, ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)])],
+            ['Money', 'market',
+                ...when(hasTruck, ['From contracts', number(contracted.got)]),
+                ...when(outbreaks.made, ['From emergency jobs', number(outbreaks.got)]),
+                ...when(hasGoods, ['From goods', number(goodsSold.got)]),
+                ...when(owned.length, ['From your farms', coinsOf('got')]),
+                ...when(hasTrader, ['From the Auto Trader', number(traded.got)], ['Spent by the Auto Trader', number(traded.spent)]),
+                ...when(owned.length, ['Spent on farms', coinsOf('paid')]),
+                ...when(contracted.broken, ['Fines for broken contracts', number(contracted.fines)])],
+            ['Drones', 'drone', ...when(state.dronesMade,
+                ['Harvested', number(droneDone.h)], ['Planted', number(droneDone.p)], ['Watered', number(droneDone.w)],
+                ['Fertilized', number(droneDone.f)], ['Weeded', number(droneDone.x)], ['Tilled', number(droneDone.t)],
+                ...when(R.has(state, 'purgeTank'), ['Sick tiles purged', number(droneDone.k)]),
+                ...when(droneDone.v, ['Vines cut', number(droneDone.v)]))],
+            ['Auto Trader', 'trader', ...when(hasTrader, ['Crops sold', number(traded.sold)], ...when(traded.goods, ['Goods sold', number(traded.goods)]))],
+            ['Goods', 'kitchen', ...when(hasGoods, ['Goods sold', number(goodsSold.count)], ...WARES.filter((id) => made[id]).map((id) => [`${GOODS[id].name} made`, number(made[id])]))],
+            ['Contracts', 'truck', ...when(hasTruck,
+                ['Done', number(contracted.done)],
+                ...when(R.hasMachine(state), ['Of those for goods', number(contracted.goods)]),
+                ['Missed', number(contracted.missed)], ['Broken', number(contracted.broken)],
+                ...when(outbreaks.made, ['Emergency jobs done', number(outbreaks.jobs)], ['Outbreaks stopped', `${number(outbreaks.whole)} of ${number(outbreaks.made)}`]))],
+            ['DNA Lab', 'lab', ...when(hasLab,
+                ['Strains made', number(state.strainsMade)], ['Gene levels researched', number(R.researchedLevels(state))],
+                ['Modified crops that ran wild', number(failures.wild)], ['Modified crops that wilted', number(failures.wilted)],
+                ['Modified crops stunted', number(failures.stunted)], ['Modified crops that got sick', number(failures.sick)])],
+            ['The vines', 'vines', ...when(vines.wave,
+                ['Vines cut', number(vines.cut)], ['Roots pulled out', number(vines.pulled)], ['The heart of the vines', vines.won ? 'Destroyed' : 'Still out there'])],
+            ['Farms', 'greenAcres', ...when(owned.length, ['Farms bought', number(owned.length)])],
+        ].filter(([, , ...rows]) => rows.length);
+    }
+
     function renderStats() {
-        // Sorted, as the server gives them back in any order
-        const bought = Object.entries(state.milestones).sort(([, a], [, b]) => a - b).flatMap(([milestone, played]) => {
-            const [, id, count] = milestone.match(/^(\D+)(\d+)$/); // "sprinkler2", or a drone's: "harvestDrone2", or a charger's
-            const item = SHOP[id] ?? DRONES[id] ?? CHARGERS[id] ?? ({ buyout: { name: 'Other farm', costs: CONFIG.buyoutCosts }, chapter: { name: 'Chapter', costs: CHAPTERS } }[id] ?? null);
-            return item ? [[item.name + (item.costs.length > 1 ? ` ${count}` : ''), `after ${playingTime(played)}`]] : [];
-        });
-        const { h, t, p, x, f, w, k, v } = state.droneDone;
-        const drones = state.dronesMade ? [
-            ['Harvested by drones', number(h)], ['Tilled by drones', number(t)], ['Planted by drones', number(p)],
-            ['Weeded by drones', number(x)], ['Fertilized by drones', number(f)], ['Watered by drones', number(w)],
-            ...(R.has(state, 'purgeTank') ? [['Sick tiles purged by drones', number(k)]] : []),
-            ...(v ? [['Vines cut by drones', number(v)]] : []),
-        ] : [];
-        const { vines } = state;
-        const fight = vines.wave ? [
-            ['Vines cut', number(vines.cut)], ['Roots pulled out', number(vines.pulled)], ['The heart of the vines', vines.won ? 'Destroyed' : 'Still out there'],
-        ] : [];
-        const glass = state.greenhouses.length ? [['Greenhouses', number(state.greenhouses.length)], ['Power made', `${inKwh(R.powerAt(state, clock()).made)} kWh`]] : [];
-        const goods = R.sumOf(state.made) ? [
-            ...WARES.filter((id) => state.made[id]).map((id) => [`${GOODS[id].name} made`, number(state.made[id])]),
-            ['Goods sold', `${number(state.goodsSold.count)} for ${plural(state.goodsSold.got, 'coin')}`],
-        ] : [];
-        const { sold, goods: soldGoods, got, spent } = state.traded;
-        const trader = R.has(state, 'trader') ? [
-            ['Sold by the Auto Trader', `${plural(sold, 'crop')}${soldGoods ? ` and ${number(soldGoods)} goods` : ''} for ${plural(got, 'coin')}`], ['Spent by the Auto Trader', plural(spent, 'coin')],
-        ] : [];
-        const { wilted, stunted, wild, sick } = state.failures;
-        const lab = R.has(state, 'lab') ? [
-            ['Gene levels researched', number(R.researchedLevels(state))], ['Strains made', number(state.strainsMade)], ['Modified crops that wilted', number(wilted)], ['Modified crops stunted', number(stunted)],
-            ['Modified crops that ran wild', number(wild)], ['Modified crops that got sick', number(sick)],
-            ...(R.researched(state, 'titan') ? [['Giants harvested', number(state.titans)]] : []),
-        ] : [];
-        const contracted = state.contracted;
-        const contracts = R.has(state, 'truck') ? [
-            ...(state.outbreaks.made ? [['Emergency jobs done', `${number(state.outbreaks.jobs)} for ${plural(state.outbreaks.got, 'coin')}`], ['Outbreaks stopped', `${number(state.outbreaks.whole)} of ${number(state.outbreaks.made)}`]] : []),
-            ['Contracts done', `${number(contracted.done)} for ${plural(contracted.got, 'coin')}`], ...(R.hasMachine(state) ? [['Of those for goods', number(contracted.goods)]] : []), ['Contracts missed', number(contracted.missed)], ['Contracts broken', `${number(contracted.broken)} for ${plural(contracted.fines, 'coin')} in fines`],
-        ] : [];
-        const owned = state.owned.length ? [
-            ['Farms bought', `${number(state.owned.length)} for ${plural(state.owned.reduce((sum, one) => sum + one.paid, 0), 'coin')}`],
-            ['Paid by your farms', plural(state.owned.reduce((sum, one) => sum + one.got, 0), 'coin')],
-        ] : [];
-        const rows = [
-            ['Playing time', playingTime(state.played)], ['Coins earned in all', number(state.earned)],
-            ['Harvests', number(state.harvests)], ['Golden crops caught', number(state.caught)],
-            ['Crows shooed', number(state.shooed)], ['Crows scared off by drones', number(state.scared)], ['Crops eaten by crows', number(state.pecked)],
-            ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)],
-            ['Tiles that got sick', number(state.sickened)], ...fight, ...glass, ...lab, ...drones, ...goods, ...trader, ...contracts, ...owned, ...bought,
-        ];
-        find('stats').replaceChildren(...rows.flatMap((row) => row.map((text, n) => {
-            const cell = document.createElement(n ? 'dd' : 'dt');
-            cell.textContent = text;
-            return cell;
-        })));
+        const make = (tag, className, ...inside) => {
+            const element = document.createElement(tag);
+            if (className) element.className = className;
+            element.append(...inside);
+            return element;
+        };
+        const groups = statGroups();
+        find('stats-top').replaceChildren(...topStats().map(([name, picture, count]) => make('li', '', icon(picture), make('b', '', count), make('span', '', name))));
+        find('stats-more').hidden = groups.length > 2;
+        find('stats').replaceChildren(...groups.map(([name, picture, ...rows]) => make('section', 'farm-tally-group',
+            make('h3', '', icon(picture), name),
+            make('dl', '', ...rows.map(([what, count]) => make('div', '', make('dt', '', what), make('dd', '', count)))))));
     }
 
     /** Opens that popup. tab: which of the Shop's to show, or the one the tips sent them there for, or else the one it had open. */

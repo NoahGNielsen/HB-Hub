@@ -1082,13 +1082,21 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <dialog class="games-dialog farm-popup" data-farm-popup="stats" aria-labelledby="farm-stats-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- What the farm has done so far, in layers of soil like Progress: the biggest numbers at the top, and then a layer for each part (renderStats() in farm.js) -->
+        <dialog class="farm-window farm-tally" data-farm-popup="stats" aria-labelledby="farm-stats-title">
+            <div class="farm-turf" aria-hidden="true"></div>
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-stats-title">Stats</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <dl class="farm-stats" data-farm-stats></dl>
+                <div class="farm-window-scroll" tabindex="0" role="region" aria-labelledby="farm-stats-title">
+                    <ul class="farm-tally-top" data-farm-stats-top></ul>
+                    <p class="farm-tally-more" data-farm-stats-more>More numbers turn up here as your farm grows.</p>
+                    <div class="farm-tally-groups" data-farm-stats></div>
+                </div>
             </div>
         </dialog>
 

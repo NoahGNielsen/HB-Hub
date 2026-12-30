@@ -135,8 +135,8 @@ moving market, the hot crop of the day, the silo, golden crops, android view and
 | 1.2 (on dev2, not tried on a real phone) | A plain version of the page and the canvas: coloured tiles, zoom, taps and a simple shop. Nothing is saved, and the page says so | It can be played on dev2 on a PC and a phone |
 | 1.3 | The owner and 2-3 others play it for 15 minutes | **Gate A:** they want to keep going after the first sprinkler. If not, change the rules here, where it's cheap |
 
-For the playtest: **Stats** on the page shows the playing time and when each thing was bought, so ask the testers for a picture
-of it, and compare it with the sim's times under part B.
+For the playtest: **Stats** on the page shows the playing time. When each thing was bought is only in the save (`milestones`) since 30 Dec 2026,
+so look there to compare with the sim's times under part B.
 
 **What the draft left open, and how it's built.** Change any of it at gate A:
 
