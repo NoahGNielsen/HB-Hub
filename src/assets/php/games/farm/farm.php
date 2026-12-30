@@ -721,7 +721,7 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // tool (the jokes at the first harvest, the Weeder and the backpack in chapter 7 are the ones the owner kept). Each talk is id => chapter: the one it belongs to, as he only says what's about the chapter the player is in.
 // when: he waits with it until that is reached, counted as a chapter's tasks are (hbHubFarmTaskCount()), or for the first chapters by STORY_COUNTS
 // in farm.js, which has a few more. A chapter's first talk has none and comes right away. unless: too late to say it by then, in the same way. after: the id of
-// a talk that has to be said first. stays: he stands by the field after it, and doesn't go home. isLesson: from the first two chapters, so not for someone who had
+// a talk that has to be said first. stays: he stands by the field after it, and doesn't go home, which is only for the first lessons in chapter 1. isLesson: from the first two chapters, so not for someone who had
 // got past it before there were talks. One that waits for something only farm.js counts has to be one. lines: [his face (FACES in farmScene.js), what he says],
 // where {strain} is the player's newest strain. A finished talk is in the save (told), so a new talk can go anywhere in here, but an id is never used again.
 // more: only while there's something in the tree the player can get but doesn't have to, which is {left} in the lines ({bonus} is what a full row of stickers gives).
@@ -828,49 +828,49 @@ const HBHUB_FARM_STORY = [
         ['happy', 'There\'s still something under Progress that wasn\'t on it: {left}. I\'d get that before you press Go on. It\'ll make things easier for you.'],
     ]],
 
-    'water' => ['chapter' => 2, 'opens' => ['weather'], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'water' => ['chapter' => 2, 'opens' => ['weather'], 'isLesson' => true, 'lines' => [
         ['happy', 'There you are! I\'ve got used to seeing you out here. The last machine I bought drove straight into the lake.'],
         ['happy', 'I used to carry all the water out here myself. Two buckets at a time, all summer.'],
         ['happy', 'Some days the rain does it for you, and in a drought the soil dries much faster. You can see the weather at the top, and what\'s on its way.'],
-        ['happy', 'But first, let\'s see what this chapter has for us. Open Progress, by the Shop, and have a good look. I\'ll wait here.'],
+        ['happy', 'But first, let\'s see what this chapter has for us. Open Progress, by the Shop, and have a good look. Then I\'ll come back, and we\'ll take it from there.'],
     ]],
     // Then one thing on the chapter's list at a time, once the player has seen it (LOOKS in farm.js). They may have unlocked the carrots in chapter 1
-    'carrots' => ['chapter' => 2, 'when' => ['what' => 'wants', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'carrot', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'carrots' => ['chapter' => 2, 'when' => ['what' => 'wants', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'carrot', 'count' => 1], 'isLesson' => true, 'lines' => [
         ['happy', 'So, did you see the list? Looks like we need to farm some carrots. 25 of them.'],
         ['happy', 'You can unlock them under Progress, right after the radishes. And if we have to save up a little first, that\'s fine.'],
     ]],
-    'carrotsKnown' => ['chapter' => 2, 'when' => ['what' => 'wants', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'told', 'id' => 'carrots', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'carrotsKnown' => ['chapter' => 2, 'when' => ['what' => 'wants', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'told', 'id' => 'carrots', 'count' => 1], 'isLesson' => true, 'lines' => [
         ['happy', 'So, did you see the list? Looks like we need to farm some carrots. 25 of them.'],
         ['proud', 'And you\'ve unlocked them already. You\'re quicker than I ever was.'],
         ['happy', 'The seeds are in the Shop. Let\'s fill the field with them and keep them wet. A carrot takes its time, and so can we.'],
     ]],
-    'carrotSeeds' => ['chapter' => 2, 'after' => 'carrots', 'when' => ['what' => 'opened', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'picked', 'id' => 'carrot', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'carrotSeeds' => ['chapter' => 2, 'after' => 'carrots', 'when' => ['what' => 'opened', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'picked', 'id' => 'carrot', 'count' => 1], 'isLesson' => true, 'lines' => [
         ['happy', 'Carrots. They\'re supposed to be good for your eyes. I\'ve eaten them all my life, and I still can\'t find my glasses.'],
         ['happy', 'The seeds are in the Shop now. Let\'s fill the field with them and keep them wet. A carrot takes its time, and so can we.'],
     ]],
-    'sprinklerNext' => ['chapter' => 2, 'when' => ['what' => 'isOn', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'sprinkler', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'sprinklerNext' => ['chapter' => 2, 'when' => ['what' => 'isOn', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'opened', 'id' => 'sprinkler', 'count' => 1], 'isLesson' => true, 'lines' => [
         ['happy', 'Good, the carrots are taken care of. But look at you, running back and forth with that can all day.'],
         ['happy', 'So let\'s get you a sprinkler next. Then the water comes by itself, and you can rest your arms. Save up, and unlock it under Progress.'],
     ]],
-    'build' => ['chapter' => 2, 'when' => ['what' => 'opened', 'id' => 'sprinkler', 'count' => 1], 'opens' => ['build'], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'build' => ['chapter' => 2, 'when' => ['what' => 'opened', 'id' => 'sprinkler', 'count' => 1], 'opens' => ['build'], 'isLesson' => true, 'lines' => [
         ['happy', 'There we go. Now the Shop has sprinklers, under Farm. The first one is free.'],
         ['happy', 'And you have a new tool: Build. What you buy for the farm is in there. Choose the sprinkler, and tap a tile in the middle of your crops to put it down.'],
         ['happy', 'If it ends up in the wrong place, the shovel takes it up again.'],
     ]],
-    'sprinkler' => ['chapter' => 2, 'when' => ['what' => 'bought', 'id' => 'sprinkler', 'count' => 1], 'stays' => true, 'lines' => [
+    'sprinkler' => ['chapter' => 2, 'when' => ['what' => 'bought', 'id' => 'sprinkler', 'count' => 1], 'lines' => [
         ['happy', 'There it is. It keeps the eight tiles around it wet, all day and all night, and it never asks for a break.'],
         ['happy', 'That\'s one job less for you. The goal at the top right says what\'s left on our list.'],
     ]],
-    'carrotsDone' => ['chapter' => 2, 'when' => ['what' => 'finished', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'bought', 'id' => 'land', 'count' => 2], 'stays' => true, 'isLesson' => true, 'lines' => [
+    'carrotsDone' => ['chapter' => 2, 'when' => ['what' => 'finished', 'id' => 'carrot', 'count' => 1], 'unless' => ['what' => 'bought', 'id' => 'land', 'count' => 2], 'isLesson' => true, 'lines' => [
         ['proud', '25 carrots! I haven\'t seen that many in one place since my brother had a horse.'],
         ['happy', 'You could use some more room out here, so let\'s get a bit more land. It\'s in the Shop, under Farm. Sell what you have, and save up a little at a time.'],
     ]],
-    'runningMore' => ['chapter' => 2, 'when' => ['what' => 'done', 'count' => 1], 'more' => true, 'unless' => ['what' => 'told', 'id' => 'running', 'count' => 1], 'stays' => true, 'lines' => [
+    'runningMore' => ['chapter' => 2, 'when' => ['what' => 'done', 'count' => 1], 'more' => true, 'unless' => ['what' => 'told', 'id' => 'running', 'count' => 1], 'lines' => [
         ['proud', 'Carrots, running water and more land. That\'s the whole list, Unit 01.'],
         ['happy', 'There\'s no need to rush on, though. There\'s still something under Progress that isn\'t on the list, and I think you\'d be glad to have it: {left}.'],
         ['happy', 'It lasts for good, so the sooner you get it, the more use you\'ll get out of it. When you\'re ready, press Go on at the top. I\'ll be there too.'],
     ]],
-    'running' => ['chapter' => 2, 'when' => ['what' => 'done', 'count' => 1], 'unless' => ['what' => 'told', 'id' => 'runningMore', 'count' => 1], 'stays' => true, 'lines' => [
+    'running' => ['chapter' => 2, 'when' => ['what' => 'done', 'count' => 1], 'unless' => ['what' => 'told', 'id' => 'runningMore', 'count' => 1], 'lines' => [
         ['proud', 'Carrots, running water and more land. That\'s the whole list, Unit 01.'],
         ['happy', 'Press Go on at the top when you\'re ready. There are better tools waiting in the next chapter, and you\'ve earned them.'],
     ]],

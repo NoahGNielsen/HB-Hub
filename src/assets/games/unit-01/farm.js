@@ -6762,7 +6762,7 @@
 
     // ----- Niels, who owns the farm (CONFIG.owner, and what he says in CONFIG.story). He comes walking to the android when there's something
     // to say in the chapter the player is in, says it a line at a time in the box over the tools, and goes home again. The game goes on meanwhile. Someone new
-    // has him by the field through the first lessons and chapter 2, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
+    // has him by the field through the first lessons in chapter 1, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
     // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
     // the task they're on, which has his answer (help), and a tap on his house has him come out and say so. He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
@@ -6889,7 +6889,7 @@
         return Object.keys(STORY).find(isDue) ?? null;
     }
 
-    /** Whether he stands by the field between two talks: in the first lessons and all of chapter 2, while there are tips to give. */
+    /** Whether he stands by the field between two talks: in the first lessons in chapter 1, while there are tips to give. From chapter 2 he only comes when he has something to say. */
     function isStaying() {
         const last = state.told.filter((id) => STORY[id]?.chapter === state.chapter).at(-1); // the crow and the mole can come in between
         return Boolean(settings.story && settings.tips && STORY[last]?.stays);
