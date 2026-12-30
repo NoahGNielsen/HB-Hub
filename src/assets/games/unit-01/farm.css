@@ -12,6 +12,7 @@
   /* The game's own mouse cursors, with the pixel that points, and the normal ones for a browser that can't show them */
   --farm-arrow: url("/assets/games/unit-01/cursorArrow.svg") 3 2, default;
   --farm-point: url("/assets/games/unit-01/cursorHand.svg") 12 2, pointer;
+  --farm-grab: url("/assets/games/unit-01/cursorGrab.svg") 12 2, grabbing; /* the same pixel as the open hand, or it would jump when it closes */
   max-width: none;
   height: calc(100dvh - var(--nav-top-h, 0px));
   margin: 0;
@@ -73,6 +74,14 @@
   inset: 0;
 }
 
+/* Nothing to see: it has the closed hand so the browser gets that picture at once, or the first drag would start with the normal one */
+.farm-view::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  cursor: var(--farm-grab);
+}
+
 /* Darker towards the edges, over the canvas so it isn't drawn in every frame */
 .farm-view::after {
   content: "";
@@ -118,9 +127,10 @@
   cursor: var(--farm-point);
 }
 
-/* The mouse is moving the picture */
-.farm-canvas.is-dragged {
-  cursor: grabbing;
+/* The mouse is moving the picture, also in the Drone controller and while drawing a greenhouse, which have a cross otherwise */
+.farm-canvas.is-dragged,
+.farm.is-planning .farm-canvas.is-dragged {
+  cursor: var(--farm-grab);
 }
 
 /* Everything on top of it. Only its buttons and panels take the mouse, and between them it goes through to the farm. The part
