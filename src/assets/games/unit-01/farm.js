@@ -1618,10 +1618,28 @@
         return `${count[1] > 1 ? `${count.join('-')} × ` : ''}${coinsForOne(id, now)}`;
     }
 
+    /**
+     * What's special about a crop, for its marks in the Shop (makeMarks()) and for seedText(): [{icon, says, count}]. It's read from
+     * what the crop has in CROPS, so a new crop gets its marks by itself. says: a few words. count: the number on the mark on the shelf, if any.
+     */
+    function traitsOf(crop) {
+        const { count, times, regrow, noWater, night, giant, glass, fibre, spreads } = CROPS[crop];
+        return [
+            times && { icon: 'markAgain', says: `${times + 1} harvests (${duration(regrow)} apart)`, count: times + 1 },
+            count[1] > 1 && { icon: 'markMany', says: `${count.join('-')} from each harvest` },
+            noWater && { icon: 'markDry', says: 'needs no water' },
+            night && { icon: 'markNight', says: 'only grows at night' },
+            giant && { icon: 'markGiant', says: '3×3 of them make a giant' },
+            glass && { icon: 'markGlass', says: 'only in a greenhouse with power' },
+            fibre && { icon: 'markFibre', says: 'leaves vine fibre' },
+            spreads && { icon: 'markSpreads', says: 'spreads if left ripe' },
+        ].filter(Boolean);
+    }
+
     /** Everything about a crop in one line, for when its seed is chosen. */
     function seedText(id) {
         const { crop, genes, price } = seedOf(id);
-        const { times, regrow, noWater, night, fibre, spreads, glass } = CROPS[crop];
+        const { noWater, glass } = CROPS[crop];
         const grow = growTime(id);
         if (genes) {
             return `${seedName(id)}: ${plural(price, 'coin')} a seed, ${ripeText(id)}, and ${R.strainRisk(genes)}% of the seeds fail. Modified: ${genesText(genes)}.${glass ? ' It only grows in a greenhouse with power.' : ''}`;
@@ -1629,11 +1647,7 @@
         return [
             `${seedName(id)}: ${price ? `${plural(price, 'coin')} a seed` : 'free seeds'}, ${ripeText(id)}${noWater ? '' : ' (slower when it is dry)'}`,
             `sells for ${sellsFor(crop, clock())} right now`,
-            times ? `ripens ${times} more times, every ${duration(regrow)}` : '',
-            glass ? 'only grows in a greenhouse with power' : noWater ? 'needs no water' : '',
-            night ? 'sleeps while the sun is up' : '',
-            fibre ? 'leaves some vine fibre' : '',
-            spreads ? 'spreads if you leave it ripe for too long' : '',
+            ...traitsOf(crop).filter(({ icon: mark }) => mark !== 'markMany').map(({ says }) => says), // how many a harvest gives is in what it sells for
             grow >= LONG_MS ? 'good to plant before you leave' : '',
         ].filter(Boolean).join(', ') + '.';
     }
@@ -1857,17 +1871,17 @@
 
     const youHave = (count = 0) => `You have ${number(count)}`;
 
-    const SHELVES = { // what each tab of the Shop has on sale: {id, picture, has: how many they have, onBuy, packs, canKeep: for the Auto Trader, and the rest for writeShopItem()}
+    const SHELVES = { // what each tab of the Shop has on sale: {id, picture, has: how many they have, onBuy, packs, canKeep: for the Auto Trader, traits: a crop's, for its marks, and the rest for writeShopItem()}
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
             const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter);
             return onShelf(known, isOpen).map((id) => {
-                const { name, seed: price, grow, glass } = CROPS[id];
+                const { name, seed: price, grow } = CROPS[id];
                 return {
-                    id, name, price, picture: () => cropIcon(id), has: state.seeds[id], onBuy: (count) => buySeeds(id, count), packs: PACKS, canKeep: true,
+                    id, name, price, picture: () => cropIcon(id), has: state.seeds[id], onBuy: (count) => buySeeds(id, count), packs: PACKS, canKeep: true, traits: traitsOf(id),
                     isOpen: isOpen(id), own: youHave(state.seeds[id]), inBarn: true,
                     called: (count) => plural(count, `${name.toLowerCase()} seed`),
-                    text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins${glass ? '. Only grows in a greenhouse' : ''}`,
+                    text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins`,
                 };
             });
         },
@@ -1923,14 +1937,27 @@
         },
     };
 
+    /** A sticker for each thing that's special about a crop: on the shelf only its icon and number, and on the counter (isLong) with the words. */
+    function makeMarks(traits, isLong) {
+        const list = make(isLong ? 'ul' : 'span', '', `farm-marks${isLong ? ' is-long' : ''}`);
+        list.append(...traits.map(({ icon: name, says, count = '' }) => {
+            const mark = make(isLong ? 'li' : 'span', '', 'farm-mark');
+            mark.dataset.farmMark = name;
+            mark.append(icon(name), isLong ? says[0].toUpperCase() + says.slice(1) : String(count));
+            return mark;
+        }));
+        return list;
+    }
+
     /** One thing on the shelf, that puts it on the counter. */
-    function makeWare({ id, picture }) {
+    function makeWare({ id, picture, traits = [] }) {
         const button = make('button', '', 'farm-ware');
         button.type = 'button';
         button.dataset.farmWare = id;
         const stand = make('span', '', 'farm-ware-picture');
         stand.append(picture());
         button.append(stand, ...['farm-ware-has', 'farm-ware-price', 'farm-ware-name', 'farm-ware-keep'].map((part) => make('span', '', part)));
+        if (traits.length) button.append(makeMarks(traits, false));
         button.addEventListener('click', () => pickWare(id));
         return button;
     }
@@ -1943,15 +1970,16 @@
     }
 
     function writeWare(button, ware, isPicked) {
-        const { id, name, isOpen, price, has = 0, own, canKeep } = ware;
+        const { id, name, isOpen, price, has = 0, own, canKeep, traits = [] } = ware;
         const kept = canKeep && isOpen && R.has(state, 'trader') && R.canKeep(state, id) ? state.keep[id] ?? 0 : 0;
         const tag = tagOf(ware);
         button.classList.toggle('is-locked', !isOpen);
         button.classList.toggle('is-dear', isOpen && price !== null && state.coins < price);
         button.setAttribute('aria-pressed', String(isPicked));
         button.tabIndex = isPicked ? 0 : -1; // the arrow keys go to the others
-        const label = [name, isOpen && price ? plural(price, 'coin') : tag, isOpen ? own : '', kept ? `auto buy up to ${number(kept)}` : ''].filter(Boolean).join(', ');
+        const label = [name, isOpen && price ? plural(price, 'coin') : tag, isOpen ? own : '', kept ? `auto buy up to ${number(kept)}` : '', ...(isOpen ? traits.map(({ says }) => says) : [])].filter(Boolean).join(', ');
         if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+        if (traits.length) button.querySelector('.farm-marks').hidden = !isOpen;
         for (const [part, words] of [['has', isOpen && has ? `×${number(has)}` : ''], ['price', tag], ['name', name], ['keep', kept ? `Auto ${number(kept)}` : '']]) {
             const span = button.querySelector(`.farm-ware-${part}`);
             if (span.textContent !== words) span.textContent = words;
@@ -1990,9 +2018,11 @@
         const hadFocus = counter.contains(document.activeElement);
         fillList(counter, [picked.id], () => {
             const item = makeShopItem(picked.picture(), null, picked.onBuy, picked.packs);
+            if (picked.traits?.length) item.querySelector('.farm-item-about').append(makeMarks(picked.traits, true));
             return picked.canKeep ? addKeep(item, picked.id) : item;
         }, (item) => {
             if (picked.canKeep) writeKeep(item, picked.id);
+            if (picked.traits?.length) item.querySelector('.farm-marks').hidden = !picked.isOpen;
             writeShopItem(item, { ...picked, opens: picked.isOpen ? '' : howToOpen(picked.id) });
         });
         if (hadFocus && !counter.contains(document.activeElement)) find(`shop-${shopTab}`).querySelector('[aria-pressed="true"]').focus(); // the last one was bought, such as the Weeder

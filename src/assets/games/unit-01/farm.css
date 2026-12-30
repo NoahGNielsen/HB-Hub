@@ -8985,6 +8985,75 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: var(--text);
 }
 
+/* A round sticker for each thing that's special about a crop (makeMarks() in farm.js): at its foot on the shelf, and with the words on the counter */
+#farm-shop-seeds {
+  --farm-ware-row: 156px; /* the price tags hang a little lower, under the stickers */
+}
+
+#farm-shop-seeds .farm-ware-price {
+  margin-top: 5px;
+}
+
+.farm-marks {
+  display: flex;
+  gap: 1px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.farm-ware .farm-marks {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--farm-ware) - 20px);
+  font-size: 0.74rem;
+}
+
+.farm-mark {
+  --mark: #c2450f;
+  min-width: 23px; /* four of them fit over the narrowest thing on the shelf */
+  height: 23px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--farm-paper);
+  border-radius: 20px;
+  background: var(--mark);
+  color: #fff;
+}
+
+.farm-mark[data-farm-mark="markMany"] { --mark: #7a45a0; }
+.farm-mark[data-farm-mark="markDry"] { --mark: #1b6aa0; }
+.farm-mark[data-farm-mark="markNight"] { --mark: #34336e; }
+.farm-mark[data-farm-mark="markGiant"] { --mark: #8a4a10; }
+.farm-mark[data-farm-mark="markGlass"] { --mark: #0f7272; }
+.farm-mark[data-farm-mark="markFibre"] { --mark: #5d6418; }
+.farm-mark[data-farm-mark="markSpreads"] { --mark: #a3325f; }
+
+.farm-mark .farm-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.farm-marks.is-long {
+  margin: 5px 0 0;
+  padding: 0;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  font-size: 0.78rem;
+  list-style: none;
+}
+
+.farm-marks.is-long .farm-mark {
+  height: 22px;
+  padding: 0 10px 0 8px;
+  gap: 6px;
+  border: none;
+}
+
 /* Not open yet: only its shape */
 .farm-ware.is-locked .farm-icon {
   filter: brightness(0);
@@ -9134,6 +9203,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     --farm-ware-row: 136px;
   }
 
+  #farm-shop-seeds {
+    --farm-ware-row: 142px;
+  }
+
   .farm-wares {
     padding-inline: 8px;
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
@@ -9160,6 +9233,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   .farm-shop {
     --farm-ware: 56px;
     --farm-ware-row: 108px;
+  }
+
+  #farm-shop-seeds {
+    --farm-ware-row: 114px;
   }
 
   .farm-shop .farm-window-scroll {
