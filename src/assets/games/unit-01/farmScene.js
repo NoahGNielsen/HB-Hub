@@ -1374,8 +1374,8 @@
         const bucket = (col, row, colour) => {
             const [x, y] = beside(col, row);
             b.blob(x + 1.2, y + 0.2, 5.2, 2.2, COLOURS.shadow);
-            b.shape(COLOURS.metalDark, [x - 4.6, y - 9], [x + 4.6, y - 9], [x + 3.6, y], [x - 3.6, y]);
-            b.shape(COLOURS.metal, [x - 4.6, y - 9], [x, y - 9], [x - 0.4, y + 0.8], [x - 3.6, y]);
+            b.shape(COLOURS.metalDark, [x - 4.6, y - 9], [x + 4.6, y - 9], [x + 3.6, y], [x + 1.8, y + 1.1], [x - 1.8, y + 1.1], [x - 3.6, y]);
+            b.shape(COLOURS.metal, [x - 4.6, y - 9], [x, y - 9], [x, y + 1.1], [x - 1.8, y + 1.1], [x - 3.6, y]);
             b.blob(x, y - 9, 4.8, 2.4, COLOURS.metal);
             b.blob(x, y - 9, 3.7, 1.7, colour);
         };
@@ -2905,64 +2905,62 @@
     /**
      * What's wrong with the first silo until Niels has fixed it, painted over the finished one with the middle of its foot at 0, 0. It's never on
      * the window, which has how full the silo is in it. wide, high, bands: as in SILOS.
-     * stage: 0: rust, a dent, a plate that hangs loose, a hole in the roof and weeds around it. 1: new plates over both holes and most of the rust gone, but
-     * the dent is still there, and his ladder and paint too.
+     * stage: 0: rust, a plate that hangs loose, a hole in the roof and weeds around it. 1: there are new plates over both holes and most of the
+     * rust is gone, but his ladder and bucket are still there.
      */
     function paintOldSilo(ctx, { wide, high, bands }, stage) {
         const b = pen(ctx);
         const { weed, ladder, bucket } = yardPen(b);
         const isBroken = stage === 0;
         const on = (part, up) => [part * wide, 10 * (1 - part * part) - up]; // on the wall: from its left side (-1) to its right (1), and how high up
-        const roof = (part, down) => [part * wide, down * 17 - high]; // on the roof: down is -1 at its back and 1 at its front edge
-        const plate = (colour, at, [left, right], [low, up]) => b.shape(colour, at(left, low), at((left + right) / 2, low), at(right, low), at(right, up), at((left + right) / 2, up), at(left, up));
-        const rivets = (at, [left, right], [low, up]) => {
-            for (const part of [left, right]) for (const one of [low, up]) b.blob(...at(part, one), 0.9, 0.9, COLOURS.metalDark);
+        const roof = (turn, out) => [Math.cos(turn) * out * wide, Math.sin(turn) * out * 17 - high]; // on the roof: which way from its middle (0 is right, and more is towards the front), and how far out (1 is its edge)
+        // A plate on either of them bends along with it: its two long sides are drawn in small steps
+        const plate = (colour, at, [left, right], [low, up]) => {
+            const along = Array.from({ length: 7 }, (_, n) => left + (right - left) * n / 6);
+            b.shape(colour, ...along.map((one) => at(one, low)), ...along.toReversed().map((one) => at(one, up)));
         };
 
-        // The rust: it runs down from the bands, and comes up from the ground
+        // The rust: it runs down from the bands, thinner and thinner, and comes up from the ground
         const runs = isBroken // [where along the wall, the band it comes from, how far down, how wide]
-            ? [[-0.9, 1, 9, 3], [-0.76, 1, 15, 3.4], [-0.62, 1, 6, 3], [-0.46, 1, 10, 2.4], [0.36, 1, 8, 3], [0.5, 1, 4, 3], [-0.84, 0, 8, 3], [-0.7, 0, 13, 3], [-0.54, 0, 5, 3], [0.72, 0, 9, 3.2], [0.88, 0, 5, 3]]
-            : [[-0.84, 1, 8, 2.6], [-0.7, 1, 4, 2.6], [-0.62, 0, 6, 2.6]];
+            ? [[0.84, 1, 9, 3], [0.66, 1, 16, 3.6], [0.42, 1, 7, 2.8], [-0.5, 1, 5, 2.8], [0.76, 0, 8, 3], [0.5, 0, 12, 3.4], [-0.66, 0, 10, 3]]
+            : [[-0.76, 0, 7, 2.4], [-0.62, 0, 4, 2], [0.4, 1, 5, 2]];
+        const run = (colour, part, up, long, thick) => {
+            const [x, y] = on(part, up);
+            b.shape(colour, [x - thick / 2, y], [x + thick / 2, y], [x + thick * 0.15, y + long], [x - thick * 0.15, y + long]);
+        };
         for (const [part, band, long, thick] of runs) {
-            b.line(COLOURS.rustLight, thick, on(part, bands[band] - 1), on(part, bands[band] - long));
-            b.line(COLOURS.rust, thick * 0.55, on(part, bands[band] - 1), on(part, bands[band] - long * 0.6));
+            run(COLOURS.rustLight, part, bands[band], long, thick);
+            run(COLOURS.rust, part, bands[band], long * 0.6, thick * 0.55);
         }
         if (isBroken) {
-            for (const [colour, more] of [[COLOURS.rustLight, 2], [COLOURS.rust, 0]]) {
-                const along = Array.from({ length: 13 }, (_, n) => n / 6 - 1);
-                b.shape(colour, ...along.map((part, n) => on(part, [7, 5, 8, 4, 3, 1, 2, 1, 3, 5, 4, 8, 6][n] + more)), ...along.toReversed().map((part) => [part * wide, 11 * Math.sqrt(1 - part * part)]));
+            const along = Array.from({ length: 25 }, (_, n) => n / 12 - 1);
+            for (const [colour, more] of [[COLOURS.rustLight, 1.8], [COLOURS.rust, 0]]) {
+                b.shape(colour, ...along.map((part) => on(part, 1.5 + 3 * part * part + 1.1 * Math.sin(part * 9) + more)), ...along.toReversed().map((part) => [part * wide, 11 * Math.sqrt(1 - part * part)]));
+            }
+            for (const [from, to, out] of [[2.2, 2.95, 0.84], [0.75, 1.25, 0.88], [-2.3, -1.7, 0.86]]) { // and along the edge of the roof
+                plate(COLOURS.rustLight, roof, [from, to], [out, 1]);
+                plate(COLOURS.rust, roof, [from + 0.12, to - 0.12], [out + 0.07, 1]);
             }
         }
-
-        // The dent: the shade in it, and the light on its lower edge
-        const [dentX, dentY] = on(-0.6, 33);
-        b.blob(dentX, dentY, 5.4, 6, COLOURS.shadow, 0.2);
-        b.blob(dentX - 0.8, dentY - 1.2, 3.6, 4, COLOURS.shadow, 0.2);
-        b.bend(COLOURS.metal, 1.4, [dentX - 3.4, dentY + 5], [dentX + 3.6, dentY + 7.6], [dentX + 5.2, dentY + 0.6]);
 
         // The plate by the ground on the other side, and the one on the roof: off at first, and then new ones
-        const [wallHole, wallUp] = [[0.36, 0.86], [24, 39]];
-        const [roofHole, roofDown] = [[0.2, 0.68], [0.45, -0.25]];
+        const [wallHole, wallUp] = [[-0.86, -0.36], [24, 39]];
+        const [roofHole, roofOut] = [[-0.6, 0.35], [0.5, 0.88]];
         if (isBroken) {
             plate(COLOURS.visor, on, wallHole, wallUp);
-            b.shape(COLOURS.shadow, on(0.42, 37), on(0.98, 29), on(0.9, 13), on(0.36, 21));
-            b.shape(COLOURS.steelOldLight, on(0.38, 38), on(0.94, 31), on(0.88, 15), on(0.34, 22)); // it hangs from the one bolt that's left
-            b.shape(COLOURS.rustLight, on(0.35, 25), on(0.6, 21), on(0.89, 20), on(0.88, 15), on(0.34, 22));
-            b.blob(...on(0.43, 35.5), 1.1, 1.1, COLOURS.visor);
-            for (const [part, down, size] of [[-0.62, 0.35, 6], [-0.05, 0.72, 5], [0.1, -0.62, 5]]) {
-                b.blob(...roof(part, down), size, size * 0.55, COLOURS.rustLight);
-                b.blob(...roof(part + 0.03, down + 0.03), size * 0.55, size * 0.3, COLOURS.rust);
-            }
-            plate(COLOURS.visor, roof, roofHole, roofDown);
-            b.shape(COLOURS.steelOldLight, roof(0.3, 0.62), roof(0.76, 0.5), roof(0.72, 0.02), roof(0.42, 0.12)); // it has slid down a bit
-            b.line(COLOURS.rust, 1.6, roof(0.3, 0.62), roof(0.76, 0.5));
+            // It hangs from the one bolt that's left, so its other end has dropped
+            const loose = (drop) => (part, up) => on(part, up - drop - 9 * (wallHole[1] - part) / (wallHole[1] - wallHole[0]));
+            plate(COLOURS.shadow, loose(2), wallHole, wallUp);
+            plate(COLOURS.steelOldLight, loose(0), wallHole, wallUp);
+            plate(COLOURS.rustLight, loose(0), wallHole, [wallUp[0], wallUp[0] + 3]);
+            b.blob(...loose(0)(wallHole[1] - 0.08, wallUp[1] - 2.4), 1.1, 1.1, COLOURS.visor);
+            plate(COLOURS.rustLight, roof, [roofHole[0] - 0.08, roofHole[1] + 0.08], [roofOut[0] - 0.05, roofOut[1] + 0.05]);
+            plate(COLOURS.visor, roof, roofHole, roofOut);
         } else {
-            for (const [at, across, along] of [[on, wallHole, wallUp], [roof, roofHole, roofDown]]) {
-                const grow = (more, tall) => [[across[0] - more, across[1] + more], [along[0] - tall, along[1] + tall]];
-                const tall = at === on ? 2.4 : -0.14;
-                plate(COLOURS.visor, at, ...grow(0.06, tall));
-                plate(COLOURS.metal, at, ...grow(0.025, tall * 0.55));
-                rivets(at, across, along);
+            for (const [at, across, along, [aside, over]] of [[on, wallHole, wallUp, [0.03, 1]], [roof, roofHole, roofOut, [0.05, 0.04]]]) {
+                plate(COLOURS.metalDark, at, [across[0] - aside, across[1] + aside], [along[0] - over, along[1] + over]);
+                plate(COLOURS.metal, at, across, along);
+                for (const part of [across[0] + aside * 2, across[1] - aside * 2]) for (const one of [along[0] + over * 2, along[1] - over * 2]) b.blob(...at(part, one), 0.7, 0.7, COLOURS.metalDark);
             }
         }
 
@@ -2972,7 +2970,7 @@
         } else {
             weed(-0.42, 0.3, 0.8);
             ladder([0.62, -0.1, [0, 0.17]], [0.3, -0.1, high * 0.86]);
-            bucket(0.5, 0.42, COLOURS.metal);
+            bucket(0.5, 0.42, COLOURS.roofLight);
         }
     }
 
