@@ -109,9 +109,9 @@
     const CLOSE = 0.9; // it works on a tile from this many tiles away
     const WORK_MS = 650; // on each tile, with the time to look at it
     const WALK_MS = 300; // and about this long on its way to the next one
-    const SWING_MS = { h: 1, t: 160, p: 160 }; // how long into that the tile changes, in the middle of the swing. A harvest at once, as the scene waits for the sickle
+    const SWING_MS = { h: 1, t: 1, p: 160 }; // how long into that the tile changes, in the middle of the swing. A harvest and tilling at once, as the scene waits for the sickle and the hoe
     const TOOLS = { h: 'sickle', t: 'hoe', p: 'hand' }; // what it does to a tile, as the moves in farmRules.js, and with what
-    const BURSTS = { t: 'soil', p: 'leaf' };
+    const BURSTS = { p: 'leaf' };
     const OTHER_JOB = 4; // a tile with something else to do has to be this many tiles closer, so it does a row of the same first
     const FLY_MS = 1900; // a drone's way to its next tile
     const SPRAY_MS = 700; // and its time over it
@@ -285,6 +285,7 @@
             worked += passed;
             if (before < SWING_MS[job] && worked >= SWING_MS[job]) {
                 if (job === 'h') scene.harvest(scene.cropOn(farm, goal, now));
+                else if (job === 't') scene.till([goal]);
                 else scene.burst(goal, BURSTS[job]);
                 finish(job, goal);
             }

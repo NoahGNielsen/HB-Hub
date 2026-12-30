@@ -688,7 +688,7 @@
         } else if (withTool === 'weeder') {
             if (act('x', tile)) {
                 scene.work('weeder');
-                scene.burst(tile, 'weed');
+                scene.weed(tile);
             }
         } else if (withTool === 'shovel') {
             const result = act('d', tile);
@@ -739,7 +739,7 @@
         // Its card goes away now, but it stays the chosen one, so a drag doesn't go on with another crop
         if (move[0] === 'p' && !R.hasSeed(state, seed)) say(`That was your last ${seedCalled(seed)} seed. Choose another crop, or ${seedVerb(seed)} more in ${seedShop(seed)}.`);
         scene.work(move[0] === 't' ? 'hoe' : 'hand');
-        if (move[0] === 't') result.tiles.forEach((n) => scene.burst(n, 'soil'));
+        if (move[0] === 't') scene.till(result.tiles);
         else scene.burst(tile, 'leaf');
     }
 
