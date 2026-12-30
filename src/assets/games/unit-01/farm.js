@@ -11,7 +11,7 @@
 //
 // On the canvas, a tap uses the chosen tool on the tile. It counts when the finger or the mouse button goes up again, since it may turn into
 // a drag (which moves the picture) or a pinch (which zooms). Only a mouse on a tile the tool works on right now counts when the button goes
-// down (see worksAtOnce()), so quick clicks feel quick. The right button always waters, and the middle one always moves the picture. With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
+// down (see worksAtOnce()), so quick clicks feel quick, and such a click never moves the picture, nor does one on any tile right after it (isMidWork()). The right button always waters, and the middle one always moves the picture. With the Seed Bag and the Wheelbarrow, dragging from a tile that can be
 // planted, fertilized or harvested does the same to every tile on the way. Sprinklers, scarecrows, solar panels, wind turbines and greenhouses are put down with the Build tool, where one of them is chosen first. A tap on a crow shoos it with any tool, from anywhere. With the keyboard, Enter or Space uses the tool on
 // the tile the android stands on, and with the Steady Grip, holding Space does it on every tile it steps on. Space never presses a button on
 // the farm, also not the one that was clicked last: Enter does that.
@@ -66,7 +66,7 @@
     const scene = hbHubFarmScene(canvas, R, CONFIG);
 
     const MOVED = 8; // CSS pixels a finger can slide and still be a tap
-    const MOVED_DONE = 40; // the same after a click that counted already, so quick clicks from tile to tile don't shake the picture
+    const BUSY_MS = 800; // this long after the player worked on a tile, a drag that starts on the field is taken for more work, so it doesn't move the picture
     const ZOOM_STEP = 1.3; // one press on the zoom buttons
     const WHEEL_MOST = 0.4; // the most one step of the wheel zooms: e to the power of this, 1.5 times
     const MESSAGE_MS = 4000; // how long say() stays
@@ -801,9 +801,14 @@
 
     // ----- The canvas
 
-    // pointerId => {x, y, fromX, fromY, moved, does, isDone}. moved: it's not a tap any more. does: what it does to every
-    // tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted when it went down
+    // pointerId => {x, y, fromX, fromY, from, moved, does, isDone, stays}. from: the tile it went down on. moved: it's not a tap any more. does: what
+    // it does to every tile it's dragged over ("h", "p" or "f"), or null. isDone: it already counted. stays: it's there to work, so it doesn't move the picture
     const fingers = new Map();
+    let workedAt = -Infinity; // when a finger or the mouse last worked on a tile
+    let swept = null; // what the last drag over the tiles did to them, as does
+
+    /** Whether the player is in the middle of working on the field, so a press that just misses is no wish to move the picture. */
+    const isMidWork = () => performance.now() - workedAt < BUSY_MS;
 
     const POPUP_OF = { barn: ['barn'], silo: ['silo'], lab: ['lab'], station: ['contracts'], powerHouse: ['power'], ...Object.fromEntries(MACHINES.map((id) => [id, ['goods', id]])) }; // what a click on each building opens, the same as its button, and the tab in it
     let tapped = null; // the building the last tap was on
@@ -844,12 +849,16 @@
     }
 
     /** Does what that finger does to every tile from there to where it is now, so a fast drag doesn't skip any. */
-    function dragFrom(fromX, fromY, { x, y, does }) {
+    function dragFrom(fromX, fromY, finger) {
+        const { x, y, does } = finger;
         const steps = Math.max(1, Math.ceil(Math.hypot(x - fromX, y - fromY) / 10));
         for (let n = 1; n <= steps; n++) {
             const tile = scene.tileAt(state, fromX + (x - fromX) * n / steps, fromY + (y - fromY) * n / steps);
             if (tile === -1 || dragged(tile)?.[0] !== does || !scene.canReach(tile)) continue;
             use(tile);
+            finger.isDone = true;
+            workedAt = performance.now();
+            swept = does;
             tipDone({ h: 'dragHarvest', p: 'dragPlant' }[does]);
         }
     }
@@ -897,10 +906,18 @@
         if (isMouse && event.button === 2 && tile !== -1 && isShown('can')) use(tile, 'can');
         if (isMouse && event.button !== 0) return;
         canvas.setPointerCapture(event.pointerId);
-        const does = fingers.size === 0 ? dragMove(tile) : null;
+        const isFirst = fingers.size === 0;
+        for (const one of fingers.values()) if (!one.isDone) Object.assign(one, { does: null, stays: false }); // two fingers are there to zoom
+        let does = isFirst ? dragMove(tile) : null;
         const isDone = does !== null || (isMouse && tile !== -1 && worksAtOnce(tile));
-        fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, moved: caught, does, isDone });
-        if (isDone) use(tile);
+        const stays = isDone || (isFirst && tile !== -1 && isMidWork());
+        if (does) swept = does;
+        else if (isDone) swept = null;
+        else if (stays) does = swept; // the next row, from a tile that's done already or just too far away: it goes on where there's something to do
+        fingers.set(event.pointerId, { x, y, fromX: x, fromY: y, from: tile, moved: caught, does, isDone, stays });
+        if (!isDone) return;
+        use(tile);
+        workedAt = performance.now();
     });
 
     canvas.addEventListener('pointermove', (event) => {
@@ -911,6 +928,7 @@
         if (!finger) return;
         const { x: lastX, y: lastY } = finger;
         Object.assign(finger, { x, y });
+        if (planDrag?.id !== event.pointerId && Math.hypot(x - finger.fromX, y - finger.fromY) > MOVED) finger.moved = true;
 
         if (finger.does) {
             dragFrom(lastX, lastY, finger);
@@ -921,8 +939,7 @@
             renderNote();
             return;
         }
-        if (Math.hypot(x - finger.fromX, y - finger.fromY) > (finger.isDone ? MOVED_DONE : MOVED)) finger.moved = true;
-        if (!finger.moved) return;
+        if (!finger.moved || finger.stays) return;
         const other = [...fingers.values()].find((one) => one !== finger);
         if (other) {
             other.moved = true;
@@ -956,10 +973,17 @@
             else planTiles(tiles, isErasing);
             return;
         }
-        if (!finger || finger.moved || finger.isDone) return;
+        if (!finger || finger.isDone) return;
         const tile = scene.tileAt(state, finger.x, finger.y);
-        if (tile !== -1) use(tile);
-        else tapped = clickableAt(finger.x, finger.y);
+        if (finger.moved && !(finger.stays && tile === finger.from)) return; // a quick click can slide a bit on its tile
+        if (tile !== -1) {
+            const isWork = scene.canReach(tile) && worksOn(tile);
+            use(tile);
+            if (isWork) {
+                workedAt = performance.now();
+                swept = null;
+            }
+        } else tapped = clickableAt(finger.x, finger.y);
     });
     // Not already on pointerup: the click that comes after it on a touch screen would land beside the popup and close it again
     canvas.addEventListener('click', () => {
@@ -8584,7 +8608,7 @@
             const hover = mouse && !visit ? scene.tileAt(state, ...mouse) : -1;
             canvas.classList.toggle('is-on-tile', hover !== -1); // the pointing hand, only while the mouse marks a tile (farm.css)
             const tile = hover === -1 && isByKeys ? keyTile() : hover;
-            canvas.classList.toggle('is-dragged', [...fingers.values()].some((finger) => finger.moved && !finger.does));
+            canvas.classList.toggle('is-dragged', [...fingers.values()].some((finger) => finger.moved && !finger.does && !finger.stays));
             canvas.classList.toggle('is-on-building', Boolean(mouse) && !visit && hover === -1 && !isMarking() && clickableAt(...mouse) !== null);
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             const looks = { still, bars: settings.bars, ratio: sharpness(), plain: isPlain() };
