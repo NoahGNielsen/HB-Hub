@@ -7235,7 +7235,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post:modal {
   --farm-site: 0px;
   --farm-logo: 190px;
-  --farm-words: 6; /* Save and Title Screen too */
+  --farm-words: 6; /* Save too, and the two that Quit turns into */
 }
 
 .farm-post::backdrop {
@@ -7297,6 +7297,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   gap: 6px;
   justify-items: start;
   list-style: none;
+}
+
+/* Quit Game, until Quit is pressed. Its place is kept, so the logo and the words stay where they are */
+.farm-planks .is-folded {
+  visibility: hidden;
 }
 
 /* The words are lettered as the logo: cream, with its dark green around them */

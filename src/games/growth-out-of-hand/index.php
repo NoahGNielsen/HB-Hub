@@ -251,8 +251,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </div>
 
         <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): the game's logo with a word under it for each thing to
-             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open. The last word goes to the Games page: Quit on the
-             start screen, and Quit Game while playing, when Title Screen is there too -->
+             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open. On the start screen, Quit is a link to
+             the Games page. While playing it's a button that turns into two when it's pressed: Title Screen in its place and Quit Game after it -->
         <dialog class="farm-post" aria-labelledby="farm-post-title" data-farm-menu>
             <div class="farm-post-body">
                 <h2 class="farm-post-title" id="farm-post-title"><img src="/assets/images/games/growthOutOfHandLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/growthOutOfHandLogo.svg') ?>" alt="Growth out of hand" width="940" height="472"></h2>
@@ -262,8 +262,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <li data-farm-menu-save-plank hidden><button type="button" class="farm-plank" data-farm-menu-save aria-haspopup="dialog">Save</button></li>
                     <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog">Load</button></li>
                     <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
+                    <li data-farm-menu-quit-plank hidden><button type="button" class="farm-plank" data-farm-menu-quit>Quit</button></li>
                     <li data-farm-menu-title-plank hidden><button type="button" class="farm-plank" data-farm-menu-title>Title Screen</button></li>
-                    <li><a class="farm-plank" href="/games/" data-farm-menu-leave>Quit</a></li>
+                    <li data-farm-menu-leave-plank><a class="farm-plank" href="/games/" data-farm-menu-leave>Quit</a></li>
                 </ul>
                 <div class="farm-plank-wood" aria-hidden="true" data-farm-menu-wood></div>
                 <p class="farm-post-status" role="status" data-farm-menu-status></p>
