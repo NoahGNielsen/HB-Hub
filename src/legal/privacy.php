@@ -3,7 +3,9 @@
 // A .legal-page article (legal.css: a dark hero, then the contents next to the text) under the frontpage's top bar
 // (homeNav.php), so it loads homepage.css too.
 // Open to everyone, like the frontpage, and so in Danish like every public page (the section ids stay English, as
-// other pages link to them: who, what, why, see, services, cookies, keep, rights, changes, watchdog, page-views).
+// other pages link to them: who, what, why, see, services, cookies, keep, rights, automated, children, security, changes,
+// watchdog, page-views). A new purpose goes in section 3 with its legal basis, and anything the site decides about a
+// user by itself (a ban, a lock, fewer chips) goes in section 9.
 // Keep it in step with the code: when a new table, cookie, localStorage key or outside service is added, it belongs
 // here, and HBHUB_PRIVACY_UPDATED gets the date of the change. It's set in assets/php/legalUpdated.php, since the
 // footer needs it too: changing it there shows everyone who agreed to the old policy the "privacy policy updated" box.
@@ -111,6 +113,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <li><a href="#cookies">Cookies og lokal lagring</a></li>
                         <li><a href="#keep">Opbevaring og sletning</a></li>
                         <li><a href="#rights">Dine rettigheder</a></li>
+                        <li><a href="#automated">Automatiske afgørelser</a></li>
+                        <li><a href="#children">Børn og unge</a></li>
+                        <li><a href="#security">Sikkerhed</a></li>
                         <li><a href="#changes">Ændringer</a></li>
                     </ol>
                 </nav>
@@ -124,12 +129,22 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         </p>
                         <p>
                             Henvendelser om dine data, herunder anmodninger om indsigt, en kopi eller sletning, sendes til
-                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>. HB Hub har ingen
+                            databeskyttelsesrådgiver (DPO), så du skriver direkte til den dataansvarlige.
                         </p>
                     </section>
 
                     <section id="what" aria-labelledby="privacy-what">
                         <h2 id="privacy-what">2. Hvilke oplysninger vi gemmer</h2>
+                        <p>
+                            De fleste oplysninger giver du os selv, eller også opstår de, når du bruger siden. Resten kommer fra
+                            Discord, hvis du vælger at bruge det, og fra andre brugere, fx når de skriver om dig, giver dig et
+                            kælenavn eller anmelder dig.
+                        </p>
+                        <p>
+                            For at få en konto skal du vælge et brugernavn og en adgangskode og angive din klasse, eller at du ikke
+                            går på HTX. Uden dem kan vi ikke oprette kontoen. Alt andet på din profil er frivilligt.
+                        </p>
 
                         <h3>Konto og profil</h3>
                         <ul>
@@ -458,21 +473,43 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             der er beskrevet ovenfor (siden i feedback, nedbrudsrapporter og fejlrapporter, samt anonyme
                             sidevisningstal).
                         </p>
+                        <p>
+                            Vi beder heller ikke om følsomme oplysninger, fx om helbred, religion, politisk holdning eller seksuel
+                            orientering. Skriver du selv den slags i din profil eller en besked, gemmes det som resten af teksten og
+                            kan ses af de samme personer, så overvej, om du vil dele det.
+                        </p>
                     </section>
 
                     <section id="why" aria-labelledby="privacy-why">
                         <h2 id="privacy-why">3. Formål og retsgrundlag</h2>
+                        <p>
+                            Her står, hvad vi bruger oplysningerne til, og hvilket retsgrundlag i GDPR vi har for det. Hvor længe de
+                            gemmes, står i <a href="#keep">afsnit 7</a>.
+                        </p>
+                        <h3>For at levere den tjeneste, du har tilmeldt dig (art. 6, stk. 1, litra b)</h3>
                         <ul>
-                            <li><strong>Levering af tjenesten</strong>: din konto, dine beskeder og dine spil er selve tjenesten.</li>
-                            <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips og 3-timersopgavernes chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag (for en opgave: i den runde). Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>).</li>
-                            <li><strong>Et trygt fællesskab</strong>: beskeder gemmes, så admins kan gribe ind over for mobning og misbrug.</li>
-                            <li><strong>Forbedring af siden</strong>: feedback, nedbrudsrapporter, fejlrapporter og sidevisningstal bruges til at finde fejl, forstå overbelastning og prioritere udviklingen.</li>
+                            <li><strong>Konto og login</strong>: dit navn, din adgangskode, din klasse, dine indstillinger og dine logins, så du kan logge ind og bruge siden. Bruger du Discord til det, gælder det også oplysningerne derfra.</li>
+                            <li><strong>Profil og chat</strong>: din profil, dine beskeder, filer, reaktioner og notifikationer, så du kan skrive med andre.</li>
+                            <li><strong>Casino og spil</strong>: din chipsaldo, dine gemte spil og dine resultater, så du kan spille videre og se din statistik.</li>
+                        </ul>
+                        <h3>Ud fra en legitim interesse (art. 6, stk. 1, litra f)</h3>
+                        <ul>
+                            <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips og 3-timersopgavernes chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag (for en opgave: i den runde). Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>). Vores interesse er at beskytte brugerne og siden mod misbrug.</li>
+                            <li><strong>Et trygt fællesskab</strong>: beskeder, udelukkelser og adminloggen, så admins kan gribe ind over for mobning og misbrug, og så det kan kontrolleres, hvad admins gør. Vores interesse er, at det er trygt at være her.</li>
+                            <li><strong>Fair spil og ranglister</strong>: resultater, spilletid og de handlinger, spillene sender til kontrol, så snyd ikke tæller, og ranglisterne passer. Du kan selv vælge ranglisterne fra i dine <a href="/settings#block">indstillinger</a>.</li>
+                            <li><strong>Forbedring af siden</strong>: feedback, fejlrapporter og sidevisningstal bruges til at finde fejl, forstå overbelastning og prioritere udviklingen. Fejlrapporter og optælling af dine sidevisninger kan du slå fra i dine <a href="/settings#improve">indstillinger</a>.</li>
                         </ul>
                         <p>
-                            Retsgrundlaget er, at behandlingen er nødvendig for at levere den tjeneste, du har tilmeldt dig
-                            (GDPR art. 6, stk. 1, litra b), samt HB Hubs legitime interesse i at holde siden sikker og velfungerende
-                            (art. 6, stk. 1, litra f). Browsernotifikationer vises kun, hvis du selv tillader dem i din browser og
-                            slår dem til i dine indstillinger.
+                            Du kan spørge os, hvordan vi har afvejet interessen mod hensynet til dig, og du kan gøre indsigelse (se
+                            <a href="#rights">Dine rettigheder</a>).
+                        </p>
+                        <h3>Med dit samtykke (art. 6, stk. 1, litra a)</h3>
+                        <ul>
+                            <li><strong>Nedbrudsrapporter fra Ore Mining Inc.</strong> sendes kun, hvis du siger ja til den enkelte rapport. Fortryder du, kan du skrive til os og få den slettet.</li>
+                            <li><strong>Browsernotifikationer</strong> vises kun, hvis du selv tillader dem i din browser og slår dem til i dine indstillinger. Du kan slå dem fra igen begge steder.</li>
+                        </ul>
+                        <p>
+                            At du trækker et samtykke tilbage, ændrer ikke på, at det, der skete før, var lovligt.
                         </p>
                     </section>
 
@@ -522,11 +559,28 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 <a href="https://discord.com/privacy?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Discords privatlivspolitik</a> gælder for Discords behandling.
                             </li>
                         </ul>
+                        <h3>Myndigheder</h3>
+                        <p>
+                            Vi udleverer kun oplysninger til politiet, en domstol eller en anden myndighed, hvis loven kræver det.
+                        </p>
+                        <h3 id="transfers">Overførsel til lande uden for EU</h3>
+                        <p>
+                            HB Hubs egne data ligger i EU. Kun disse to tjenester kan betyde, at oplysninger om dig behandles uden for EU:
+                        </p>
+                        <ul>
+                            <li><strong>Giphy</strong> er en amerikansk tjeneste. Din browser henter GIF'erne direkte derfra, så din IP-adresse kan blive behandlet i USA efter Giphys egen privatlivspolitik.</li>
+                            <li><strong>Discord</strong> gemmer oplysninger på servere i USA. For brugere i EU er Discord Netherlands BV dataansvarlig, og Discord oplyser, at overførsler ud af EØS bl.a. sker på grundlag af EU's standardkontraktbestemmelser.</li>
+                        </ul>
+                        <p>
+                            Har du spørgsmål om overførslerne, kan du skrive til
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
+                        </p>
+                        <h3>Links til andre sider</h3>
                         <p>
                             Links til andre sider, også dem, der sendes i chatten, får <code>utm_source=hbhub.noahgajnielsen.dk</code>
                             sat på, så siden i den anden ende kan se, at besøget kom fra HB Hub. For links i chatten sker det først,
                             når du har trykket <strong>Open link</strong>. Der sendes intet om, hvem du er, eller hvor på HB Hub
-                            du trykkede.
+                            du trykkede. De andre sider har deres egne privatlivspolitikker, som vi ikke har indflydelse på.
                         </p>
                     </section>
 
@@ -577,7 +631,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
                             browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser og din Global Collection), dine beskeder i chatten, hvor langt du har læst i den, og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
-                            Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
+                            Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, din figur i Pengeby, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
@@ -614,11 +668,17 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h2 id="privacy-rights">8. Dine rettigheder</h2>
                         <p>Efter GDPR har du ret til at:</p>
                         <ul>
-                            <li>få indsigt i de oplysninger, vi har om dig, og få en kopi af dem,</li>
-                            <li>få urigtige oplysninger rettet (det meste kan du selv ændre i dine indstillinger),</li>
-                            <li>få dine oplysninger slettet,</li>
-                            <li>gøre indsigelse mod behandlingen eller få den begrænset.</li>
+                            <li><strong>Få indsigt</strong> i de oplysninger, vi har om dig, og få en kopi af dem.</li>
+                            <li><strong>Få rettet</strong> urigtige oplysninger. Det meste kan du selv ændre i dine <a href="/settings">indstillinger</a>.</li>
+                            <li><strong>Få slettet</strong> dine oplysninger. Du kan selv slette din konto (se <a href="#keep">Opbevaring og sletning</a>).</li>
+                            <li><strong>Få begrænset</strong> behandlingen, fx mens vi undersøger, om en oplysning er rigtig.</li>
+                            <li><strong>Gøre indsigelse</strong> mod behandling, der bygger på en legitim interesse (se <a href="#why">afsnit 3</a>).</li>
+                            <li><strong>Få udleveret eller flyttet</strong> de oplysninger, du selv har givet os, i et almindeligt, maskinlæsbart format (dataportabilitet).</li>
+                            <li><strong>Trække et samtykke tilbage</strong> når som helst.</li>
+                            <li><strong>Få et menneske til at se på</strong> en automatisk afgørelse (se <a href="#automated">afsnit 9</a>).</li>
                         </ul>
+                        <p>Rettighederne kan have undtagelser i loven, fx af hensyn til andre personer.</p>
+                        <h3>Det kan du selv slå fra</h3>
                         <p>
                             Browserfingeraftryk kan du selv fravælge når som helst ved at slå Global Privacy Control (GPC) til i din
                             browser (se <a href="#fingerprint">Browserfingeraftryk</a>). Fejlrapporter og optælling af sidevisninger
@@ -626,19 +686,88 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <a href="/settings#improve">indstillinger</a>; opretter du din konto med GPC slået til, er de slået fra som standard (se
                             <a href="#gpc">Global Privacy Control</a>).
                         </p>
+                        <h3>Sådan bruger du dine rettigheder</h3>
                         <p>
-                            Skriv til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>; du får svar inden for
-                            en måned. Du kan også klage til
+                            Skriv til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>, også hvis din konto er
+                            udelukket. Vi kan bede dig bekræfte, at kontoen er din, før vi udleverer, retter eller sletter noget. Du får
+                            svar inden for en måned. Er sagen kompliceret, kan fristen forlænges med op til to måneder, og så får du
+                            det at vide inden for den første måned. Det er gratis, og det har ingen betydning for, hvordan du behandles
+                            på HB Hub.
+                        </p>
+                        <p>
+                            Er du utilfreds med svaret eller med, hvordan vi behandler dine oplysninger, kan du klage til
                             <a href="https://www.datatilsynet.dk?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Datatilsynet</a>.
+                            Du behøver ikke skrive til os først.
+                        </p>
+                    </section>
+
+                    <section id="automated" aria-labelledby="privacy-automated">
+                        <h2 id="privacy-automated">9. Automatiske afgørelser</h2>
+                        <p>Nogle ting afgør siden selv, uden at et menneske ser på det først:</p>
+                        <ul>
+                            <li><strong>Bandlyste billeder</strong>: ligner dit nye profil- eller bannerbillede et billede på listen over bandlyste billeder, udelukkes kontoen automatisk.</li>
+                            <li><strong>Spøgelsesudelukkelse af nye konti</strong>: bruges en ny konto (højst 3 dage gammel) i samme browser som en spøgelsesudelukket konto, bliver den selv spøgelsesudelukket. Andre kan da ikke se, hvad kontoen skriver i chatten.</li>
+                            <li><strong>Loginlås</strong>: efter flere forkerte adgangskoder eller totrinskoder i træk låses login midlertidigt.</li>
+                            <li><strong>Færre chips til ekstra konti</strong>: har en anden af dine konti hentet de daglige chips eller en opgaves chips, får du kun 20 % (se <a href="#why">afsnit 3</a>).</li>
+                            <li><strong>Snydekontrol i spillene</strong>: spil, der ikke kan være spillet af et menneske eller efter reglerne, tæller ikke på ranglisterne.</li>
+                        </ul>
+                        <p>
+                            Mener du, at en af dem har ramt dig ved en fejl, kan du skrive til
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a> og forklare hvorfor. Så ser et menneske
+                            på sagen og kan ændre afgørelsen. Vi bruger ikke dine oplysninger til at forudsige noget om din
+                            personlighed, dine interesser eller din adfærd.
+                        </p>
+                    </section>
+
+                    <section id="children" aria-labelledby="privacy-children">
+                        <h2 id="privacy-children">10. Børn og unge</h2>
+                        <p>
+                            HB Hub er lavet til elever på HTX og er ikke rettet mod børn under 13 år. Vi spørger ikke om din alder
+                            og ved derfor ikke, hvor gammel du er.
+                        </p>
+                        <p>
+                            Er du under 15 år, skal en forælder eller værge godkende det, før du siger ja til noget, der kræver
+                            samtykke (se <a href="#why">afsnit 3</a>), jf. databeskyttelseslovens § 6.
+                        </p>
+                        <p>
+                            Er du forælder eller værge og har spørgsmål om dit barns oplysninger, eller vil du have dem udleveret,
+                            rettet eller slettet, kan du skrive til
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>. Vi kan bede dig bekræfte, at du er
+                            barnets forælder eller værge, og vi tager hensyn til, hvor gammelt barnet er, og hvad det selv mener.
+                        </p>
+                    </section>
+
+                    <section id="security" aria-labelledby="privacy-security">
+                        <h2 id="privacy-security">11. Sikkerhed</h2>
+                        <p>Sådan beskytter vi dine oplysninger:</p>
+                        <ul>
+                            <li><strong>Kryptering undervejs</strong>: al trafik mellem din browser og HB Hub sendes over HTTPS.</li>
+                            <li><strong>Adgangskoder</strong> gemmes kun som en envejs-hash, og login låses midlertidigt efter flere forkerte forsøg.</li>
+                            <li><strong>Totrinslogin</strong> kan du selv slå til, og du kan se og afslutte dine logins på <a href="/settings#devices">indstillingssiden</a>.</li>
+                            <li><strong>Filer</strong> ligger i en mappe, der ikke kan tilgås direkte udefra, og udleveres kun til dem, der må se dem.</li>
+                            <li><strong>Begrænset adgang</strong>: kun side-admins kan bruge adminpanelet, og det, de gør dér, registreres i <a href="#admin-log">adminloggen</a>.</li>
+                        </ul>
+                        <p>
+                            Ingen hjemmeside er helt sikker, så brug en adgangskode, du ikke bruger andre steder. Finder du et
+                            sikkerhedshul, kan du
+                            <a href="https://github.com/NoahGNielsen/HB-Hub/security/advisories/new?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">rapportere det privat</a>.
+                        </p>
+                        <h3>Hvis der sker et brud</h3>
+                        <p>
+                            Får uvedkommende adgang til personoplysninger, eller går de tabt, stopper vi bruddet og undersøger, hvad
+                            der er sket. Vi anmelder det til Datatilsynet inden for 72 timer, efter at vi har opdaget det, medmindre det
+                            er usandsynligt, at bruddet er en risiko for nogen. Er der høj risiko for dig, får du besked hurtigst
+                            muligt. Vi har ikke din e-mailadresse, så beskeden gives på HB Hub.
                         </p>
                     </section>
 
                     <section id="changes" aria-labelledby="privacy-changes">
-                        <h2 id="privacy-changes">9. Ændringer</h2>
+                        <h2 id="privacy-changes">12. Ændringer</h2>
                         <p>
                             Politikken opdateres, når HB Hub ændres. Datoen øverst viser, hvornår den sidst blev opdateret, og
                             ved ændringer får du besked, næste gang du besøger siden. Beskeden forsvinder af sig selv efter
-                            2 minutter, eller når du trykker Forstået. Opdager du en uoverensstemmelse, er du
+                            2 minutter, eller når du trykker Forstået. Du kan se alle tidligere versioner, og hvad der er ændret, i
+                            <a href="https://github.com/NoahGNielsen/HB-Hub/commits/main/src/legal/privacy.php?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">sidens historik på GitHub</a>. Opdager du en uoverensstemmelse, er du
                             velkommen til at skrive til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
                         </p>
                     </section>
