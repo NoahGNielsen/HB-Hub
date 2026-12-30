@@ -939,6 +939,7 @@
     /** The last one lets go of the picture, if that's what it moved. */
     function liftFinger(event) {
         fingers.delete(event.pointerId);
+        isDirty = true; // or the closed hand would stay for up to STILL_MS more
         if (!fingers.size) sceneShown().drop();
     }
 
@@ -953,7 +954,6 @@
             planDrag = null;
             if (isDrafting) draftTiles(tiles, isErasing || brush === 'erase');
             else planTiles(tiles, isErasing);
-        isDirty = true; // or the closed hand would stay for up to STILL_MS more
             return;
         }
         if (!finger || finger.moved || finger.isDone) return;
