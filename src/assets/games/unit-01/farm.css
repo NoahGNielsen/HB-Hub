@@ -7359,9 +7359,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* The plank, behind the word that's pointed at or has the focus (is-on), or the first one until then. There's one, and it glides from word to word
-   (is-gliding, pointAt() in farm.js, which also gives it its place and size). It's what shows where the focus is */
+   (placeWood() in farm.js, which also gives it its place and size). It's what shows where the focus is */
 .farm-plank-wood {
-  --glide: 0.2s cubic-bezier(0.3, 0.7, 0.2, 1);
   --tip: 26px;
   position: absolute;
   top: 0;
@@ -7385,14 +7384,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     repeating-linear-gradient(177deg, transparent 0 11px, rgba(107, 74, 48, 0.2) 11px 12px, transparent 12px 19px, rgba(107, 74, 48, 0.12) 19px 20px),
     var(--accent);
   clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%, 9px 50%);
-}
-
-.farm-plank-wood.is-gliding {
-  transition: translate var(--glide), width var(--glide), height var(--glide);
-}
-
-.farm-plank-wood.is-gliding::before {
-  transition: clip-path var(--glide);
 }
 
 .farm-post-words:has(.is-on:disabled) + .farm-plank-wood {
@@ -7471,7 +7462,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more, .farm-plank-wood, .farm-plank-wood::before) {
+:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more) {
   transition: none;
 }
 

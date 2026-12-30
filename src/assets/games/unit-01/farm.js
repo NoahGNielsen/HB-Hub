@@ -7462,6 +7462,11 @@
     let pointedWord = null; // the word it's on, or null for the first one
     const firstWord = () => find(isAsking ? 'menu-where' : 'menu-words').querySelector('.is-first');
 
+    const GLIDE_MS = 260; // how long the plank is on its way
+    const GLIDE_PULL = 0.03; // how hard the word pulls at it, per ms: half of the way is done in 56 ms
+    const GLIDE_STEP_MS = 13;
+    let glide = null; // the plank's last way: { from, speed, to, start, run }, with a place as [middle x, middle y, width, height]. start is on the page's own clock for animations
+
     /** Puts the plank on that word, or on the first one with null (.farm-plank-wood in farm.css). It glides there from another one. */
     function pointAt(word) {
         pointedWord = word;
@@ -7471,15 +7476,44 @@
         placeWood(true);
     }
 
-    /** Gives the plank the place and size of the word it's on. */
+    /** Where the plank is that many ms into a glide, and how fast it goes: pulled to its word by a spring that doesn't swing past it. */
+    function glideAt({ from, speed, to }, ms) {
+        const fade = Math.exp(-GLIDE_PULL * ms);
+        const parts = to.map((goal, n) => {
+            const off = from[n] - goal;
+            const push = speed[n] + GLIDE_PULL * off;
+            return [goal + (off + push * ms) * fade, (speed[n] - GLIDE_PULL * push * ms) * fade];
+        });
+        return { place: parts.map(([place]) => place), speed: parts.map((part) => part[1]) };
+    }
+
+    /**
+     * Gives the plank the place and size of the word it's on. On its way to one it can be sent to another, and goes on from where it is with the speed it has.
+     * Only translate and scale move, all worked out beforehand, so the browser does it without the page and it's smooth while the farm is being drawn.
+     */
     function placeWood(isGliding) {
         const on = menu.querySelector('.is-on');
         if (!on) return;
-        wood.classList.toggle('is-gliding', isGliding);
+        const [left, top, width, height] = [on.offsetLeft, on.offsetTop, on.offsetWidth, on.offsetHeight];
+        const to = [left + width / 2, top + height / 2, width, height];
+        const start = document.timeline.currentTime;
+        const now = glide && (start - glide.start < GLIDE_MS ? glideAt(glide, start - glide.start) : { place: glide.to, speed: [0, 0, 0, 0] });
+        glide?.run?.cancel();
         wood.classList.toggle('is-big', on.classList.contains('is-first'));
-        wood.style.translate = `${on.offsetLeft}px ${on.offsetTop}px`;
-        wood.style.width = `${on.offsetWidth}px`;
-        wood.style.height = `${on.offsetHeight}px`;
+        wood.style.translate = `${left}px ${top}px`;
+        wood.style.width = `${width}px`;
+        wood.style.height = `${height}px`;
+        const isMoving = isGliding && now && now.place[2] && width && !isStill() && hbHubEffects.level !== 'maxPerformance';
+        glide = { from: isMoving ? now.place : to, speed: isMoving ? now.speed : [0, 0, 0, 0], to, start: isMoving ? start : -GLIDE_MS, run: null };
+        if (!isMoving) return;
+        const steps = [];
+        for (let ms = 0; ms < GLIDE_MS; ms += GLIDE_STEP_MS) {
+            const [x, y, wide, high] = glideAt(glide, ms).place;
+            steps.push({ translate: `${x - width / 2}px ${y - height / 2}px`, scale: `${wide / width} ${high / height}` });
+        }
+        steps.push({ translate: `${left}px ${top}px`, scale: '1 1' });
+        glide.run = wood.animate(steps, GLIDE_MS);
+        glide.run.startTime = start; // or it stands still for two frames first, while the browser gets it ready
     }
 
     // Also when the menu opens. Then it's there at once
@@ -7490,6 +7524,7 @@
         menuNote = '';
         isAsking = false;
         pointedWord = null;
+        mouseMoved = 0;
         renderMenu();
         if (!isAtStart) menu.showModal();
         else {
@@ -7734,11 +7769,36 @@
     find('menu-title').addEventListener('click', quitToTitle);
     find('menu-back').addEventListener('click', () => askWhere(false));
     menu.addEventListener('focusin', (event) => pointAt(event.target.closest('.farm-plank')));
-    menu.addEventListener('pointerover', (event) => {
-        const word = event.target.closest('.farm-plank:enabled, a.farm-plank');
-        if (!word) return;
-        pointAt(word); // the focus doesn't come before the page itself has it
-        word.focus({ preventScroll: true }); // so Enter does what's on the plank
+
+    // The mouse and the keys can both choose a word, and the last one that's used has it. A mouse that lies still doesn't take it back when a word turns under it
+    // or the menu opens there, and neither does a small bump
+    const BUMP = 6; // px
+    let mouseMoved = 0; // since a key was pressed or the menu opened
+    for (const type of ['pointermove', 'pointerover']) {
+        menu.addEventListener(type, (event) => {
+            if (event.pointerType === 'mouse') {
+                if (type === 'pointerover') return; // comes without the mouse moving too
+                mouseMoved += Math.abs(event.movementX) + Math.abs(event.movementY);
+                if (mouseMoved < BUMP) return;
+            }
+            const word = event.target.closest('.farm-plank:enabled, a.farm-plank');
+            if (!word) return; // between two words it stays on the last one
+            pointAt(word); // the focus doesn't come before the page itself has it
+            if (document.activeElement !== word) word.focus({ preventScroll: true }); // so Enter does what's on the plank
+        });
+    }
+
+    // The arrow keys, Home and End go through the words. On the start screen the page itself can have the focus
+    document.addEventListener('keydown', (event) => {
+        if (!menu.open || event.ctrlKey || event.metaKey || event.altKey || document.querySelectorAll('dialog[open]').length > 1) return;
+        if (event.target !== document.body && !menu.contains(event.target)) return;
+        mouseMoved = 0;
+        const words = [...firstWord().closest('.farm-planks').querySelectorAll('li:not([hidden]) > :is(.farm-plank:enabled, a.farm-plank)')];
+        const now = words.indexOf(menu.querySelector('.is-on'));
+        const next = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: words.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault(); // the page stays where it is
+        words[Math.max(0, Math.min(words.length - 1, next))]?.focus();
     });
 
     // Escape opens it when there's nothing else it closes: a row of seeds, the drone plan, a drawing, a visit or a popup, and in the chat it goes back to the farm.
@@ -8013,6 +8073,10 @@
     let framed = 0;
     let frameDue = 0; // when the next one may be drawn, with a frame rate chosen in the settings
     const frames = { since: 0, count: 0 }; // for the frame rate on the screen
+    const GIVE_WAY_MS = 130; // the menu's plank does nearly all of its way in this
+    const GIVE_WAY_MOST_MS = 150; // the farm never stands still for longer than this
+    const SLOW_MS = 5; // a farm that takes this much longer a frame than it should is slow
+    const pace = { last: 0, drawn: false, ms: 0 }; // how long a frame with the farm takes, about
     let rendered = 0;
     let painted = 0;
     let title = null; // the farm behind the start screen, or null while it isn't there
@@ -8080,6 +8144,18 @@
         for (const part of [canvas, find('clear')]) resized.observe(part);
     }
 
+    /**
+     * Whether the farm isn't drawn in this frame, so the menu's plank gets to its word smoothly: a big farm can take all the graphics card can do. Only one that's
+     * slow gives way, and only for a moment. What moves on it goes by the time, so it's where it should be in the next picture.
+     */
+    function givesWay(time) {
+        if (pace.drawn && time - pace.last < BACK_MS) pace.ms += (time - pace.last - pace.ms) * 0.1;
+        const should = settings.frames === 'highest' ? 1000 / 60 : 1000 / Number(settings.frames);
+        const isGivingWay = menu.open && glide !== null && time - glide.start < GIVE_WAY_MS && time - framed < GIVE_WAY_MOST_MS && pace.ms > should + SLOW_MS;
+        Object.assign(pace, { last: time, drawn: !isGivingWay });
+        return isGivingWay;
+    }
+
     function frame(time) {
         if (!isPlaying && !isAtStart) return;
         if (settings.frames !== 'highest') { // no more of them a second than that, also when the screen's own number doesn't fit in it
@@ -8088,6 +8164,10 @@
                 return;
             }
             frameDue = Math.max(frameDue + 1000 / Number(settings.frames), time);
+        }
+        if (givesWay(time)) {
+            requestAnimationFrame(frame);
+            return;
         }
         countFrame(time);
         if (title) {
