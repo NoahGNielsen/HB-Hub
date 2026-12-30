@@ -4,7 +4,7 @@
 //
 // Used by games/growth-out-of-hand/index.php (hbHubFarmSoundsUrl(), as data-sounds on the page) and legal/credits.php (all of the list).
 //
-// Every pack is CC0 on its page at OpenGameArt, so nobody has to be credited, but they all are. Most sounds are put together of a few recordings, cut
+// Every pack is CC0 on its page at OpenGameArt (or at url, when it's from somewhere else), so nobody has to be credited, but they all are. Most sounds are put together of a few recordings, cut
 // short. It's a FLAC and not an MP3, as an MP3 gets a bit of silence at its start that isn't the same in every browser, and then the places in it are off.
 
 const HBHUB_FARM_SOUND_PACKS = [
@@ -24,7 +24,14 @@ const HBHUB_FARM_SOUND_PACKS = [
     ['name' => 'Fantasy Accessory SFX Library', 'by' => 'Vehicle', 'page' => 'fantasy-accessory-sfx-library'],
     ['name' => '202 More Sound Effects', 'by' => 'OwlishMedia', 'page' => '202-more-sound-effects'],
     ['name' => 'Swishes Sound Pack', 'by' => 'artisticdude', 'page' => 'swishes-sound-pack'],
+    ['name' => 'Indistinct deep male mumble', 'by' => 'dynamique', 'url' => 'https://freesound.org/people/dynamique/sounds/536967/'], // Niels's voice
 ];
+
+/** Where that one of HBHUB_FARM_SOUND_PACKS comes from. */
+function hbHubFarmSoundPackUrl(array $pack): string
+{
+    return $pack['url'] ?? 'https://opengameart.org/content/' . $pack['page'];
+}
 
 /** The address of the file with the recordings. */
 function hbHubFarmSoundsUrl(): string

@@ -4816,6 +4816,7 @@
         letGo(); // so the android at home doesn't walk on
         fingers.clear();
         chosenFarm = n; // the popup is at the one they've been to when it's opened again
+        sounds.stopSpeaking(); // Niels waits at home
         visit = hbHubFarmVisit(canvas, CONFIG, state, n);
         farmerSays(visit.hello);
         visit.drawFarmer(find('visit-face'));
@@ -6796,6 +6797,9 @@
     const talkBox = find('talk');
     const talkFace = find('talk-face');
     const TYPE_MS = 24; // a letter
+    const BREATH_MS = 1000; // he mumbles while his words come, and draws breath at a comma or a full stop when he has been talking for this long
+    const BREATH_LEAST_MS = 350; // but not for the last word or two
+    const BREATH_GAP_MS = 80; // how long that takes
     const COMES_MS = 9000; // the most the box waits for him to get there
     const GOES_MS = 1200; // how long he stays after the last thing he said
     const LOOKS_MS = 250; // how often there's a look at whether there's something to say
@@ -6949,10 +6953,25 @@
 
     const spoken = (text) => text.replaceAll('{strain}', state.strains.length ? seedName(state.strains.at(-1).id) : 'This one');
 
+    /** When he talks and when he draws breath while that text is written, for sounds.speak(): [[from, to], ...] in seconds. */
+    function breathsOf(text) {
+        const ends = [...text.matchAll(/[.,!?:;](?=\s)/g)].map(({ index }) => index + 1);
+        const breaths = [];
+        let from = 0;
+        for (const end of [...ends, text.length]) {
+            const isLast = end === text.length;
+            if (!isLast && ((end - from) * TYPE_MS < BREATH_MS || (text.length - end) * TYPE_MS < BREATH_LEAST_MS)) continue;
+            breaths.push([from * TYPE_MS / 1000, (end * TYPE_MS - BREATH_GAP_MS) / 1000]);
+            from = end;
+        }
+        return breaths;
+    }
+
     /** The next line, or the rest of this one when it's still being written. After the last one the talk is over. */
     function nextLine() {
         if (talk.n >= 0 && !talk.isTyped) {
             typeTo(Infinity);
+            sounds.stopSpeaking();
             return;
         }
         if (talk.n === talk.lines.length - 1) {
@@ -6960,7 +6979,6 @@
             return;
         }
         talk.n++;
-        if (talk.n === 0) sounds.play('talk', HERE);
         Object.assign(talk, { from: performance.now(), isTyped: false, faceAt: 0 });
         const isLast = talk.n === talk.lines.length - 1;
         talkBox.hidden = false;
@@ -6970,6 +6988,7 @@
         find('talk-count').hidden = talk.lines.length === 1;
         put('talk-count', `${talk.n + 1} / ${talk.lines.length}`);
         typeTo(hbHubEffects.reducedMotion.matches ? Infinity : 0);
+        sounds.speak(breathsOf(spoken(talk.lines[talk.n][1])));
         drawFace(0);
         renderNote();
     }
@@ -6987,6 +7006,7 @@
         const { id } = talk;
         const hadFocus = talkBox.contains(document.activeElement);
         talk = null;
+        sounds.stopSpeaking();
         quietAt = performance.now();
         talkBox.hidden = true;
         put('talk-said', '');
@@ -7749,6 +7769,7 @@
     /** The farm isn't played any more, so nothing goes on being heard from it. */
     function quietFarm() {
         for (const name of ['drones', 'truck', 'rain']) sounds.loop(name, { near: 0, aside: 0 });
+        sounds.stopSpeaking();
         heard = null;
     }
 

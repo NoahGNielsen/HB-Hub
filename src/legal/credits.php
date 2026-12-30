@@ -498,7 +498,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p>Tak til dem, der har optaget lydene og givet dem fri. Vi har klippet dem til, sat nogle af dem sammen og samlet dem i én fil. Resten af spillets lyde laver vi selv.</p>
                     <ul class="credits-songs">
                         <?php foreach (HBHUB_FARM_SOUND_PACKS as $creditsPack): ?>
-                            <li><a href="https://opengameart.org/content/<?= htmlspecialchars($creditsPack['page']) ?>?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($creditsPack['name']) ?></a> af <?= htmlspecialchars($creditsPack['by']) ?></li>
+                            <li><a href="<?= htmlspecialchars(hbHubFarmSoundPackUrl($creditsPack)) ?>?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer"><?= htmlspecialchars($creditsPack['name']) ?></a> af <?= htmlspecialchars($creditsPack['by']) ?></li>
                         <?php endforeach; ?>
                     </ul>
                     <p class="credits-license">CC0 1.0 (public domain)</p>

@@ -8,6 +8,8 @@
 //                                  (-1) or the right (1), as earshot() in farmScene.js says. Without a place it's an answer to what the player just did.
 //                                  isBack: it's only there for the mood, as a drone's work, so it's the first to give way when there's a lot to hear
 //   loop(name, place)              the same for one of LOOPS, which goes on until it's told that near is 0. Meant to be called again and again
+//   speak(breaths)                 Niels mumbles, for as long as each breath is: [[from, to], ...] in seconds from now. What he was on about before stops
+//   stopSpeaking()                 and he stops, softly
 //   hush()                         nothing with a place for a moment: the page was away, and what happened meanwhile isn't news
 //
 // A big farm does a lot at once. So the same sound can't come again before its gap is over, there are never more than MOST at a time, and
@@ -137,7 +139,6 @@
             [523, 659, 784].forEach((hz, n) => bell(kit, hz, n * 0.13, 0.5));
             for (const hz of [262, 523, 659, 784, 1047]) { bell(kit, hz, 0.42, 1.9, 0.6); kit.tone(hz, { at: 0.42, long: 1.7, attack: 0.03, loud: 0.3, type: 'triangle' }); }
         } },
-        talk: { long: 0.42, loud: 0.45, isTune: true, gap: 800, make: (kit) => { for (const [hz, at] of [[175, 0], [208, 0.15]]) kit.tone(hz, { to: hz * 0.93, at, long: 0.24, attack: 0.03, type: 'sawtooth', through: { type: 'lowpass', hz: 750, to: 500 } }); } },
     };
 
     // The sounds that are recordings, and where each version is in the file: [from, long] in seconds. They're played as their namesakes in SOUNDS say (gap),
@@ -169,6 +170,30 @@
         lab: [[20.29, 0.76]],
         wear: [[21.07, 0.36], [21.45, 0.42]],
     };
+
+    // Niels's voice: a man who really mumbles, last in that same file. Each row is something he says in one go, and the numbers are where in the file he
+    // starts, can be cut off (his voice is low there) and stops. He's never pitched up or down, and what's played goes on for as long as it can, as short bits
+    // after each other sound like a robot. There's nothing to hear until the file is loaded, as a voice made here wouldn't sound like anybody
+    const VOICE = [
+        [21.89, 22.75],
+        [22.78, 23.21, 23.87],
+        [23.9, 24.29, 24.69, 25.04, 25.29, 25.73, 26.18, 26.49, 26.79],
+        [26.82, 27.31],
+        [27.34, 27.7, 28.39],
+        [28.42, 28.79, 29.19, 29.54, 29.93],
+        [29.97, 30.44, 30.82, 31.08, 31.51],
+        [31.54, 31.8, 32.11, 33.11, 33.47, 34.03],
+    ];
+    const VOICE_FROM = VOICE[0][0];
+    const VOICE_TO = VOICE.at(-1).at(-1);
+    // Every way to play a part of it: from, to, and how much longer it goes on while it fades when he's cut off
+    const PHRASES = VOICE.flatMap((row) => row.flatMap((from, n) => row.slice(n + 1).map((to) => ({ from, to, more: to === row.at(-1) ? 0 : 0.08 }))))
+        .filter(({ from, to }) => to - from >= 0.3);
+    const VOICE_IN_S = 0.02; // how softly he begins
+    const VOICE_OUT_S = 0.14; // and stops
+    const VOICE_LEAST_S = 0.25; // a shorter time than this is left quiet
+    const VOICE_REST_S = 0.05; // between two of them in one breath
+    const VOICE_SAME = 3; // how many of the latest ones he'd rather not say again
 
     // What goes on. long: how many seconds it is before it starts over, which can't be heard: every note in it fits that a whole number of times
     const LOOPS = {
@@ -311,13 +336,13 @@
         return buffer;
     }
 
-    /** The versions of each sound in RECORDED, cut out of the file: {name: [buffer, ...]}. */
+    /** The versions of each sound in RECORDED, cut out of the file: {name: [buffer, ...]}. Niels's voice is there too, as voice, in one piece. */
     async function loadRecorded(address, context) {
         const response = await fetch(address);
         if (!response.ok) throw new Error('No sounds');
         const file = await context.decodeAudioData(await response.arrayBuffer());
         const rate = file.sampleRate;
-        return Object.fromEntries(Object.entries(RECORDED).map(([name, places]) => [name, places.map(([from, long]) => {
+        return Object.fromEntries(Object.entries({ ...RECORDED, voice: [[VOICE_FROM, VOICE_TO - VOICE_FROM]] }).map(([name, places]) => [name, places.map(([from, long]) => {
             const samples = file.getChannelData(0).slice(Math.round(from * rate), Math.round((from + long) * rate));
             const buffer = new AudioBuffer({ length: samples.length, sampleRate: rate });
             buffer.copyToChannel(samples, 0);
@@ -337,6 +362,9 @@
         const latest = {}; // name => when it was asked for last. The ones that are isBack count for themselves
         const loops = {}; // name => {source, gain, side, near, aside}, for the ones that are heard now
         let voices = []; // the ones playing: {name, isBack, source, gain}
+        let speech = []; // what Niels is saying and is about to: {source, gain}
+        let phrases = []; // the latest of PHRASES he said
+        let line = null; // what speak() was asked for last, until he stops: {breaths, at: when (performance.now())}
 
         const mayPlay = () => isOn && !document.hidden;
 
@@ -365,6 +393,11 @@
             loudness.gain.value = volume;
             bus.connect(loudness).connect(context.destination);
             const recorded = loadRecorded(address, context).catch(() => ({})); // without them the ones made here stay
+            recorded.then(async ({ voice }) => { // Niels doesn't wait for the others, as he's the first thing someone new hears
+                made.voice = voice;
+                await context.resume();
+                if (line) speak(line);
+            }).catch(() => {});
             (async () => {
                 for (const name of [...Object.keys(SOUNDS), ...Object.keys(LOOPS)]) await prepare(name);
                 Object.assign(made, await recorded); // last, so none of the ones made here takes their place again
@@ -403,8 +436,68 @@
             source.start();
         }
 
+        /** The phrase to say in that many seconds: one that fits well, and hasn't just been heard. */
+        function nextPhrase(left) {
+            const costOf = ({ from, to }) => {
+                const rest = Math.max(0, left - (to - from));
+                const again = phrases.filter((one) => one.from < to && from < one.to).length;
+                return (rest < 0.3 ? rest : 0.3 + rest * 0.35) + again * 0.6 + Math.random() * 0.25;
+            };
+            const fits = PHRASES.filter(({ from, to }) => to - from <= left + 0.12).map((phrase) => ({ phrase, cost: costOf(phrase) }));
+            const best = fits.length ? fits.reduce((one, other) => (other.cost < one.cost ? other : one)).phrase
+                : PHRASES.reduce((one, other) => (other.to - other.from < one.to - one.from ? other : one));
+            phrases = [...phrases, best].slice(-VOICE_SAME);
+            return best;
+        }
+
+        /** He says that phrase then, on the sound's own clock, so it's right whatever the page is busy with. */
+        function sayPhrase({ from, to, more }, at) {
+            const long = to - from + more;
+            const source = new AudioBufferSourceNode(context, { buffer: made.voice[0] });
+            const gain = new GainNode(context, { gain: 0 });
+            gain.gain.setValueAtTime(0, at);
+            gain.gain.linearRampToValueAtTime(1, at + VOICE_IN_S);
+            gain.gain.setValueAtTime(1, at + long - VOICE_OUT_S);
+            gain.gain.linearRampToValueAtTime(0, at + long);
+            source.connect(gain).connect(bus);
+            source.start(at, from - VOICE_FROM, long);
+            const one = { source, gain };
+            speech.push(one);
+            source.addEventListener('ended', () => { speech = speech.filter((other) => other !== one); });
+        }
+
+        /** Says what's left of that line, which is all of it unless his voice wasn't loaded yet when it began. */
+        function speak({ breaths, at: began }) {
+            if (!mayPlay() || context?.state !== 'running' || !made.voice?.length) return;
+            const late = (performance.now() - began) / 1000;
+            const start = context.currentTime + 0.03 - late;
+            for (const [from, to] of breaths) {
+                for (let at = Math.max(from, late); to - at > VOICE_LEAST_S;) {
+                    const phrase = nextPhrase(to - at);
+                    sayPhrase(phrase, start + at);
+                    at += phrase.to - phrase.from + VOICE_REST_S;
+                }
+            }
+        }
+
+        function stopSpeaking() {
+            line = null;
+            for (const { source, gain } of speech) {
+                const now = context.currentTime;
+                const loud = gain.gain.value;
+                gain.gain.cancelScheduledValues(now);
+                gain.gain.setValueAtTime(loud, now);
+                gain.gain.setTargetAtTime(0, now, 0.025);
+                source.stop(now + 0.15);
+            }
+            speech = [];
+        }
+
         /** Stops all of it at once. */
         function silence() {
+            for (const { source } of speech) source.stop();
+            speech = [];
+            line = null;
             for (const { source } of [...voices, ...Object.values(loops)]) source.stop();
             voices = [];
             for (const name of Object.keys(loops)) delete loops[name];
@@ -471,6 +564,12 @@
                 if (Math.abs(near - one.near) > 0.01) one.gain.gain.setTargetAtTime(one.near = near, at, LOOP_S);
                 if (Math.abs(aside - one.aside) > 0.02) one.side.pan.setTargetAtTime((one.aside = aside) * 0.6, at, LOOP_S);
             },
+            speak(breaths) {
+                stopSpeaking();
+                line = { breaths, at: performance.now() };
+                speak(line);
+            },
+            stopSpeaking,
             hush() {
                 hushed = performance.now() + HUSH_MS;
             },
