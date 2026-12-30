@@ -251,8 +251,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </div>
 
         <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): the game's logo with a word under it for each thing to
-             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open. While playing, Quit asks where to go, with other
-             words in the same place (is-asking). On the start screen it's a link, as there's only one place to go from there -->
+             do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open. New game asks how to
+             play, and while playing Quit asks where to go, with other words in the same place (is-asking). On the start screen Quit is a link, as there's only one
+             place to go from there -->
         <dialog class="farm-post" aria-labelledby="farm-post-title" data-farm-menu>
             <div class="farm-post-body">
                 <h2 class="farm-post-title" id="farm-post-title"><img src="/assets/images/games/growthOutOfHandLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/growthOutOfHandLogo.svg') ?>" alt="Growth out of hand" width="940" height="472"></h2>
@@ -271,6 +272,15 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <ul class="farm-planks">
                             <li><button type="button" class="farm-plank is-first" data-farm-menu-title>Title Screen</button></li>
                             <li><a class="farm-plank" href="/games/" data-farm-menu-leave>Quit Game</a></li>
+                            <li><button type="button" class="farm-plank" data-farm-menu-back>Back</button></li>
+                        </ul>
+                    </div>
+                    <!-- Free play is locked until the player has finished chapter HBHUB_FARM_FREE_AFTER in story mode, and says so (renderMenu() in farm.js) -->
+                    <div class="farm-post-where" role="group" aria-labelledby="farm-post-mode" data-farm-menu-mode>
+                        <h3 class="farm-post-question" id="farm-post-mode">Which mode?</h3>
+                        <ul class="farm-planks">
+                            <li><button type="button" class="farm-plank is-first" data-farm-menu-story><span>Story mode</span><span class="farm-plank-more"><?= HBHUB_FARM_OWNER['name'] ?>'s farm, chapter by chapter</span></button></li>
+                            <li><button type="button" class="farm-plank" aria-disabled="true" data-farm-menu-free><span>Free play</span><span class="farm-plank-more" data-farm-menu-free-more></span></button></li>
                             <li><button type="button" class="farm-plank" data-farm-menu-back>Back</button></li>
                         </ul>
                     </div>
@@ -308,7 +318,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-window-scroll" data-farm-shop-scroll>
                     <section id="farm-shop-seeds" role="tabpanel" aria-labelledby="farm-shop-tab-seeds"><ul class="farm-wares" data-farm-shop-seeds></ul></section>
                     <section id="farm-shop-fertiliser" role="tabpanel" aria-labelledby="farm-shop-tab-fertiliser" hidden><ul class="farm-wares" data-farm-shop-fertiliser></ul></section>
-                    <!-- The land, and what's put down on it. The tools and the other upgrades are under Progress -->
+                    <!-- The land, and what's put down on it. The tools and the other upgrades are under Progress, or here too in Free play, which has no Progress -->
                     <section id="farm-shop-farm" role="tabpanel" aria-labelledby="farm-shop-tab-farm" hidden><ul class="farm-wares" data-farm-shop-farm></ul></section>
                     <!-- And the charging stations -->
                     <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden><ul class="farm-wares" data-farm-shop-drones></ul></section>
@@ -712,7 +722,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             </div>
                             <div data-farm-goods-work-<?= $id ?>>
                                 <h3>Queue <span class="farm-goods-room" data-farm-goods-room-<?= $id ?>></span></h3>
-                                <p class="farm-goods-full" data-farm-goods-full-<?= $id ?> hidden>The pantry is full, so the <?= HBHUB_FARM_SHOP[$id]['name'] ?> waits with what it made. Sell some goods, or get a bigger pantry under Progress.</p>
+                                <p class="farm-goods-full" data-farm-goods-full-<?= $id ?> hidden>The pantry is full, so the <?= HBHUB_FARM_SHOP[$id]['name'] ?> waits with what it made. Sell some goods, or get a bigger pantry <span data-farm-goods-more-<?= $id ?>>under Progress</span>.</p>
                                 <ol class="farm-tickets" data-farm-goods-queue-<?= $id ?>></ol>
                                 <p class="farm-goods-idle" data-farm-goods-idle-<?= $id ?>>Nothing to do. Choose a recipe, and it goes on by itself until the queue is empty, also while the game is closed.</p>
                                 <h3>Recipes</h3>
@@ -1203,11 +1213,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <div class="farm-options">
                         <section class="farm-options-part farm-options-game">
                             <h3>Game</h3>
-                            <label class="farm-option">
-                                <span class="farm-option-name" id="farm-setting-story">Story mode</span>
-                                <span class="farm-option-text" id="farm-setting-story-text">Tells the farm's story while you play, with help when you ask.</span>
-                                <input type="checkbox" role="switch" aria-labelledby="farm-setting-story" aria-describedby="farm-setting-story-text" data-farm-setting="story">
-                            </label>
                             <label class="farm-option">
                                 <span class="farm-option-name" id="farm-setting-tips">Tips</span>
                                 <span class="farm-option-text" id="farm-setting-tips-text">Show what to do next. Off and on again starts them over.</span>

@@ -3,6 +3,7 @@
 //
 // window.hbHubFarmRules(CONFIG) takes the numbers from hbHubFarmConfig() in assets/php/games/farm/farm.php and gives back
 // the functions at the bottom. The game is one plain object, s, made by newState():
+// - mode: 'story' or 'free' (see "Free play"). It never changes
 // - time: the last moment it has been played up to. All times are Unix ms
 // - coins: to spend. earned: in all. rest: hundredths of a coin the combo still owes
 // - income: {n, now, before}, what the farm earned lately, which golden crops pay by (see incomeNow())
@@ -212,6 +213,23 @@
         const has = (s, id) => s.bought[id] ?? 0;
         const wears = (s, what) => !s.off.includes(what) && (what === 'light' || has(s, what) > 0); // whether the android has that on: one of CONFIG.androidWear
         const size = (s) => CONFIG.sizes[has(s, 'land')]; // [columns, rows]
+
+        // ----- Free play: a new game in it has no chapters, no story and no vines (explained at HBHUB_FARM_MODES in farm.php). What's in the tree is unlocked from the
+        // start, and its upgrades are bought in the Shop with the move "unlock", whatever they need in the tree. s.chapter is always past the last one, so what
+        // comes with a chapter is there, but the vines never come (startVines()). So nobody finds the Vine Berry, the gene in the heart or fibre,
+        // and no farm has an outbreak: all of those wait for the vines. isGone() is what's in the tree for them.
+
+        const isFree = (s) => s.mode === 'free';
+        const isGone = (s, id) => isFree(s) && CONFIG.tree[id].chapter === CONFIG.vineChapter;
+
+        /** Gives a new farm in Free play all it has from the start. The server also does it each time one is loaded. */
+        function freePlay(s) {
+            s.chapterSeen = CONFIG.chapters.length;
+            s.chapter = s.chapterSeen + 1;
+            s.shown = [...CONFIG.shown];
+            for (const [id, { cost: price }] of Object.entries(CONFIG.tree)) if (price !== undefined && !isGone(s, id)) s.opened[id] ??= 0;
+            for (const id of CONFIG.freeStart) s.bought[id] ??= 1;
+        }
 
         // ----- What a new player is shown. A new game starts with only the Omni-tool and nothing that goes wrong, and the rest comes one thing
         // at a time as the owner tells about it (the talks in CONFIG.story with `opens`, the move "told"). s.shown has what has come:
@@ -2003,9 +2021,9 @@
         /** Why that part of the tree can't be unlocked now, or null when it can. */
         function cantUnlock(s, id) {
             const price = unlockCost(s, id);
-            if (price === null) return 'soldOut';
+            if (price === null || isGone(s, id)) return 'soldOut';
             if (CONFIG.tree[id].chapter > s.chapter) return 'laterChapter';
-            if (!CONFIG.tree[id].needs.every((other) => isReached(s, other))) return 'needsOther';
+            if (!isFree(s) && !CONFIG.tree[id].needs.every((other) => isReached(s, other))) return 'needsOther';
             return s.coins < price ? 'coins' : null;
         }
 
@@ -3916,7 +3934,7 @@
             // ["told", id]: the owner has said that talk (CONFIG.story) to the end, so he doesn't say it again, and the player has what it opens (see
             // "What a new player is shown"). What it takes for him to come is only checked by the page (see "Niels" in farm.js)
             told(s, id) {
-                if (typeof id !== 'string' || !isKey(CONFIG.story, id) || CONFIG.story[id].chapter > s.chapter) return no('noTalk');
+                if (typeof id !== 'string' || !isKey(CONFIG.story, id) || CONFIG.story[id].chapter > s.chapter || isFree(s)) return no('noTalk');
                 if (s.told.includes(id)) return no('nothingNew');
                 s.told.push(id);
                 for (const what of CONFIG.story[id].opens ?? []) show(s, what);
@@ -3989,7 +4007,7 @@
                 return { coins: -price };
             },
 
-            // ["unlock", id]: unlock that part of the tree, or get an upgrade's next level. The truck brings the first contracts
+            // ["unlock", id]: unlock that part of the tree, or get an upgrade's next level, which is also how the Shop sells them in Free play. The truck brings the first contracts
             // to choose from
             unlock(s, id) {
                 const why = isKey(CONFIG.tree, id) ? cantUnlock(s, id) : 'soldOut';
@@ -4032,9 +4050,10 @@
 
         // ----- The game
 
-        function newState(seed, now) {
+        /** A new game. mode: 'story' or 'free'. */
+        function newState(seed, now, mode = 'story') {
             const s = {
-                version: CONFIG.version, seed, time: now,
+                version: CONFIG.version, mode, seed, time: now,
                 coins: 0, earned: 0, rest: 0, income: { n: 0, now: 0, before: 0 },
                 chapter: 1, chapterSeen: 1, since: {}, told: [], shown: [], opened: {}, picked: {},
                 bought: {}, seeds: {}, fertilisers: {}, silo: {}, tasty: {}, poor: {},
@@ -4062,11 +4081,13 @@
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {}, loadedAt: 0, slot: 0,
             };
+            if (mode === 'free') freePlay(s);
             openTiles(s);
             openMarket(s);
             nextGolden(s, now);
             nextCrow(s, now + CONFIG.crowFirstMs);
             weatherTurn(s);
+            if (mode === 'free') newOffers(s); // it has the truck
             return s;
         }
 
@@ -4169,7 +4190,7 @@
                 s.vines.next += later;
                 for (const one of s.vines.back) one.at += later;
             }
-            if (s.vines.plant === null && s.chapter >= CONFIG.vineChapter) startVines(s);
+            if (s.vines.plant === null && s.chapter >= CONFIG.vineChapter && !isFree(s)) startVines(s);
             s.drones.forEach((drone) => wake(drone, s.time + 1)); // something changed, and a new shift starts
             unload(s); // a sale, a contract or a batch in the queue may have made room in the pantry
             s.lastAction = s.time;
@@ -4204,7 +4225,7 @@
 
         return {
             newState, advance, apply, pack, replay, random,
-            isShown, has, wears, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
+            isFree, isGone, isShown, has, wears, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
             needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherFor, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,

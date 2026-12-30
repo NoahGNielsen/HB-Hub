@@ -13,6 +13,8 @@
 // Trades: what's in an offer has left the farm and is kept in the offer's row (trade.php). If a slot just had the farm as it is, someone could save, load
 // and take the offer down, and have it all twice. So a slot also gets what the player has in their offers, and Load and New game delete them.
 //
+// A new game is in one of HBHUB_FARM_MODES, and stays in it. Free play has to be unlocked first, which the collection knows (hbHubFarmIsFreeUnlocked()).
+//
 // The stickers of a farm that's gone stay in the Global Collection (collection.php).
 //
 // The test sites have their own slots (slotIsTest), as they have their own farms.
@@ -32,17 +34,18 @@ function hbHubFarmSlotNumber(mixed $slot): ?int
 }
 
 /**
- * What's in the player's slots, for the page. The empty ones aren't there. saved is in UTC (ISO 8601), and played the playing time in ms.
+ * What's in the player's slots, for the page. The empty ones aren't there. mode is one of HBHUB_FARM_MODES, saved is in UTC (ISO 8601), and played the playing time in ms.
  *
- * @return list<array{slot: int, chapter: int, coins: int, played: int, saved: string}>
+ * @return list<array{slot: int, mode: string, chapter: int, coins: int, played: int, saved: string}>
  */
 function hbHubFarmSlots(PDO $db, int $userId): array
 {
-    $statement = $db->prepare('SELECT slotNumber, slotSavedTimestamp, slotState->>\'$.chapter\' AS chapter, slotState->>\'$.coins\' AS coins, slotState->>\'$.played\' AS played
+    $statement = $db->prepare('SELECT slotNumber, slotSavedTimestamp, slotState->>\'$.mode\' AS mode, slotState->>\'$.chapter\' AS chapter, slotState->>\'$.coins\' AS coins, slotState->>\'$.played\' AS played
         FROM `HBHub-FarmSlots` WHERE userId = ? AND slotIsTest = ? ORDER BY slotNumber');
     $statement->execute([$userId, (int) hbHubIsDevSite()]);
     return array_map(static fn (array $row): array => [
         'slot' => (int) $row['slotNumber'],
+        'mode' => $row['mode'] ?? 'story', // saved before there was Free play
         'chapter' => (int) $row['chapter'],
         'coins' => (int) $row['coins'],
         'played' => (int) $row['played'],
@@ -78,12 +81,13 @@ function hbHubFarmAutosave(PDO $db, int $userId, array $state): void
 }
 
 /**
- * Puts the game in the slot in place of the one the player has now, or a new one when $slot is null. The old farm is put in its own slot first, if it has
+ * Puts the game in the slot in place of the one the player has now, or a new one in that mode when $slot is null. The old farm is put in its own slot first, if it has
  * one (not when that's the one to load). Their offers are taken down, and what's in
  * them goes with the old farm. No tab has the game afterwards, so nothing the old farm's page still sends is done on this one: the
- * page has to load again. Gives back null, or 'otherTab' as hbHubFarmSync() does, or 'emptySlot', and then nothing has changed.
+ * page has to load again. Gives back null, or 'otherTab' as hbHubFarmSync() does, or 'emptySlot', or
+ * 'freeLocked' for a new game in Free play that they can't have yet, and then nothing has changed.
  */
-function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot): ?string
+function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot, string $mode = 'story'): ?string
 {
     $table = hbHubFarmSavesTable();
     $isTest = (int) hbHubIsDevSite();
@@ -98,7 +102,7 @@ function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot): ?strin
         }
         $now = hbHubFarmNow();
         if ($slot === null) {
-            $state = hbHubFarmNewState(random_int(0, 0xFFFFFFFF), $now);
+            $state = hbHubFarmNewState(random_int(0, 0xFFFFFFFF), $now, $mode);
         } else {
             $statement = $db->prepare('SELECT slotState FROM `HBHub-FarmSlots` WHERE userId = ? AND slotIsTest = ? AND slotNumber = ?');
             $statement->execute([$userId, $isTest, $slot]);
@@ -113,6 +117,10 @@ function hbHubFarmReplace(PDO $db, int $userId, string $tab, ?int $slot): ?strin
         $state['slot'] = $slot ?? 0;
         $old = hbHubFarmNormalize(json_decode($row['saveState'], true, 16, JSON_THROW_ON_ERROR));
         hbHubFarmCollect($db, $userId, $old); // before the old farm or what's in its slot is gone
+        if ($slot === null && $mode === 'free' && !hbHubFarmIsFreeUnlocked($db, $userId)) { // now that the farm they have counts too
+            $db->rollBack();
+            return 'freeLocked';
+        }
         if ($old['slot'] !== 0 && $old['slot'] !== $slot) {
             hbHubFarmSlotSave($db, $userId, $old, $old['slot']); // before the offers are gone, as what's in them goes in the copy
         }

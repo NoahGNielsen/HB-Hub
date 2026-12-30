@@ -9,6 +9,9 @@
 // before another farm takes its place (hbHubFarmCollect()). The first time, and again when the game has got new stickers, it's also from everything in
 // the slots, so players from before there was a collection get what they had already.
 //
+// That they have finished chapter HBHUB_FARM_FREE_AFTER on one of their farms, which unlocks Free play, is kept here too, as one of the parts
+// (freePlay, hbHubFarmIsFreeUnlocked()), so it also stays when the farm is gone.
+//
 // It pays nothing: what a full row gives belongs to the farm that filled it (hbHubFarmIsRowFull()).
 //
 // The test sites have their own collections (collectionIsTest), as they have their own farms.
@@ -45,7 +48,8 @@ function hbHubFarmStickers(array $state): array
 }
 
 /**
- * The parts of the book the player knows about on that farm, besides the crops. The others are a surprise. As HAS_PAGE in farm.js.
+ * The parts of the book the player knows about on that farm, besides the crops. The others are a surprise. As HAS_PAGE in farm.js. freePlay isn't a part
+ * of the book: that one is there when the farm has unlocked Free play, which only one in story mode does.
  *
  * @return list<string>
  */
@@ -54,20 +58,21 @@ function hbHubFarmBookParts(array $state): array
     return array_keys(array_filter([
         'genes' => $state['chapter'] >= HBHUB_FARM_TREE['lab']['chapter'],
         'night' => hbHubFarmIsShown($state, 'mole'),
-        'vines' => $state['chapter'] >= HBHUB_FARM_VINE_CHAPTER || $state['vines']['won'] > 0,
+        'vines' => !hbHubFarmIsFree($state) && ($state['chapter'] >= HBHUB_FARM_VINE_CHAPTER || $state['vines']['won'] > 0),
         'glass' => $state['chapter'] >= HBHUB_FARM_TREE['greenhouse']['chapter'],
+        'freePlay' => !hbHubFarmIsFree($state) && $state['chapter'] > HBHUB_FARM_FREE_AFTER,
     ]));
 }
 
 /**
- * A short id of the stickers there are and what they take. When it's another one than in the player's row, the slots are looked through again: a farm
+ * A short id of the stickers there are and what they take, and of what unlocks Free play. When it's another one than in the player's row, the slots are looked through again: a farm
  * in there may have done what a new sticker is for already.
  */
 function hbHubFarmBookId(): string
 {
     return substr(hash('sha256', json_encode([
         array_keys(HBHUB_FARM_CROPS), HBHUB_FARM_STICKERS, HBHUB_FARM_STICKER_LOTS, array_map(static fn (array $gene): int => $gene['most'], HBHUB_FARM_GENES),
-        HBHUB_FARM_NIGHT_STICKERS, HBHUB_FARM_VINE_STICKERS, HBHUB_FARM_GLASS_STICKERS,
+        HBHUB_FARM_NIGHT_STICKERS, HBHUB_FARM_VINE_STICKERS, HBHUB_FARM_GLASS_STICKERS, HBHUB_FARM_FREE_AFTER,
     ], JSON_THROW_ON_ERROR)), 0, 16);
 }
 
@@ -151,4 +156,12 @@ function hbHubFarmCollection(PDO $db, int $userId): array
         }
     }
     return hbHubFarmCollectionWith($row, $states);
+}
+
+/**
+ * Whether the player can start a new game in Free play: they have finished chapter HBHUB_FARM_FREE_AFTER on a farm in story mode, also one that's gone.
+ */
+function hbHubFarmIsFreeUnlocked(PDO $db, int $userId): bool
+{
+    return in_array('freePlay', hbHubFarmCollection($db, $userId)['parts'], true);
 }

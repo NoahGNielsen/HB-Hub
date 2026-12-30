@@ -7315,7 +7315,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   list-style: none;
 }
 
-/* Quit's question while playing (is-asking) has its words in the same place, so the logo stays where it is */
+/* New game's question, and Quit's while playing, have their words in the same place (is-asking, and is-asked on the one that's there), so the logo stays where it is */
 .farm-post-words {
   display: grid;
   align-items: start;
@@ -7326,7 +7326,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-post.is-asking .farm-post-words > .farm-planks,
-.farm-post:not(.is-asking) .farm-post-where {
+.farm-post-where:not(.is-asked) {
   visibility: hidden;
 }
 
@@ -7427,6 +7427,19 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-plank:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+/* Free play before it's unlocked. What it takes is under it, and isn't faint */
+.farm-plank[aria-disabled="true"] {
+  cursor: default;
+}
+
+.farm-plank[aria-disabled="true"] > :first-child {
+  opacity: 0.55;
+}
+
+.farm-post-words:has(.is-on[aria-disabled="true"]) + .farm-plank-wood {
+  opacity: 0.7;
 }
 
 .farm-plank-more {

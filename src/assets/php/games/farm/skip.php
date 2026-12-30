@@ -11,6 +11,8 @@
 // A NEW CHAPTER WHOSE TASKS COUNT SOMETHING NEW needs a line in hbHubFarmSkipTask() too, or skipping it throws an
 // UnhandledMatchError (and nothing is saved).
 //
+// A farm in Free play has no chapters, so it can't be moved: it's past the last one from the start.
+//
 // The game can be open while it happens. The game's time isn't moved, so the page's next save does its moves on the new
 // game, and the page carries on from that one (hbHubFarmSync(), adopt() in farm.js).
 declare(strict_types=1);
@@ -182,14 +184,14 @@ function hbHubFarmSkipTo(array &$state, int $chapter): void
 }
 
 /**
- * The number of the chapter the user is in, one more than there are after the last, or null when they have no saved game.
+ * The user's saved game, or null when they have none. chapter in it is the number of the one they're in, one more than there are after the last and in Free play.
  */
-function hbHubFarmSavedChapter(PDO $db, int $userId): ?int
+function hbHubFarmSavedGame(PDO $db, int $userId): ?array
 {
     $statement = $db->prepare('SELECT saveState FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
     $statement->execute([$userId]);
     $saved = $statement->fetchColumn();
-    return $saved === false ? null : hbHubFarmNormalize(json_decode($saved, true, 16, JSON_THROW_ON_ERROR))['chapter'];
+    return $saved === false ? null : hbHubFarmNormalize(json_decode($saved, true, 16, JSON_THROW_ON_ERROR));
 }
 
 /**

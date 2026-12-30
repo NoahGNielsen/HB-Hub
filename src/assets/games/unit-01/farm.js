@@ -105,6 +105,7 @@
     }
 
     let tool = 'hand'; // hand (called Omni-tool on the page), can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine, fence, greenhouse or fertiliser
+    const hasOwner = () => !R.isFree(state); // whether Niels is there, which he isn't in Free play (see that in farmRules.js)
     const isShown = (what) => R.isShown(state, what); // whether someone new has been told about that yet (see "What a new player is shown" in farmRules.js)
     let seed = null; // what the Omni-tool plants: a crop's or a strain's id, or null when nothing is selected, as when the game starts
     let fertiliser = null; // the one the fertilizer tool puts on
@@ -114,13 +115,13 @@
     let message = { text: '', until: 0 };
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
-    // player's number in the key, so the next one on a school computer gets the tips too. story: Story mode, whether Niels comes by. seen: the tips that are done
+    // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
     // (see "Tips"). performance, sharpness, frames, details, motion and fps: see "Graphics". stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. music and
     // volume (0 to 100): see "The music". sounds and soundVolume: the same for the sound effects, see "The sounds"
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
     const settings = {
-        tips: true, bars: true, story: true, music: true, volume: 50, sounds: true, soundVolume: 50, seen: [], stickers: null,
+        tips: true, bars: true, music: true, volume: 50, sounds: true, soundVolume: 50, seen: [], stickers: null,
         performance: false, sharpness: 'normal', frames: 'highest', details: true, motion: true, fps: false,
     };
     const CHOICES = { sharpness: ['low', 'normal', 'high'], frames: ['30', '60', 'highest'] }; // the settings that aren't on or off
@@ -418,6 +419,8 @@
     const plantCalled = () => lower(plantName());
 
     const vineOn = (tile) => state.tiles[tile].vine ?? null;
+    /** Whether the game says anything about them: they're a surprise until their chapter, and never come in Free play. */
+    const knowsVines = () => !R.isFree(state) && (state.chapter >= CONFIG.vineChapter || state.vines.won > 0);
     const canFence = () => R.isReached(state, FENCE) && state.vines.plant !== null && state.vines.won === 0;
     const canSpray = () => (state.goods[SPRAY] ?? 0) > 0 && state.vines.plant !== null && state.vines.won === 0;
     /** What a fence is paid for with now: fibre when there's enough of it, as that's the cheap way, or coins. */
@@ -1724,7 +1727,7 @@
     // What's on sale stands on shelves, each with its price tag (makeWare()). The one that's pressed is on the counter under them (shopPicks), with what it does and
     // a button for each of PACKS, or one button when the next one costs more. With the Auto Trader, the seeds and the fertilizer have a field there too (addKeep()).
     // What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's open is written, and only while the popup is. The
-    // tips and Progress open it with what they're about on the counter (openPopup())
+    // tips and Progress open it with what they're about on the counter (openPopup()). In Free play there's no Progress, and what's bought there is under Farm instead
 
     /**
      * The tabs of a popup: data-farm-<popup>-tab on each and data-farm-<popup>-tabs around them. onShow(name) is called when one
@@ -1869,12 +1872,15 @@
         return ids.filter((id) => id === next || isOpen(id)); // not always the first ones, as an upgrade can open one before its turn
     }
 
+    /** What that drone does. There are no vines to cut in Free play. */
+    const droneText = (id) => (R.isFree(state) && DRONES[id].freeText) || DRONES[id].text;
+
     const youHave = (count = 0) => `You have ${number(count)}`;
 
     const SHELVES = { // what each tab of the Shop has on sale: {id, picture, has: how many they have, onBuy, packs, canKeep: for the Auto Trader, traits: a crop's, for its marks, and the rest for writeShopItem()}
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
-            const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter);
+            const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || knowsVines());
             return onShelf(known, isOpen).map((id) => {
                 const { name, seed: price, grow } = CROPS[id];
                 return {
@@ -1898,14 +1904,16 @@
             });
         },
         farm() {
-            const isOpen = (id) => !TREE[id] || R.isReached(state, id);
-            return onShelf(['land', ...(R.isOpen(state, 'weeder') ? ['weeder'] : []), ...PLACED].filter((id) => R.cost(state, id) !== null), isOpen).map((id) => {
-                const { name, text } = SHOP[id];
+            const upgrades = R.isFree(state) ? Object.keys(TREE).filter((id) => R.isUpgrade(id) && R.cantUnlock(state, id) !== 'soldOut') : [];
+            const isOpen = (id) => !TREE[id] || upgrades.includes(id) || R.isReached(state, id);
+            return onShelf(['land', ...(R.isOpen(state, 'weeder') ? ['weeder'] : []), ...upgrades, ...PLACED].filter((id) => R.cost(state, id) !== null), isOpen).map((id) => {
+                const { name, text, costs } = SHOP[id];
                 const owned = R.has(state, id);
                 const isPlaced = PLACED.includes(id); // it goes in the barn, and can be thrown out again
-                const bought = owned ? `Bought ${number(owned)}` : '';
+                const isUpgrade = upgrades.includes(id);
+                const bought = !owned ? '' : isUpgrade ? `You have level ${number(owned)} of ${number(costs.length)}` : `Bought ${number(owned)}`;
                 return {
-                    id, name, text, price: R.cost(state, id), picture: () => icon(id), has: owned, onBuy: () => buy(id),
+                    id, name, text, price: R.cost(state, id), picture: () => icon(isUpgrade ? aboutThing(id).icon : id), has: isUpgrade ? 0 : owned, onBuy: () => (isUpgrade ? unlock(id) : buy(id)),
                     isOpen: isOpen(id), own: isPlaced ? youHave(owned) : bought, inBarn: isPlaced,
                     called: () => (isPlaced ? aOrAn(name) : name),
                 };
@@ -1914,13 +1922,13 @@
         drones(now) { // and the charging stations after them
             const allOfThem = (price) => (price === null ? '. That\'s all of them' : '');
             const drones = onShelf(Object.keys(DRONES), (id) => R.isDroneOnSale(state, id)).map((id) => {
-                const { name, text, every } = DRONES[id];
+                const { name, every } = DRONES[id];
                 const price = R.droneCost(state, id);
                 const has = R.droneCount(state, id);
                 return {
                     id, name, price, has, picture: () => icon(id), onBuy: () => buyDrone(id),
                     isOpen: R.isDroneOnSale(state, id), own: has ? `${youHave(has)}. ${shiftText(now)}` : youHave(0), called: () => aOrAn(name),
-                    text: `${text}. One job every ${shortTime(every)}, until ${duration(CONFIG.droneShiftMs)} after your last move${allOfThem(price)}`,
+                    text: `${droneText(id)}. One job every ${shortTime(every)}, until ${duration(CONFIG.droneShiftMs)} after your last move${allOfThem(price)}`,
                 };
             });
             const chargers = onShelf(Object.keys(CHARGERS), (id) => R.isChargerOnSale(state, id)).map((id) => {
@@ -2416,7 +2424,7 @@
         const gene = R.inResearch(state)?.gene;
         put('lab-researching', gene ? `The lab is researching ${GENES[gene].name} level ${R.researched(state, gene) + 1}. You can start the next one when it's done.` : 'The lab is ready to research.');
         // The rare gene is a surprise until the chapter it's found in
-        const known = Object.keys(GENES).filter((id) => !GENES[id].rare || state.vines.won > 0 || state.chapter >= CONFIG.vineChapter);
+        const known = Object.keys(GENES).filter((id) => !GENES[id].rare || knowsVines());
         fillList(find('lab-research'), known, makeResearchItem, writeResearchItem);
     }
 
@@ -2654,15 +2662,12 @@
         if (isPlaying || globalBook) renderBook();
     });
 
-    /** Whether there's a page about the vines, which are a surprise until their chapter. */
-    const hasVinePage = () => state.chapter >= CONFIG.vineChapter || state.vines.won > 0;
-
     /** Whether each part of the book is there yet: the genes and the greenhouses from their chapters, and the night life once they've heard of the moles. */
     const HAS_PAGE = {
         crops: () => true,
         genes: () => state.chapter >= TREE.lab.chapter,
         night: () => isShown('mole'),
-        vines: hasVinePage,
+        vines: () => knowsVines(),
         glass: () => state.chapter >= TREE[HOUSE].chapter,
     };
     const BOOK_PARTS = Object.keys(HAS_PAGE); // in the order they're in
@@ -3244,7 +3249,7 @@
             say(`You got ${aOrAn(DRONES[id].name)}. It starts work in a moment.`);
             if (isFirst) {
                 const { jobs } = DRONES[id];
-                let how = ` ${DRONES[id].text}.`;
+                let how = ` ${droneText(id)}.`;
                 if (jobs.includes('p')) how = ' On each tile it plants the crop you last planted there again, with your seeds.';
                 else if (jobs.includes('f')) how = ' On each tile it puts the fertilizer you last put there again after the harvest, from yours.';
                 openTip('plan');
@@ -4749,7 +4754,7 @@
     function renderBuyout() {
         const isOpen = R.isBuyoutOpen(state);
         const opener = find('buyout-open');
-        if (isOpen && opener.hidden) openTip('buyout');
+        if (isOpen && opener.hidden && hasOwner()) openTip('buyout'); // it's just been unlocked. In Free play it's there from the start
         opener.hidden = !isOpen;
         if (!find('buyout').closest('dialog').open || !isOpen) return;
         chosenFarm ??= Math.max(0, CONFIG.farms.findIndex((farm, n) => !R.isFarmOwned(state, n)));
@@ -5158,6 +5163,7 @@
         const { queue, doneAt, waits } = state.machines[id];
         put(`goods-room-${id}`, `${number(queue.length)} / ${number(R.queueMost(state, id))}`);
         find(`goods-full-${id}`).hidden = !waits;
+        put(`goods-more-${id}`, R.isFree(state) ? 'in the Shop' : 'under Progress');
         find(`goods-idle-${id}`).hidden = queue.length > 0;
         let at = doneAt; // when each of them is done, if there's room for it all
         const doneTimes = new Map(queue.map((batch, n) => {
@@ -5175,7 +5181,7 @@
             ticket.querySelector('.farm-bar-fill').style.width = `${isFirst ? batchPart(id, now) * 100 : 0}%`;
             ticket.querySelector('button').hidden = isFirst;
         });
-        fillList(find(`goods-recipes-${id}`), WARES.filter((one) => GOODS[one].machine === id), makeRecipe, (card, one) => writeRecipe(card, one, now));
+        fillList(find(`goods-recipes-${id}`), WARES.filter((one) => GOODS[one].machine === id && !(TREE[one] && R.isGone(state, one))), makeRecipe, (card, one) => writeRecipe(card, one, now));
     }
 
     const SELL_SOME = 10; // the button beside the one that sells them all, as each one sold lowers the price
@@ -6099,7 +6105,7 @@
     function renderMarket() {
         if (!marketPopup.open) return;
         const now = clock();
-        const ids = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter); // what grows in the vines is a surprise until then
+        const ids = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || knowsVines()); // what grows in the vines is a surprise until then
         // The first time, it's the crop in the silo that's worth the most, or else the one that's planted now, or the first one
         quote ??= ids.filter((id) => state.silo[id] > 0).map((id) => [id, R.saleValue(state, id, state.silo[id], now)]).sort(([, a], [, b]) => b - a)[0]?.[0] ?? seedOf(seed)?.crop ?? ids[0];
         put('market-next', isMoving(now) ? `Prices move in ${duration(state.roundAt - now)}` : 'Prices move again after your next move');
@@ -6180,8 +6186,12 @@
         chosenThing = null; // there may be something better to unlock the next time
     });
 
-    /** Opens Progress, at that thing in the tree, or at the chapter without one. */
+    /** Opens Progress, at that thing in the tree, or at the chapter without one. In Free play that thing is in the Shop. */
     function openProgress(id = null) {
+        if (R.isFree(state)) {
+            openPopup('shop', 'farm', id);
+            return;
+        }
         showProgressTab(id ? 'unlock' : 'chapter');
         chosenThing = id;
         if (!progressPopup.open) progressPopup.showModal();
@@ -6450,7 +6460,7 @@
             }
         }
         const doneTasks = chapter ? finished.length : 1;
-        find('progress-open').hidden = !isShown('progress');
+        find('progress-open').hidden = !isShown('progress') || R.isFree(state);
         put('progress-count', chapter ? `Chapter ${state.chapter}` : 'All chapters');
         find('progress-fill').style.width = `${doneTasks / (chapter?.tasks.length ?? 1) * 100}%`;
         if (!progressPopup.open) return;
@@ -6489,7 +6499,6 @@
             row.querySelector('.farm-bar-fill').style.width = `${count / task.count * 100}%`;
         });
         const button = find('chapter-next');
-        find('ask').hidden = !settings.story;
         find('chapter-go').hidden = !chapter;
         button.disabled = !isDone;
         put('chapter-left', chapter ? `${doneTasks} of ${chapter.tasks.length} tasks done` : '');
@@ -6576,7 +6585,7 @@
     /**
      * The goal over the farm: {text, percent, button: what's on it, isOff: whether it can't be pressed, does: what it does}. It's the
      * first task of the chapter that isn't done, or starting the next chapter. When the task is to buy something the Shop sells,
-     * it's to save up for that, and the button buys it. Else the button opens where the task is done, or what has to be unlocked for it. After the last chapter it's the cheapest of More Land and Bigger Silo.
+     * it's to save up for that, and the button buys it. Else the button opens where the task is done, or what has to be unlocked for it. After the last chapter and in Free play it's the cheapest of More Land and Bigger Silo.
      */
     function goal() {
         const saveUp = (id, price, does) => {
@@ -6819,9 +6828,9 @@
     // to say in the chapter the player is in, says it a line at a time in the box over the tools, and goes home again. The game goes on meanwhile. Someone new
     // has him by the field through the first lessons in chapter 1, and then the tips for them (see "Tips") are his too. A talk that was said to the end is a move
     // ("told"), so nobody hears it twice, on any computer, and a game that's reset starts the story over. It's also what gives someone new their tools, and lets
-    // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js), so with him turned off that happens without a word. Under Progress the player can ask him about
+    // the weeds, the crows and the rest begin (`opens`, see "What a new player is shown" in farmRules.js). Under Progress the player can ask him about
     // the task they're on, which has his answer (help), and a tap on his house has him come out and say so. He also has a comment on everything they get there (says in the tree), and in the first chapters on a harvest with weeds
-    // around it (CONFIG.weedyTalk), which aren't in the save. And he talks them into more than the chapters ask for: see "More than the list" below. He can be turned off under Settings (Story mode): what he would have said meanwhile isn't said later
+    // around it (CONFIG.weedyTalk), which aren't in the save. And he talks them into more than the chapters ask for: see "More than the list" below. In Free play he isn't there at all
 
     const STORY = CONFIG.story;
     const talkBox = find('talk');
@@ -6926,31 +6935,32 @@
     /** What he could talk them into now, or undefined. In the first two chapters not before his lessons are over, as they need their coins for those. */
     function nextTempt() {
         const isLearning = !isShown('book') || (state.chapter === GUIDED && Boolean(taskLeft('sprinkler') || taskLeft('carrot')));
-        if (!settings.story || !settings.tips || isLearning || performance.now() - quietAt < TEMPT_MS) return undefined;
+        if (!hasOwner() || !settings.tips || isLearning || performance.now() - quietAt < TEMPT_MS) return undefined;
         return extras().find((id) => !settings.seen.includes(`tempt.${id}`) && state.coins >= R.unlockCost(state, id) * TEMPT_TIMES);
     }
 
     /** Whether it's time for that talk (not hello and late), and he hasn't said it yet. */
     function isDue(id) {
+        if (!hasOwner()) return false;
         const { chapter, when, unless, after, anytime, more } = STORY[id];
         if ((anytime ? chapter > state.chapter : chapter !== state.chapter) || id === 'hello' || id === 'late' || hasTold(id)) return false;
         if (after && !hasTold(after)) return false;
         if (more && !extras().length) return false;
-        if (when?.what === 'heart' && settings.story && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
+        if (when?.what === 'heart' && !settings.seen.includes(`vines${STORY_END}`)) return false; // the vines' own end comes first
         return (!when || isReachedBy(when)) && !(unless && isReachedBy(unless));
     }
 
     /** What there is to say now: its id in STORY, or null. The first time they meet it's hello, or late when they have played for a while. */
     function nextTalk() {
         const isOver = state.chapter > CHAPTERS.length;
-        if (settings.story && !isOver && !hasTold('hello') && !hasTold('late')) return state.chapter === 1 && state.harvests === 0 ? 'hello' : 'late';
+        if (hasOwner() && !isOver && !hasTold('hello') && !hasTold('late')) return state.chapter === 1 && state.harvests === 0 ? 'hello' : 'late';
         return Object.keys(STORY).find(isDue) ?? null;
     }
 
     /** Whether he stands by the field between two talks: in the first lessons in chapter 1, while there are tips to give. From chapter 2 he only comes when he has something to say. */
     function isStaying() {
         const last = state.told.filter((id) => STORY[id]?.chapter === state.chapter).at(-1); // the crow and the mole can come in between
-        return Boolean(settings.story && settings.tips && STORY[last]?.stays);
+        return Boolean(settings.tips && STORY[last]?.stays);
     }
 
     /** He comes over, and says those lines when he's there. isAtHome: he only comes out in front of his house. */
@@ -6964,13 +6974,13 @@
     /** He has something to say about that thing in the tree, which the player just got. Not when the story has a talk about it, as that comes now anyway. */
     function remarkOn(id) {
         const hasTalk = Object.keys(STORY).some((talkId) => STORY[talkId].when?.what === 'opened' && STORY[talkId].when.id === id && isDue(talkId));
-        if (settings.story && !hasTalk) remarks.push(TREE[id].says);
+        if (hasOwner() && !hasTalk) remarks.push(TREE[id].says);
     }
 
     /** The player harvested a crop with weeds around it. Not before he has told what weeds are, and a whole row of them while he's on about it is one time. */
     function sawWeedy() {
         const knowsWeeds = isShown('shovel') || talk?.id === 'weeds';
-        if (settings.story && state.chapter <= CONFIG.weedyTalk.until && knowsWeeds && !talk?.isWeedy) isWeedy = true;
+        if (hasOwner() && state.chapter <= CONFIG.weedyTalk.until && knowsWeeds && !talk?.isWeedy) isWeedy = true;
     }
 
     /** He asks them to remember the Weeder, or to get one. */
@@ -7075,8 +7085,7 @@
         lookedForTalk = now;
         const id = nextTalk();
         const tempt = nextTempt();
-        if (id && !settings.story) act('told', id);
-        else if (id && !isBusy) startTalk(id, STORY[id].lines);
+        if (id && !isBusy) startTalk(id, STORY[id].lines);
         else if (remarks.length && !isBusy) startTalk(null, remarks.splice(0)); // all of them in one talk, when they got more than one thing
         else if (isWeedy && !isBusy && R.isOpen(state, 'weeder')) startWeedyTalk(); // the shop has it once he has told about it, which comes first
         else if (tempt && !isBusy) {
@@ -7108,8 +7117,8 @@
     ];
     let calls = 0; // how many times they have
 
-    /** Whether a tap on his house, while he's in it, gets him out: not before they have Progress, or when he's turned off, as there's no button to ask him with then. */
-    const canCallOwner = () => settings.story && isShown('progress') && !talk;
+    /** Whether a tap on his house, while he's in it, gets him out: not before they have Progress, where the button to ask him is. */
+    const canCallOwner = () => hasOwner() && isShown('progress') && !talk;
 
     /** The player taps his house: he comes out and says how to ask him. */
     function callOwner() {
@@ -7202,7 +7211,7 @@
 
     /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press, tab: which of the Shop's it's for, ware: what to put on its counter, anywhere: the tile can be tapped from afar}. */
     function nextStep() {
-        const isNew = settings.tips && !Object.hasOwn(state.milestones, 'sprinkler2') && closestTile((tile) => tile.sprinkler) === -1;
+        const isNew = settings.tips && !R.isFree(state) && !Object.hasOwn(state.milestones, 'sprinkler2') && closestTile((tile) => tile.sprinkler) === -1;
         if (tool === 'sprinkler') {
             return { text: 'Tap the tile to put the sprinkler on. It keeps the 8 tiles around it wet.', tile: isNew ? bestForSprinkler() : -1 };
         }
@@ -7274,7 +7283,7 @@
     const withTool = (name, tile, text, choose) => (tool === name ? { text, tile } : { text: choose, press: name });
 
     /** Whether Niels is about to say what to do next, so the arrow doesn't get there before him. It's there for his last line about the rest of the field, which is what it points at. */
-    const isNielsFirst = () => settings.story && (isDue('planted') || (isDue('rest') && !isLastLine('rest')));
+    const isNielsFirst = () => isDue('planted') || (isDue('rest') && !isLastLine('rest'));
 
     /** To choose a seed, for someone new with nothing selected: the wheat, or what they have. Or to get some first. */
     function seedStep() {
@@ -7312,7 +7321,7 @@
 
     /** The cheapest thing someone new could unlock, or buy for the chapter's tasks: a step for newStep(), with its price. Only what Niels asks for, while he goes through the tasks. */
     function nextWish() {
-        const isAboutToAsk = settings.story && isDue('radishes') && !isLastLine('radishes'); // the ring waits for him, as the arrow does (isNielsFirst())
+        const isAboutToAsk = isDue('radishes') && !isLastLine('radishes'); // the ring waits for him, as the arrow does (isNielsFirst())
         const isWanted = (id) => {
             if (state.chapter === GUIDED) return taskLeft(id);
             return state.chapter !== 1 || (!isWheatFirst() && (!taskLeft('radish') || (id === 'radish' && hasSeenTask(id) && !isAboutToAsk)));
@@ -7633,11 +7642,6 @@
             settings[name] = box.checked;
             if (name === 'tips' && box.checked) settings.seen = settings.seen.filter((what) => what.startsWith('vines')); // turned on again: all of them, from the start. The story isn't told twice
             saveSettings();
-            if (name === 'story' && !box.checked) {
-                remarks = [];
-                isWeedy = false;
-                if (talk) endTalk();
-            }
             renderSettings();
             playMusic();
             playSounds();
@@ -7814,7 +7818,8 @@
     // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, with another android at work on its own farm there (title, farmTitle.js), while the
     // player's is on its way from the server. Theirs is shown when they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
-    // Quit asks where to go then: to the start screen (quitToTitle()) or to the Games page. On the start screen it's a link to the Games page
+    // Quit asks where to go then: to the start screen (quitToTitle()) or to the Games page. On the start screen it's a link to the Games page. New game
+    // asks how to play: in story mode or in Free play (see that in farmRules.js), which is locked until they've finished chapter CONFIG.freeAfter on one of their farms
     //
     // The Global Collection is a small book in the corner, only on the start screen, and opens the book with the stickers of all their farms (see "The Collection Book").
     //
@@ -7833,31 +7838,40 @@
     const SAVED_AT = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); // "27 Dec, 14:30"
     let menuNote = ''; // what the menu has to say itself: that it's on its way to another farm, or that it couldn't
     const MENU_KEY = `hbHubFarmMenu:${root.dataset.user}`;
-    const known = { farm: null, slots: null }; // farm: what farmNow() says. slots: as slots below
+    const known = { farm: null, slots: null, isFreeOpen: false }; // farm: what farmNow() says. slots and isFreeOpen: as below
     try {
         const kept = JSON.parse(localStorage.getItem(MENU_KEY)) ?? {};
         if (kept.farm && ['chapter', 'coins', 'slot'].every((key) => Number.isSafeInteger(kept.farm[key]))) known.farm = kept.farm;
         if (kept.slots && Object.values(kept.slots).every((one) => ['chapter', 'coins', 'played'].every((key) => Number.isSafeInteger(one[key])) && !Number.isNaN(Date.parse(one.saved)))) known.slots = kept.slots;
+        known.isFreeOpen = kept.isFreeOpen === true;
     } catch {
         // no storage, or it's broken: they wait for the server, as the first time
     }
     let slots = known.slots; // {number: what's in it} as the server said it last, or null when it never has in this browser
+    let isFreeOpen = known.isFreeOpen; // whether they can start a game in Free play, also as the server said it last
     let wanted = null; // what to do once the farm is here, when something was pressed before that
     let slotsFor = 'load'; // or 'save': what the slots were opened for
     let isBusy = false; // saving in a slot, or on the way to another farm
-    let isAsking = false; // Quit was pressed while playing: "Where to?" is there instead of the words
+    let asking = null; // the question that's there instead of the words: "where" after Quit was pressed while playing, "mode" after New game, or null
+    const QUESTIONS = { where: 'menu-quit', mode: 'menu-new' }; // and the word that asks it
 
     /** Nothing has been done on this farm yet, so there's nothing to continue and nothing to lose. */
-    const isUntouched = () => state.told.length === 0 && state.sown === 0 && state.coins === 0 && state.chapter === 1; // the last two for one an admin has moved forward
+    const isUntouched = () => state.told.length === 0 && state.sown === 0 && state.coins === 0 && (state.chapter === 1 || R.isFree(state)); // the last two for one an admin has moved forward
 
     /** What the menu has to know about their farm: as it is, or as it was the last time in this browser until it's here. null when that isn't known either. */
-    const farmNow = () => (state ? { chapter: state.chapter, coins: state.coins, slot: state.slot, isNew: isUntouched() } : known.farm);
+    const farmNow = () => (state ? { mode: state.mode, chapter: state.chapter, coins: state.coins, slot: state.slot, isNew: isUntouched() } : known.farm);
+
+    /** Whether they can start a game in Free play. The server only knows about the chapter they've just finished once it's saved. */
+    const canPlayFree = () => isFreeOpen || Boolean(state && !R.isFree(state) && state.chapter > CONFIG.freeAfter);
+
+    /** How far a farm is, as the server and this page both know it: "Chapter 3", or that it has no chapters. */
+    const farOf = ({ mode, chapter }) => (mode === 'free' ? 'Free play' : chapter > CHAPTERS.length ? 'Every chapter done' : `Chapter ${chapter}`);
 
     /** Keeps what the menu shows for the next time. */
     function keepKnown() {
         if (!state || !(isPlaying || isAtStart)) return; // played somewhere else, which knows better
         try {
-            localStorage.setItem(MENU_KEY, JSON.stringify({ farm: farmNow(), slots }));
+            localStorage.setItem(MENU_KEY, JSON.stringify({ farm: farmNow(), slots, isFreeOpen: canPlayFree() }));
         } catch {
             // no storage: the next time they wait for the server
         }
@@ -7880,13 +7894,17 @@
         const farm = farmNow();
         const isNew = isAtStart && farm !== null && farm.isNew;
         put('menu-go-text', isAtStart ? 'Continue' : 'Resume');
-        put('menu-now', farm && !isNew ? `${farm.chapter > CHAPTERS.length ? 'Every chapter done' : `Chapter ${farm.chapter}`} · ${plural(farm.coins, 'coin')}` : '');
+        put('menu-now', farm && !isNew ? `${farOf(farm)} · ${plural(farm.coins, 'coin')}` : '');
         find('menu-go').closest('li').hidden = isNew;
         for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
         for (const name of ['menu-leave-plank', 'menu-collection']) find(name).hidden = !isAtStart;
-        menu.classList.toggle('is-asking', isAsking);
+        menu.classList.toggle('is-asking', asking !== null);
+        for (const name of Object.keys(QUESTIONS)) find(`menu-${name}`).classList.toggle('is-asked', asking === name);
+        const isFreeLocked = !canPlayFree();
+        find('menu-free').setAttribute('aria-disabled', String(isFreeLocked)); // it can still be pointed at, so its reason is read aloud too
+        put('menu-free-more', isFreeLocked ? `Finish chapter ${CONFIG.freeAfter} to unlock it` : 'Everything unlocked, no story');
         for (const name of ['menu-go', 'menu-new', 'menu-load', 'menu-collection']) find(name).disabled = isBusy || wanted !== null;
-        for (const name of ['menu-save', 'menu-title']) find(name).disabled = isBusy;
+        for (const name of ['menu-save', 'menu-title', 'menu-story', 'menu-free']) find(name).disabled = isBusy;
         find('menu-go').classList.toggle('is-first', !isNew);
         find('menu-new').classList.toggle('is-first', isNew);
         pointAt(pointedWord); // the first one can be another now
@@ -7894,7 +7912,7 @@
 
     const wood = find('menu-wood');
     let pointedWord = null; // the word it's on, or null for the first one
-    const firstWord = () => find(isAsking ? 'menu-where' : 'menu-words').querySelector('.is-first');
+    const firstWord = () => find(asking ? `menu-${asking}` : 'menu-words').querySelector('.is-first');
 
     const GLIDE_MS = 260; // how long the plank is on its way
     const GLIDE_PULL = 0.03; // how hard the word pulls at it, per ms: half of the way is done in 56 ms
@@ -7956,7 +7974,7 @@
 
     function openMenu() {
         menuNote = '';
-        isAsking = false;
+        asking = null;
         pointedWord = null;
         mouseMoved = 0;
         renderMenu();
@@ -7967,10 +7985,11 @@
         }
     }
 
-    /** Asks where to go, or goes back to the menu's own words. */
-    function askWhere(isOn) {
-        isAsking = isOn;
-        const word = find(!isOn ? 'menu-quit' : isBusy ? 'menu-leave' : 'menu-title'); // while another farm is on its way there's only one of them
+    /** Asks one of QUESTIONS, or goes back to the menu's own words with null. */
+    function ask(question) {
+        const word = !question ? find(QUESTIONS[asking]) : question === 'where' && isBusy ? find('menu-leave') // while another farm is on its way there's only one of them
+            : find(`menu-${question}`).querySelector('.is-first');
+        asking = question;
         pointedWord = word;
         renderMenu();
         word.focus({ preventScroll: true });
@@ -8062,8 +8081,9 @@
             isSending = false;
             isBusy = false;
             const isGone = error.message === 'emptySlot'; // what was known about the slots is old
-            menuNote = isGone ? 'There is no farm in that slot any more.' : 'Couldn\'t load that farm. Please try again.';
-            if (isGone) readSlots();
+            const isLocked = error.message === 'freeLocked';
+            menuNote = isGone ? 'There is no farm in that slot any more.' : isLocked ? `Finish chapter ${CONFIG.freeAfter} in story mode to unlock Free play.` : 'Couldn\'t load that farm. Please try again.';
+            if (isGone || isLocked) readSlots();
             renderMenu();
             setStatus('');
         }
@@ -8099,7 +8119,7 @@
             const isOwn = Boolean(one) && farmNow()?.slot === n + 1;
             row.classList.toggle('is-empty', !one);
             row.querySelector('.farm-slot-now').hidden = !isOwn || isAtStart;
-            row.querySelector('h3').textContent = slots === null ? '…' : !one ? 'Empty' : chapter ? `Chapter ${one.chapter}: ${chapter.name}` : 'Every chapter done';
+            row.querySelector('h3').textContent = slots === null ? '…' : !one ? 'Empty' : `${farOf(one)}${chapter && one.mode !== 'free' ? `: ${chapter.name}` : ''}`;
             row.querySelector('p').textContent = one ? `${plural(one.coins, 'coin')} · played ${duration(Math.floor(one.played / 60000) * 60000)} · saved ${SAVED_AT.format(new Date(one.saved))}` : '';
             button.textContent = slotsFor === 'load' ? (isOwn ? 'Continue' : 'Load') : isOwn ? 'Save now' : one ? 'Save over' : 'Save here';
             button.setAttribute('aria-label', `${button.textContent}: slot ${n + 1}`);
@@ -8112,8 +8132,11 @@
         try {
             const response = await fetch(SLOTS_URL, { headers: { Accept: 'application/json' } });
             if (!response.ok) throw new Error('HTTP ' + response.status);
-            slots = Object.fromEntries((await response.json()).slots.map((one) => [one.slot, one]));
+            const answer = await response.json();
+            slots = Object.fromEntries(answer.slots.map((one) => [one.slot, one]));
+            isFreeOpen = answer.isFreeOpen;
             keepKnown();
+            if (asking === 'mode') renderMenu();
         } catch {
             put('slots-status', 'Couldn\'t get your save slots. Close this and try again.');
         }
@@ -8181,27 +8204,36 @@
     find('menu-collection').addEventListener('click', getCollection);
     find('menu-open').addEventListener('click', openMenu);
     find('menu-go').addEventListener('click', () => (isAtStart ? whenLoaded(play) : menu.close()));
-    find('menu-new').addEventListener('click', () => {
+
+    /** Starts a new farm in that mode. */
+    function newFarm(mode) {
         replaceFarm('Start a new farm?', () => {
-            if (isUntouched()) find('menu-go').click(); // they have a new one
-            else changeFarm({ action: 'new' });
+            if (asking) ask(null); // back to the words, which say that it's on its way
+            if (isUntouched() && state.mode === mode) find('menu-go').click(); // they have a new one
+            else changeFarm({ action: 'new', mode });
         });
+    }
+
+    find('menu-new').addEventListener('click', () => ask('mode'));
+    find('menu-story').addEventListener('click', () => newFarm('story'));
+    find('menu-free').addEventListener('click', () => {
+        if (canPlayFree()) newFarm('free');
     });
     find('menu-save').addEventListener('click', () => openSlots('save'));
     find('menu-load').addEventListener('click', () => openSlots('load'));
     menu.addEventListener('click', (event) => {
         if (event.target !== menu || isAtStart) return;
-        if (isAsking) askWhere(false); // beside the words
+        if (asking) ask(null); // beside the words
         else menu.close();
     });
     menu.addEventListener('keydown', (event) => { // the key itself, as the browser doesn't always let a page stop a dialog's cancel event
-        if (event.key !== 'Escape' || !isAsking) return;
+        if (event.key !== 'Escape' || !asking) return;
         event.preventDefault();
-        askWhere(false);
+        ask(null);
     });
-    find('menu-quit').addEventListener('click', () => askWhere(true));
+    find('menu-quit').addEventListener('click', () => ask('where'));
     find('menu-title').addEventListener('click', quitToTitle);
-    find('menu-back').addEventListener('click', () => askWhere(false));
+    for (const button of menu.querySelectorAll('[data-farm-menu-back]')) button.addEventListener('click', () => ask(null));
     menu.addEventListener('focusin', (event) => {
         if (event.target !== find('menu-collection')) pointAt(event.target.closest('.farm-plank')); // the book in the corner isn't a word, so the plank stays where it is
     });
@@ -8684,7 +8716,7 @@
     /** The first save's answer is here: the farm is played, unless the start screen is still there (then play() comes later, or now when they've pressed something already). */
     function start() {
         for (const key of leftKeys) localStorage.removeItem(key); // only there when storage works
-        if (!state.told.length && !state.sown) { // a new game, or one that was reset: the lessons start over, and so do the tips
+        if (hasOwner() && !state.told.length && !state.sown) { // a new game, or one that was reset: the lessons start over, and so do the tips. Free play has no lessons, so there it's only the tips they haven't had yet
             settings.seen = [];
             saveSettings();
         }

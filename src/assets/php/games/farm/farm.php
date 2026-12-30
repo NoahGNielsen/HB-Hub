@@ -340,14 +340,14 @@ const HBHUB_FARM_OUTDOORS = ['giantSprinkler', 'panel', 'turbine'];
 // costs: the price of the 1st, 2nd... one of that kind, and there are no
 // more after the last. The id is also the name of its icon in icons.svg, and its colour on the farm is in farmScene.js
 // (DRONE). clears: it also tills where a crop has wilted (not a sick one), which takes the crop away as the shovel would and
-// is one t job, so the tile can be planted again. The prices and speeds are first picks, not tuned with the sim yet.
+// is one t job, so the tile can be planted again. freeText: its text in Free play, which has no vines. The prices and speeds are first picks, not tuned with the sim yet.
 const HBHUB_FARM_DRONES = [
     'drone' => ['name' => 'Farm Drone', 'text' => 'Harvests, tills, plants and waters, whatever a tile needs next', 'jobs' => ['h', 't', 'p', 'w'], 'every' => 3000, 'costs' => [3000, 4500, 6750, 10000, 15000, 22500]],
     'harvestDrone' => ['name' => 'Harvester Drone', 'text' => 'Only harvests, twice as fast as a Farm Drone', 'jobs' => ['h'], 'every' => 1500, 'costs' => [6000, 9000, 13500, 20250, 30000]],
     'plantDrone' => ['name' => 'Planter Drone', 'text' => 'Only plants, twice as fast as a Farm Drone', 'jobs' => ['p'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
     'tillDrone' => ['name' => 'Tiller Drone', 'text' => 'Only tills, also where a crop has wilted, twice as fast as a Farm Drone', 'jobs' => ['t'], 'clears' => true, 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
     'waterDrone' => ['name' => 'Water Drone', 'text' => 'Only waters, twice as fast as a Farm Drone', 'jobs' => ['w'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
-    'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up, and cuts vines', 'jobs' => ['x', 'v'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
+    'weedDrone' => ['name' => 'Weeder Drone', 'text' => 'Pulls the weeds as soon as they come up, and cuts vines', 'freeText' => 'Pulls the weeds as soon as they come up', 'jobs' => ['x', 'v'], 'every' => 1500, 'costs' => [4000, 6000, 9000, 13500, 20250]],
     'feedDrone' => ['name' => 'Fertilizer Drone', 'text' => 'On each tile, puts the fertilizer you planned there, or last put there yourself, and tiles with a crop go first. With a Purge Tank it also stops sickness', 'jobs' => ['f', 'k'], 'every' => 1500, 'costs' => [5000, 7500, 11250, 17000, 25000]],
 ];
 // The drones' shift: how long they go on after the player's last move, also with the game closed. Then they wait until the
@@ -715,6 +715,14 @@ const HBHUB_FARM_CHAPTERS = [
     ]],
 ];
 const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn't say which one the player has been told about (chapterSeen)
+
+// Free play (the owner's idea): the other way to play, chosen when a new game is started ("mode" in the save, 'story' or 'free'). There are no chapters, no story,
+// nothing under Progress and no vines. Everything in the tree below is unlocked from the start (hbHubFarmFreePlay()), but for what's in the vines' chapter, and
+// the upgrades are bought in the Shop, whatever they need in the tree. FREE_AFTER: the chapter that has to be finished on some farm in story mode
+// before it can be started. Not the last one, as there will be more. FREE_START: the upgrades the farm has from the start, the first level of each.
+const HBHUB_FARM_MODES = ['story', 'free'];
+const HBHUB_FARM_FREE_AFTER = 10;
+const HBHUB_FARM_FREE_START = ['truck', 'lab', 'purgeTank', 'mill', 'press', 'kitchen'];
 
 // The story: Niels, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
 // line at a time in a box with his face (see "Niels" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
@@ -1629,6 +1637,9 @@ function hbHubFarmConfig(): array
         'story' => HBHUB_FARM_STORY,
         'weedyTalk' => HBHUB_FARM_WEEDY_TALK,
         'tree' => HBHUB_FARM_TREE,
+        'freeAfter' => HBHUB_FARM_FREE_AFTER,
+        'freeStart' => HBHUB_FARM_FREE_START,
+        'shown' => HBHUB_FARM_SHOWN,
         'drones' => HBHUB_FARM_DRONES,
         'genes' => HBHUB_FARM_GENES,
         'researchMs' => HBHUB_FARM_RESEARCH_MS,
@@ -1915,6 +1926,40 @@ function hbHubFarmHas(array $state, string $id): int
 function hbHubFarmWears(array $state, string $what): bool
 {
     return !in_array($what, $state['off'], true) && ($what === 'light' || hbHubFarmHas($state, $what) > 0);
+}
+
+// ----- Free play (see that in farmRules.js, and HBHUB_FARM_MODES)
+
+function hbHubFarmIsFree(array $state): bool
+{
+    return $state['mode'] === 'free';
+}
+
+/**
+ * Whether that part of the tree isn't in the game: what's for the vines, in Free play.
+ */
+function hbHubFarmIsGone(array $state, string $id): bool
+{
+    return hbHubFarmIsFree($state) && HBHUB_FARM_TREE[$id]['chapter'] === HBHUB_FARM_VINE_CHAPTER;
+}
+
+/**
+ * Gives a farm in Free play all it has from the start. Also each time it's loaded, so it gets what an update adds: it's always past the last chapter,
+ * however many there are.
+ */
+function hbHubFarmFreePlay(array &$state): void
+{
+    $state['chapterSeen'] = count(HBHUB_FARM_CHAPTERS);
+    $state['chapter'] = $state['chapterSeen'] + 1;
+    $state['shown'] = HBHUB_FARM_SHOWN;
+    foreach (HBHUB_FARM_TREE as $id => $node) {
+        if (isset($node['cost']) && !hbHubFarmIsGone($state, $id)) {
+            $state['opened'][$id] ??= 0;
+        }
+    }
+    foreach (HBHUB_FARM_FREE_START as $id) {
+        $state['bought'][$id] ??= 1;
+    }
 }
 
 // ----- What a new player is shown (see that in farmRules.js, and HBHUB_FARM_SHOWN)
@@ -7235,7 +7280,7 @@ function hbHubFarmMoveSeen(array &$state): ?string
 function hbHubFarmMoveTold(array &$state, mixed $id): ?string
 {
     $talk = is_string($id) ? HBHUB_FARM_STORY[$id] ?? null : null;
-    if ($talk === null || $talk['chapter'] > $state['chapter']) {
+    if ($talk === null || $talk['chapter'] > $state['chapter'] || hbHubFarmIsFree($state)) {
         return 'noTalk';
     }
     if (in_array($id, $state['told'], true)) {
@@ -7485,20 +7530,20 @@ function hbHubFarmMoveChapter(array &$state): ?string
 }
 
 /**
- * ["unlock", id]: unlock that part of the tree, or get an upgrade's next level. The truck brings the first contracts to
+ * ["unlock", id]: unlock that part of the tree, or get an upgrade's next level, which is also how the Shop sells them in Free play. The truck brings the first contracts to
  * choose from.
  */
 function hbHubFarmMoveUnlock(array &$state, mixed $id): ?string
 {
     $node = is_string($id) ? HBHUB_FARM_TREE[$id] ?? null : null;
-    $price = $node !== null ? hbHubFarmUnlockCost($state, $id) : null;
+    $price = $node !== null && !hbHubFarmIsGone($state, $id) ? hbHubFarmUnlockCost($state, $id) : null;
     if ($price === null) {
         return 'soldOut';
     }
     if ($node['chapter'] > $state['chapter']) {
         return 'laterChapter';
     }
-    if (!array_all($node['needs'], static fn (string $other): bool => hbHubFarmIsReached($state, $other))) {
+    if (!hbHubFarmIsFree($state) && !array_all($node['needs'], static fn (string $other): bool => hbHubFarmIsReached($state, $other))) {
         return 'needsOther';
     }
     if ($state['coins'] < $price) {
@@ -7638,12 +7683,12 @@ function hbHubFarmMoveBin(array &$state, mixed $id): ?string
 // ----- The game
 
 /**
- * A new game. What its parts are is at the top of farmRules.js.
+ * A new game, in one of HBHUB_FARM_MODES. What its parts are is at the top of farmRules.js.
  */
-function hbHubFarmNewState(int $seed, int $now): array
+function hbHubFarmNewState(int $seed, int $now, string $mode = 'story'): array
 {
     $state = [
-        'version' => HBHUB_FARM_VERSION, 'seed' => $seed, 'time' => $now,
+        'version' => HBHUB_FARM_VERSION, 'mode' => $mode, 'seed' => $seed, 'time' => $now,
         'coins' => 0, 'earned' => 0, 'rest' => 0, 'income' => ['n' => 0, 'now' => 0, 'before' => 0],
         'chapter' => 1, 'chapterSeen' => 1, 'since' => [], 'told' => [], 'shown' => [], 'opened' => [], 'picked' => [],
         'bought' => [], 'seeds' => [], 'fertilisers' => [], 'silo' => [], 'tasty' => [], 'poor' => [],
@@ -7671,11 +7716,17 @@ function hbHubFarmNewState(int $seed, int $now): array
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [], 'loadedAt' => 0, 'slot' => 0,
     ];
+    if ($mode === 'free') {
+        hbHubFarmFreePlay($state);
+    }
     hbHubFarmOpenTiles($state);
     hbHubFarmOpenMarket($state);
     hbHubFarmNextGolden($state, $now);
     hbHubFarmNextCrow($state, $now + HBHUB_FARM_CROW_FIRST_MS);
     hbHubFarmWeatherTurn($state);
+    if ($mode === 'free') {
+        hbHubFarmNewOffers($state); // it has the truck
+    }
     return $state;
 }
 
@@ -7861,7 +7912,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
             $state['vines']['back'][$n]['at'] = $one['at'] + $later;
         }
     }
-    if ($state['vines']['plant'] === null && $state['chapter'] >= HBHUB_FARM_VINE_CHAPTER) {
+    if ($state['vines']['plant'] === null && $state['chapter'] >= HBHUB_FARM_VINE_CHAPTER && !hbHubFarmIsFree($state)) {
         hbHubFarmStartVines($state);
     }
     foreach (array_keys($state['drones']) as $n) {
@@ -8003,8 +8054,11 @@ function hbHubFarmNormalize(array $saved): array
     if (($saved['version'] ?? 1) < 2) {
         $saved = hbHubFarmRenumber($saved);
     }
-    $new = hbHubFarmNewState((int) $saved['seed'], (int) $saved['time']);
+    $new = hbHubFarmNewState((int) $saved['seed'], (int) $saved['time'], $saved['mode'] ?? 'story'); // from before there was Free play it's story mode
     $state = ['version' => HBHUB_FARM_VERSION] + array_intersect_key($saved, $new) + $new;
+    if (hbHubFarmIsFree($state)) {
+        hbHubFarmFreePlay($state);
+    }
     foreach (['farms', 'factories', 'stores', 'pricesBefore', 'prices'] as $key) {
         $state[$key] += $new[$key]; // ones that are new in the market
     }

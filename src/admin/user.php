@@ -831,7 +831,8 @@ $adminChats = adminChats($db, $targetId);
 $adminWallet = adminWallet($db, $targetId);
 $adminTransactions = adminTransactions($db, $targetId, ADMIN_TRANSACTIONS_SHOWN);
 $adminGames = hbHubGameProgress($db, $targetId); // game => how much it has saved, 0 for nothing
-$adminFarmChapter = $adminCanSkip ? hbHubFarmSavedChapter($db, $targetId) : null; // in Growth out of hand, null for no game
+$adminFarm = $adminCanSkip ? hbHubFarmSavedGame($db, $targetId) : null; // in Growth out of hand, null for no game
+$adminFarmChapter = $adminFarm['chapter'] ?? null;
 $adminAttachments = adminAttachments($db, $targetId);
 $adminTicketsUsed = array_sum(array_map(fn (array $attachment): int => (int) $attachment['attachmentTickets'], $adminAttachments));
 $adminTicketsExtra = (int) $target['userAttachmentTicketsExtra'];
@@ -1588,7 +1589,9 @@ $adminMessageCounts = $statement->fetch();
                     <?php if ($adminCanSkip): ?>
                         <hr class="settings-divider">
                         <!-- Growth out of hand: forward to a later chapter (assets/php/games/farm/skip.php) -->
-                        <?php if (($adminFarmChapter ?? 1) > count(HBHUB_FARM_CHAPTERS)): ?>
+                        <?php if ($adminFarm !== null && hbHubFarmIsFree($adminFarm)): ?>
+                            <p class="settings-hint">Their farm in Growth out of hand is in Free play, which has no chapters to move them forward to.</p>
+                        <?php elseif (($adminFarmChapter ?? 1) > count(HBHUB_FARM_CHAPTERS)): ?>
                             <p class="settings-hint">They've finished every chapter of Growth out of hand, so there's nowhere to move them forward to.</p>
                         <?php else: ?>
                             <form action="/admin/user?user=<?= $targetId ?>#games" method="post"

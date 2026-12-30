@@ -555,19 +555,21 @@ function hbHubGamesHomePuzzle(string $game, ?array $current, array $levels, call
 }
 
 /**
- * The user's farm in Growth out of hand, with the chapter they're in. A save from before there were chapters has none
+ * The user's farm in Growth out of hand, with the chapter they're in, or that it's in Free play. A save from before there were chapters has none
  * until the game is opened again.
  */
 function hbHubGamesHomeFarm(PDO $db, int $userId): array
 {
-    // Only the chapter, as the whole farm is a lot of JSON
-    $statement = $db->prepare('SELECT saveState->>\'$.chapter\' FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
+    // Only those two, as the whole farm is a lot of JSON
+    $statement = $db->prepare('SELECT saveState->>\'$.chapter\', saveState->>\'$.mode\' FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
     $statement->execute([$userId]);
-    $chapter = $statement->fetchColumn();
-    if ($chapter === false) {
+    $row = $statement->fetch(PDO::FETCH_NUM);
+    if (!$row) {
         return [];
     }
+    [$chapter, $mode] = $row;
     $detail = match (true) {
+        $mode === 'free' => 'Free play',
         (int) $chapter < 1 => 'Your farm',
         (int) $chapter > count(HBHUB_FARM_CHAPTERS) => 'All chapters done', // one more than there are after the last
         default => 'Chapter ' . (int) $chapter,
