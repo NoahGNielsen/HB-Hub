@@ -722,8 +722,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                     <section id="children" aria-labelledby="privacy-children">
                         <h2 id="privacy-children">10. Børn og unge</h2>
                         <p>
-                            HB Hub er lavet til elever på HTX og er ikke rettet mod børn under 13 år. Vi spørger ikke om din alder
-                            og ved derfor ikke, hvor gammel du er.
+                            HB Hub er lavet til elever på HTX og er ikke rettet mod børn under 13 år. Du skal være fyldt 13 år for at
+                            have en konto (se <a href="/legal/terms#eligibility">vilkårene</a>). Vi spørger ikke om din alder og ved
+                            derfor ikke, hvor gammel du er.
                         </p>
                         <p>
                             Er du under 15 år, skal en forælder eller værge godkende det, før du siger ja til noget, der kræver
