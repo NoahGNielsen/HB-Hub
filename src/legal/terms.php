@@ -415,10 +415,14 @@ function termsNumber(int $number): string
                         </p>
                         <p>
                             Admins afgør, hvad der er en overtrædelse, også i tilfælde, som disse vilkår ikke nævner.
+                            </p>
+                        <p>
+                            HB Hub er en gratis tjeneste, og ingen har krav på en konto.
                             <strong>
-                                Admins kan når som helst og uden varsel eller begrundelse udelukke, spøgelsesudelukke eller slette
-                                enhver konto eller træffe enhver anden af ovenstående foranstaltninger.
+                                Vi kan til enhver tid vælge ikke længere at stille HB Hub til rådighed for en person. Det sker ved,
+                                at vi udelukker eller sletter kontoen.
                             </strong>
+                            Det kan også ske uden varsel, fx for at beskytte andre brugere eller siden.
                         </p>
                         <h3>Klager</h3>
                         <p>
