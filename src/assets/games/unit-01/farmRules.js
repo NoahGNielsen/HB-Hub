@@ -2564,7 +2564,7 @@
         /** What an outbreak can ask for now, as far as the player can make it. Fibre comes from the vines, and from Vine Berries once they're gone. */
         const outbreakAsks = (s) => Object.keys(CONFIG.outbreakAsks).filter((id) => isLoose(id) || (isGood(id) ? canMake(s, id) : isReached(s, id)));
 
-        /** What one of the things an outbreak asks for is worth: what it sells for, or what a fence costs to build. */
+        /** What one of the things an outbreak asks for is worth: what it sells for, or what a fence costs to build on the player's own farm. */
         const outbreakWorth = (id) => (isLoose(id) ? CONFIG.loose[id].sells : isGood(id) ? GOODS[id].sells : CONFIG.vineFenceCost);
 
         /** One of the other farms has an outbreak: one the player hasn't bought, unless they have them all. Each job is for something else until everything has been asked for. */
@@ -3931,20 +3931,19 @@
                 return { coins: -fine };
             },
 
-            // ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. The fences are paid for with what they cost to build: coins, or fibre
-            // when the move says so. The last job also pays the bonus, and then it's over
+            // ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. Fences are only built with fibre, never paid for with coins,
+            // and the move has to say so. The last job also pays the bonus, and then it's over
             help(s, n, pay = null) {
                 if (!s.outbreak) return no('noOutbreak');
                 const job = Number.isInteger(n) ? s.outbreak.jobs[n] : undefined;
                 if (!job || ![null, 'fibre'].includes(pay)) return no('unknown');
                 if (job.done) return no('isDelivered');
                 const { id, count } = job;
-                let paid = {};
                 if (isGood(id) || isLoose(id)) {
                     if ((keptIn(s, id)[id] ?? 0) < count) return no('tooFew');
                     takeOut(s, id, count);
                 } else {
-                    paid = payFence(s, pay === 'fibre', count);
+                    const paid = pay === 'fibre' ? payFence(s, true, count) : no('onlyFibre');
                     if (paid.no) return paid;
                 }
                 const { farm, jobs, bonus } = s.outbreak;
@@ -3958,7 +3957,7 @@
                 const pays = job.pays + (isWhole ? bonus : 0);
                 earn(s, pays);
                 s.outbreaks.got += pays;
-                return { farm, pays, isWhole, cost: -(paid.coins ?? 0) };
+                return { farm, pays, isWhole };
             },
 
             // ["b", id]: buy the next one of it in the shop: More Land, the Weeder, or something to put down, once that's unlocked. A

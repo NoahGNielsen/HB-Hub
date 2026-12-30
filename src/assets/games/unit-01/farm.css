@@ -6766,14 +6766,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   flex: 1;
 }
 
-.farm-job-buttons {
-  display: grid;
-  grid-area: 1 / 2 / 3 / 3;
-  gap: 6px;
-}
-
-.farm-order-stub .farm-job-buttons .casino-btn {
-  grid-area: auto;
+.farm-job .farm-order-terms {
+  grid-column: 1; /* also when it's delivered, and there's no button beside it any more */
 }
 
 .farm-job.is-done {

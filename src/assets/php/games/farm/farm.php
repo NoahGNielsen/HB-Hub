@@ -593,8 +593,8 @@ const HBHUB_FARM_REPUTATION_PAY = 700;
 // then it's quiet for OUTBREAK_WAIT ([fewest, most]) rounds: long, so it never becomes a stream of them. OUTBREAK_FIRST: how many rounds after that
 // wave the first one is. OUTBREAK_ASKS: what they can ask for, as far as the player can make it: id => [fewest, most, times what], so
 // [1, 3, 10] is 10, 20 or 30. OUTBREAK_PAY: what a job pays, in thousandths of what the things in it sell for, or a fence costs to build.
-// Contracts pay CONTRACT_PAY, and up to REPUTATION_PAY more. OUTBREAK_BONUS: what doing all of them pays on top, in thousandths of the jobs' pay
-// together. All of it is untuned first picks.
+// The fences in a job are only built with fibre, VINE_FENCE_FIBRE for each. Contracts pay CONTRACT_PAY, and up to REPUTATION_PAY more.
+// OUTBREAK_BONUS: what doing all of them pays on top, in thousandths of the jobs' pay together. All of it is untuned first picks.
 const HBHUB_FARM_OUTBREAK_WAVE = 3;
 const HBHUB_FARM_OUTBREAK_FIRST = 3;
 const HBHUB_FARM_OUTBREAK_JOBS = [3, 5];
@@ -5265,7 +5265,7 @@ function hbHubFarmOutbreakAsks(array $state): array
 }
 
 /**
- * What one of the things an outbreak asks for is worth: what it sells for, or what a fence costs to build.
+ * What one of the things an outbreak asks for is worth: what it sells for, or what a fence costs to build on the player's own farm.
  */
 function hbHubFarmOutbreakWorth(string $id): int
 {
@@ -7285,8 +7285,8 @@ function hbHubFarmMoveBreakContract(array &$state): ?string
 }
 
 /**
- * ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. The fences are paid for with what they cost to build: coins, or fibre when
- * the move says so. The last job also pays the bonus, and then it's over.
+ * ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. Fences are only built with fibre, never paid for with coins, and the move has
+ * to say so. The last job also pays the bonus, and then it's over.
  */
 function hbHubFarmMoveHelp(array &$state, mixed $n, mixed $pay): ?string
 {
@@ -7307,7 +7307,7 @@ function hbHubFarmMoveHelp(array &$state, mixed $n, mixed $pay): ?string
         }
         hbHubFarmTakeOut($state, $id, $count);
     } else {
-        $why = hbHubFarmPayFence($state, $pay === 'fibre', $count);
+        $why = $pay === 'fibre' ? hbHubFarmPayFence($state, true, $count) : 'onlyFibre';
         if ($why !== null) {
             return $why;
         }

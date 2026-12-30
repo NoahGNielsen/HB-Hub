@@ -273,6 +273,7 @@
         cantFence: 'That one has a fence already. You can put up a new one when it breaks.',
         fenceNoRoot: 'A fence only goes around a root or the heart.',
         noFibre: 'You don\'t have enough vine fibre for that any more.',
+        onlyFibre: 'Fences for an emergency can only be built with vine fibre.',
         noRoot: 'Weedkiller only works on a root or on the heart. Cut the vines instead.',
         noWeedkiller: 'You have no Weedkiller left. Make more in the Kitchen.',
         isSprayed: 'That one is soaked already. Hit it when it opens.',
@@ -4452,11 +4453,13 @@
     let outbreakBefore = { made: 0, farm: null, whole: 0 }; // what render() last saw, to tell when one comes and when it's over
     let lookedAt = 0; // the number of the last outbreak they've had the tab open for
 
-    const canPayFences = (count, pay) => (pay === 'fibre' ? state.loose.fibre >= CONFIG.vineFenceFibre * count : state.coins >= CONFIG.vineFenceCost * count);
     const isFenceJob = ({ id }) => !R.isGood(id) && !R.isLoose(id);
 
-    function deliver(n, pay) {
-        const result = act('help', n, ...(pay === 'fibre' ? [pay] : []));
+    /** Where more fibre comes from now: the vines, or the Vine Berries once they're gone. */
+    const fibreFrom = () => (state.vines.won ? 'Harvest Vine Berries to get it.' : 'Cut vines to get it.');
+
+    function deliver(n, isFence) {
+        const result = act('help', n, ...(isFence ? ['fibre'] : []));
         if (result) {
             const { name } = CONFIG.farms[result.farm];
             if (result.isWhole) toast(`That was all ${name} needed! You got ${plural(result.pays, 'coin')} with the bonus.`);
@@ -4466,7 +4469,7 @@
         if (result && find('contracts').closest('dialog').open) find(state.outbreak ? 'contracts-help-name' : 'contracts-help-none-title').focus({ preventScroll: true });
     }
 
-    /** A job: a delivery note with what it is, what there is of it, what it pays and Deliver, or two ways to pay for fences. key: "job", which outbreak it is, its number and what it asks for. */
+    /** A job: a delivery note with what it is, what there is of it, what it pays and Deliver, or the fibre to build fences with. key: "job", which outbreak it is, its number and what it asks for. */
     function makeJob(key) {
         const [, , n, id] = key.split(':');
         const isFence = isFenceJob({ id });
@@ -4474,15 +4477,10 @@
         const head = make('div', '', 'farm-order-head');
         head.append(icon(isFence ? 'vineFence' : id), make('h3', '', 'farm-job-name'), make('p', '', 'farm-job-have'));
         const stub = make('div', '', 'farm-order-stub');
-        const buttons = make('div', '', 'farm-job-buttons');
-        for (const pay of isFence ? ['fibre', 'coins'] : ['']) {
-            const button = make('button', '', 'casino-btn');
-            button.type = 'button';
-            button.dataset.pay = pay;
-            button.addEventListener('click', () => deliver(Number(n), pay));
-            buttons.append(button);
-        }
-        stub.append(make('p', '', 'farm-order-pays'), make('p', '', 'farm-order-terms'), buttons);
+        const button = make('button', '', 'casino-btn');
+        button.type = 'button';
+        button.addEventListener('click', () => deliver(Number(n), isFence));
+        stub.append(make('p', '', 'farm-order-pays'), make('p', '', 'farm-order-terms'), button);
         card.append(head, stub);
         return card;
     }
@@ -4490,24 +4488,23 @@
     function writeJob(card, job) {
         const { id, count, pays, done } = job;
         const isFence = isFenceJob(job);
-        const has = isFence ? 0 : inStore(id);
+        const takes = isFence ? CONFIG.vineFenceFibre * count : count; // of the fibre, or of the thing itself
+        const has = isFence ? state.loose.fibre : inStore(id);
         const what = isFence ? plural(count, 'fence') : `${number(count)} ${wareName(id).toLowerCase()}`;
         putIn(card, 'farm-job-name', isFence ? `Build ${what}` : what);
-        putIn(card, 'farm-job-have', done ? 'Done, thank you!' : isFence ? 'You only pay for them' : `You have ${number(has)}`);
+        putIn(card, 'farm-job-have', done ? 'Done, thank you!' : !isFence ? `You have ${number(has)}`
+            : has < takes ? `You need ${number(takes - has)} more vine fibre. ${fibreFrom()}` : `You have ${number(has)} vine fibre`);
         putIn(card, 'farm-order-pays', plural(pays, 'coin'));
         putIn(card, 'farm-order-terms', done ? 'paid' : 'paid at once');
         card.classList.toggle('is-done', done);
-        for (const button of card.querySelectorAll('button')) {
-            const { pay } = button.dataset;
-            const cost = pay === 'fibre' ? `${number(CONFIG.vineFenceFibre * count)} fibre` : plural(CONFIG.vineFenceCost * count, 'coin');
-            const words = isFence ? `For ${cost}` : 'Deliver';
-            if (button.textContent !== words) button.textContent = words;
-            const label = isFence ? `Build ${what} for ${cost}` : `Deliver ${what}`;
-            if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
-            button.hidden = done;
-            button.disabled = isFence ? !canPayFences(count, pay) : has < count;
-            button.classList.toggle('casino-btn-primary', !button.disabled);
-        }
+        const button = card.querySelector('button');
+        const words = isFence ? `For ${number(takes)} fibre` : 'Deliver';
+        if (button.textContent !== words) button.textContent = words;
+        const label = isFence ? `Build ${what} for ${number(takes)} fibre` : `Deliver ${what}`;
+        if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+        button.hidden = done;
+        button.disabled = has < takes;
+        button.classList.toggle('casino-btn-primary', !button.disabled);
     }
 
     /** Tells when a farm needs help and when it's too late, and keeps the button by the Market and the tab up to date. */
