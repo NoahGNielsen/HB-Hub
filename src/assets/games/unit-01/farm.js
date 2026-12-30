@@ -1728,7 +1728,7 @@
     }
 
     // ----- The Shop: one popup with a tab for the seeds, the fertilizer, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab).
-    // What's on sale stands on shelves, each with its price tag (makeWare()). The one that's pressed is on the counter under them (shopPicks), with what it does and
+    // What's on sale stands on shelves, each with its price tag, and how many they have under its name (makeWare()). The one that's pressed is on the counter under them (shopPicks), with what it does and
     // a button for each of PACKS, or one button when the next one costs more. With the Auto Trader, the seeds and the fertilizer have a field there too (addKeep()).
     // What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's open is written, and only while the popup is. The
     // tips and Progress open it with what they're about on the counter (openPopup()). In Free play there's no Progress, and what's bought there is under Farm instead
@@ -1822,7 +1822,7 @@
         const stand = make('div', '', 'farm-item-picture');
         stand.append(picture);
         const about = make('div', '', 'farm-item-about');
-        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-text'].map((part) => make('span', '', part)));
+        about.append(...['farm-item-name', 'farm-item-own', 'farm-item-more', 'farm-item-text'].map((part) => make('span', '', part)));
         const buttons = make('div', '', 'farm-item-buy');
         buttons.append(...counts.map((count) => makeBuy(count, onBuy)));
         item.append(stand, about, buttons);
@@ -1830,12 +1830,12 @@
     }
 
     /**
-     * Fills one in. own: how many there are, in words. price: of one, or null when there are no more. called(count): what that
+     * Fills one in. own: how many there are, in words, as on the shelf. ownMore: what else there is to say about them. price: of one, or null when there are no more. called(count): what that
      * many are called, for screen readers. inBarn: it's kept in the barn, so a button that buys more than there's room for can't
      * be pressed. A thing that isn't open yet only says what it is and what opens it (opens, see howToOpen()).
      */
     function writeShopItem(item, {
-        name, own, text, price, called, isOpen = true, inBarn = false, opens = '',
+        name, own, ownMore = '', text, price, called, isOpen = true, inBarn = false, opens = '',
     }) {
         item.classList.toggle('is-locked', !isOpen);
         item.querySelector('.farm-item-buy').hidden = !isOpen || price === null;
@@ -1847,7 +1847,7 @@
             writeBuy(button, buttons.length > 1 ? `Buy ${count}` : 'Buy for', called(count), price * count);
             button.disabled = state.coins < price * count || (inBarn && room < count);
         }
-        for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['text', isOpen ? text : opens]]) {
+        for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['more', isOpen ? ownMore : ''], ['text', isOpen ? text : opens]]) {
             const span = item.querySelector(`.farm-item-${part}`);
             if (span.textContent !== words) span.textContent = words;
             span.hidden = words === '';
@@ -1875,14 +1875,14 @@
 
     const youHave = (count = 0) => `You have ${number(count)}`;
 
-    const SHELVES = { // what each tab of the Shop has on sale: {id, picture, has: how many they have, onBuy, packs, canKeep: for the Auto Trader, traits: a crop's, for its marks, and the rest for writeShopItem()}
+    const SHELVES = { // what each tab of the Shop has on sale: {id, picture, onBuy, packs, canKeep: for the Auto Trader, traits: a crop's, for its marks, and the rest for writeShopItem()}
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
             const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || knowsVines());
             return onShelf(known, isOpen).map((id) => {
                 const { name, seed: price, grow } = CROPS[id];
                 return {
-                    id, name, price, picture: () => cropIcon(id), has: state.seeds[id], onBuy: (count) => buySeeds(id, count), packs: PACKS, canKeep: true, traits: traitsOf(id),
+                    id, name, price, picture: () => cropIcon(id), onBuy: (count) => buySeeds(id, count), packs: PACKS, canKeep: true, traits: traitsOf(id),
                     isOpen: isOpen(id), own: youHave(state.seeds[id]), inBarn: true,
                     called: (count) => plural(count, `${name.toLowerCase()} seed`),
                     text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins`,
@@ -1894,7 +1894,7 @@
             return onShelf(Object.keys(FERTILISERS), isOpen).map((id) => {
                 const { name, price, text } = FERTILISERS[id];
                 return {
-                    id, name, price, picture: () => icon(id), has: state.fertilisers[id], onBuy: (count) => buyFertiliser(id, count), packs: PACKS, canKeep: true,
+                    id, name, price, picture: () => icon(id), onBuy: (count) => buyFertiliser(id, count), packs: PACKS, canKeep: true,
                     isOpen: isOpen(id), own: youHave(state.fertilisers[id]), inBarn: true,
                     called: (count) => `${number(count)} ${name}`,
                     text: id === CONFIG.purge ? text : `${text}. One for each tile`,
@@ -1909,9 +1909,9 @@
                 const owned = R.has(state, id);
                 const isPlaced = PLACED.includes(id); // it goes in the barn, and can be thrown out again
                 const isUpgrade = upgrades.includes(id);
-                const bought = !owned ? '' : isUpgrade ? `You have level ${number(owned)} of ${number(costs.length)}` : `Bought ${number(owned)}`;
+                const bought = !owned ? '' : isUpgrade ? `Level ${number(owned)} of ${number(costs.length)}` : `Bought ${number(owned)}`;
                 return {
-                    id, name, text, price: R.cost(state, id), picture: () => icon(isUpgrade ? aboutThing(id).icon : id), has: isUpgrade ? 0 : owned, onBuy: () => (isUpgrade ? unlock(id) : buy(id)),
+                    id, name, text, price: R.cost(state, id), picture: () => icon(isUpgrade ? aboutThing(id).icon : id), onBuy: () => (isUpgrade ? unlock(id) : buy(id)),
                     isOpen: isOpen(id), own: isPlaced ? youHave(owned) : bought, inBarn: isPlaced,
                     called: () => (isPlaced ? aOrAn(name) : name),
                 };
@@ -1924,8 +1924,8 @@
                 const price = R.droneCost(state, id);
                 const has = R.droneCount(state, id);
                 return {
-                    id, name, price, has, picture: () => icon(id), onBuy: () => buyDrone(id),
-                    isOpen: R.isDroneOnSale(state, id), own: has ? `${youHave(has)}. ${shiftText(now)}` : youHave(0), called: () => aOrAn(name),
+                    id, name, price, picture: () => icon(id), onBuy: () => buyDrone(id),
+                    isOpen: R.isDroneOnSale(state, id), own: youHave(has), ownMore: has ? shiftText(now) : '', called: () => aOrAn(name),
                     text: `${droneText(id)}. One job every ${shortTime(every)}, until ${duration(CONFIG.droneShiftMs)} after your last move${allOfThem(price)}`,
                 };
             });
@@ -1934,8 +1934,8 @@
                 const price = R.chargerCost(state, id);
                 const has = R.chargerCount(state, id);
                 return {
-                    id, name, price, has, picture: () => icon(id), onBuy: () => buyCharger(id),
-                    isOpen: R.isChargerOnSale(state, id), own: `${youHave(has)}${chargingText(now)}`, called: () => aOrAn(name),
+                    id, name, price, picture: () => icon(id), onBuy: () => buyCharger(id),
+                    isOpen: R.isChargerOnSale(state, id), own: youHave(has), ownMore: chargingText(now), called: () => aOrAn(name),
                     text: `${text}. Full in ${duration(chargeMs)}${allOfThem(price)}`,
                 };
             });
@@ -1962,7 +1962,7 @@
         button.dataset.farmWare = id;
         const stand = make('span', '', 'farm-ware-picture');
         stand.append(picture());
-        button.append(stand, ...['farm-ware-has', 'farm-ware-price', 'farm-ware-name', 'farm-ware-keep'].map((part) => make('span', '', part)));
+        button.append(stand, ...['farm-ware-price', 'farm-ware-name', 'farm-ware-own', 'farm-ware-keep'].map((part) => make('span', '', part)));
         if (traits.length) button.append(makeMarks(traits, false));
         button.addEventListener('click', () => pickWare(id));
         return button;
@@ -1970,23 +1970,24 @@
 
     /** What's on its price tag, or in which chapter it opens. */
     function tagOf({ id, isOpen, price }) {
-        if (isOpen) return price === null ? 'All bought' : price ? number(price) : 'Free';
+        if (isOpen) return price === null ? 'All bought' : price ? plural(price, 'coin') : 'Free';
         const { chapter = 0 } = TREE[FERTILISERS[id]?.needs ?? id] ?? {};
         return chapter > state.chapter ? `Chapter ${chapter}` : 'Locked';
     }
 
     function writeWare(button, ware, isPicked) {
-        const { id, name, isOpen, price, has = 0, own, canKeep, traits = [] } = ware;
+        const { id, name, isOpen, price, own, ownMore = '', canKeep, traits = [] } = ware;
         const kept = canKeep && isOpen && R.has(state, 'trader') && R.canKeep(state, id) ? state.keep[id] ?? 0 : 0;
         const tag = tagOf(ware);
         button.classList.toggle('is-locked', !isOpen);
+        button.classList.toggle('is-none', own === youHave(0));
         button.classList.toggle('is-dear', isOpen && price !== null && state.coins < price);
         button.setAttribute('aria-pressed', String(isPicked));
         button.tabIndex = isPicked ? 0 : -1; // the arrow keys go to the others
-        const label = [name, isOpen && price ? plural(price, 'coin') : tag, isOpen ? own : '', kept ? `auto buy up to ${number(kept)}` : '', ...(isOpen ? traits.map(({ says }) => says) : [])].filter(Boolean).join(', ');
+        const label = [name, tag, ...(isOpen ? [own, ownMore] : []), kept ? `auto buy up to ${number(kept)}` : '', ...(isOpen ? traits.map(({ says }) => says) : [])].filter(Boolean).join(', ');
         if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
         if (traits.length) button.querySelector('.farm-marks').hidden = !isOpen;
-        for (const [part, words] of [['has', isOpen && has ? `×${number(has)}` : ''], ['price', tag], ['name', name], ['keep', kept ? `Auto ${number(kept)}` : '']]) {
+        for (const [part, words] of [['price', tag], ['name', name], ['own', isOpen ? own : ''], ['keep', kept ? `Auto ${number(kept)}` : '']]) {
             const span = button.querySelector(`.farm-ware-${part}`);
             if (span.textContent !== words) span.textContent = words;
             span.hidden = words === '';
@@ -3416,7 +3417,7 @@
         const away = state.drones.filter((drone) => drone.plug !== -1);
         const waiting = away.filter((drone) => drone.chargeFrom > now).length;
         const parts = [away.length > waiting ? `${plural(away.length - waiting, 'drone')} charging` : '', waiting ? `${number(waiting)} waiting for a free charger` : ''].filter(Boolean);
-        return parts.length ? `. ${LIST.format(parts)}` : '';
+        return LIST.format(parts);
     }
 
     // ----- The drone plan (see "The drone plan" in farmRules.js): what the drones plant and fertilize on each tile, and where

@@ -9018,7 +9018,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
    tag, and the one that's pressed is on the counter in front, where it's bought */
 .farm-shop {
   --farm-ware: 88px; /* the picture */
-  --farm-ware-row: 150px; /* and the shelf, the tag and the name under it */
+  --farm-ware-row: 176px; /* and the shelf, the tag, the name and how many there are under it */
   --farm-paper: #fffaf0;
   --farm-ink: #2e1b0e;
   --text: var(--farm-ink);
@@ -9141,7 +9141,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-ware.is-dear .farm-ware-price {
-  color: #7a6a58; /* not enough coins for one */
+  color: #b3261e; /* not enough coins for one */
 }
 
 .farm-ware[aria-pressed="true"] .farm-ware-price {
@@ -9149,36 +9149,52 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: var(--farm-paper);
 }
 
+.farm-ware.is-dear[aria-pressed="true"] .farm-ware-price {
+  color: #ffb3a1;
+}
+
 .farm-ware-name {
   font-size: 0.88rem;
   font-weight: 800;
 }
 
-/* How many there are, and how many the Auto Trader keeps */
-.farm-ware-has,
+/* How many there are: a green label under the name, and the same one on the counter, so it's never taken for the price. With none it's only the words */
+.farm-ware-own,
+.farm-shop-counter .farm-item-own {
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #1d6b2a;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.farm-ware-own {
+  margin-top: 4px;
+}
+
+.farm-ware.is-none .farm-ware-own {
+  background: none;
+  color: inherit;
+}
+
+/* How many the Auto Trader keeps */
 .farm-ware-keep {
   padding: 2px 7px;
   position: absolute;
   z-index: 1;
   top: 0;
-  right: 4px;
+  left: 4px;
   border-radius: 20px;
-  background: var(--farm-growth);
-  color: #fff;
+  background: var(--farm-paper);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
-.farm-ware-keep {
-  right: auto;
-  left: 4px;
-  background: var(--farm-paper);
-  color: var(--text);
-}
-
 /* A round sticker for each thing that's special about a crop (makeMarks() in farm.js): at its foot on the shelf, and with the words on the counter */
 #farm-shop-seeds {
-  --farm-ware-row: 156px; /* the price tags hang a little lower, under the stickers */
+  --farm-ware-row: 182px; /* the price tags hang a little lower, under the stickers */
 }
 
 #farm-shop-seeds .farm-ware-price {
@@ -9279,7 +9295,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-shop-counter .farm-item {
   height: auto;
   padding: 0;
-  grid-template: auto auto / 84px minmax(0, 1fr) 290px;
+  grid-template: auto auto / 84px minmax(0, 1fr) 330px;
   align-items: center;
   gap: 8px 16px;
   background: none;
@@ -9301,6 +9317,29 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-shop-counter .farm-item-name {
   font-size: 1.2rem;
+}
+
+/* Beside the name, so the shelves have the room */
+.farm-shop-counter :is(.farm-item-name, .farm-item-own):not([hidden]) {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.farm-shop-counter .farm-item-own {
+  margin: 0 0 0 10px;
+  font-size: 0.85rem;
+}
+
+.farm-shop-counter .farm-item.is-none .farm-item-own {
+  padding-inline: 0;
+  background: none;
+  opacity: 1;
+}
+
+.farm-shop-counter .farm-item-more {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--farm-growth);
 }
 
 .farm-shop-counter .farm-item-text {
@@ -9342,6 +9381,9 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-shop-counter .farm-buy .farm-buy-price {
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
   opacity: 1;
 }
 
@@ -9361,6 +9403,17 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 @media (prefers-reduced-motion: reduce) {
   .farm-ware-picture .farm-icon {
     transition: none;
+  }
+}
+
+/* A tablet held upright: slimmer buttons, so the stickers' words stay on one line */
+@media (max-width: 900px) {
+  .farm-shop-counter .farm-item {
+    grid-template-columns: 84px minmax(0, 1fr) 300px;
+  }
+
+  .farm-shop-counter .farm-buy .farm-buy-price {
+    font-size: 0.8rem;
   }
 }
 
@@ -9391,22 +9444,16 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 @media (max-width: 600px) {
   .farm-shop {
     --farm-ware: 68px;
-    --farm-ware-row: 136px;
+    --farm-ware-row: 162px;
   }
 
   #farm-shop-seeds {
-    --farm-ware-row: 142px;
+    --farm-ware-row: 168px;
   }
 
   .farm-wares {
     padding-inline: 8px;
     grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
-  }
-
-  .farm-ware-keep {
-    top: 22px; /* under the count, as there's no room beside it */
-    right: 4px;
-    left: auto;
   }
 
   .farm-ware-name {
@@ -9423,11 +9470,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 @media (max-height: 520px) {
   .farm-shop {
     --farm-ware: 56px;
-    --farm-ware-row: 108px;
+    --farm-ware-row: 134px;
   }
 
   #farm-shop-seeds {
-    --farm-ware-row: 114px;
+    --farm-ware-row: 140px;
   }
 
   .farm-shop .farm-window-scroll {
@@ -9445,7 +9492,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 
   .farm-shop-counter .farm-item {
-    grid-template: auto / minmax(0, 1fr) 270px;
+    grid-template: auto / minmax(0, 1fr) 330px;
     gap: 4px 12px;
   }
 
