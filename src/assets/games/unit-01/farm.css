@@ -4142,7 +4142,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 /* The Silo: one stands at the left, from the ground to over the popup's top, with the crops in layers in the window up its side. Beside it is a
    dark steel wall with the crops on it, and the pipe at the bottom takes them out. The silo is as wide as --farm-tower, and its pictures follow
-   that in their own proportions, so they're never stretched. On a phone it stands inside the popup, under the title */
+   that in their own proportions, so they're never stretched. On a phone it stands inside the popup, under the title. Browsers keep pictures for
+   90 days, so one that is redrawn under the same name needs a new ?v= here, or players get the old one in the new popup */
 .farm-silo {
   --farm-tower: 232px;
   --farm-dome: calc(var(--farm-tower) * 112 / 240); /* as high as siloRoof.svg is on a wall that wide */
@@ -4213,7 +4214,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   top: calc(-1 * var(--farm-eave));
   right: -5%; /* of the wall, as siloRoof.svg is 264 wide on a wall of 240 */
   left: -5%;
-  background: url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% auto no-repeat;
+  background: url("/assets/games/unit-01/siloRoof.svg?v=2") 0 0 / 100% auto no-repeat;
 }
 
 .farm-gauge-marks {
@@ -4638,14 +4639,14 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
    roof and the wall, and 1 new plates over them. There's nothing here for 2, when it's finished. The colours are the scene's */
 .farm-silo[data-stage="0"] .farm-dome {
   background:
-    url("/assets/games/unit-01/siloRoofBroken.svg") 0 0 / 100% auto no-repeat,
-    url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% auto no-repeat;
+    url("/assets/games/unit-01/siloRoofBroken.svg?v=2") 0 0 / 100% auto no-repeat,
+    url("/assets/games/unit-01/siloRoof.svg?v=2") 0 0 / 100% auto no-repeat;
 }
 
 .farm-silo[data-stage="0"] .farm-gauge {
   background:
-    url("/assets/games/unit-01/siloWallBroken.svg") 50% 27px / 55% auto no-repeat,
-    url("/assets/games/unit-01/siloRust.svg") 0 6px / 100% auto no-repeat,
+    url("/assets/games/unit-01/siloWallBroken.svg?v=2") 50% 27px / 55% auto no-repeat,
+    url("/assets/games/unit-01/siloRust.svg?v=2") 0 6px / 100% auto no-repeat,
     url("/assets/games/unit-01/siloRustFoot.svg") 0 100% / auto 30px repeat-x,
     var(--farm-wall);
 }
@@ -4662,12 +4663,12 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-silo[data-stage="1"] .farm-dome {
   background:
-    url("/assets/games/unit-01/siloRoofPatched.svg") 0 0 / 100% auto no-repeat,
-    url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% auto no-repeat;
+    url("/assets/games/unit-01/siloRoofPatched.svg?v=2") 0 0 / 100% auto no-repeat,
+    url("/assets/games/unit-01/siloRoof.svg?v=2") 0 0 / 100% auto no-repeat;
 }
 
 .farm-silo[data-stage="1"] .farm-gauge {
-  background: url("/assets/games/unit-01/siloWallPatched.svg") 50% 27px / 55% auto no-repeat, var(--farm-wall);
+  background: url("/assets/games/unit-01/siloWallPatched.svg?v=2") 50% 27px / 55% auto no-repeat, var(--farm-wall);
 }
 
 /* The Barn: its red front, with the roof and the hay loft on top, and the door open. The beam over the door shows how full it is, and in there
@@ -8153,7 +8154,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   /* There's no wall over the window for a hole */
   .farm-silo[data-stage="0"] .farm-gauge {
     background:
-      url("/assets/games/unit-01/siloRust.svg") 0 4px / 100% auto no-repeat,
+      url("/assets/games/unit-01/siloRust.svg?v=2") 0 4px / 100% auto no-repeat,
       url("/assets/games/unit-01/siloRustFoot.svg") 0 100% / auto 14px repeat-x,
       var(--farm-wall);
   }
@@ -8493,7 +8494,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-silo[data-stage="0"] .farm-gauge {
     background:
-      url("/assets/games/unit-01/siloRust.svg") 0 2px / 100% auto no-repeat,
+      url("/assets/games/unit-01/siloRust.svg?v=2") 0 2px / 100% auto no-repeat,
       url("/assets/games/unit-01/siloRustFoot.svg") 0 100% / auto 14px repeat-x,
       var(--farm-wall);
   }
