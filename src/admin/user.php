@@ -417,6 +417,7 @@ if (($_GET['export'] ?? null) === '1') {
             WHERE userId = ? ORDER BY collectionIsTest', $one, ['collectionStickers', 'collectionParts']),
         'chatMessages' => adminExportRows($db, 'SELECT chatText, chatTimestamp FROM `HBHub-FarmChat`
             WHERE userId = ? ORDER BY chatMessageId DESC', $one),
+        'chatRead' => adminExportRows($db, 'SELECT readMessageId FROM `HBHub-FarmChatReads` WHERE userId = ?', $one)[0] ?? null,
         'tradeOffers' => adminExportRows($db, 'SELECT tradeGives, tradeWants, tradeCoins, tradeIsTest, tradeTimestamp, tradeTakenTimestamp FROM `HBHub-FarmTrades`
             WHERE userId = ? ORDER BY tradeId DESC', $one, ['tradeGives', 'tradeWants']),
     ];

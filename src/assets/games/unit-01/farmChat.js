@@ -5,9 +5,10 @@
 //
 // Its JSON is games/growth-out-of-hand/chat.php, asked every 3 seconds while the chat is open and the page is in view, or every 10
 // when it's been quiet for a while, as it can be open for hours. While it's closed, only the number is asked for, along with the nav bar's request every 15 seconds (nav:poll and nav:update,
-// navUpdates.js): farmChat= is the newest message seen, and the answer's farmChat is how many there are after it. When one of
+// navUpdates.js): the answer's farmChat is how many there are after the last one they've read. When one of
 // those @mentions the player (farmChatPinged), the button has an @ instead of the number.
-// Which message that is, is kept in this browser (localStorage, SEEN_KEY + the player's number).
+// Which message that is, is kept by the server for the account, so it's the same in every browser: every request sent with the chat in
+// view has read=1. Someone it knows nothing about yet (data-is-new on the panel) starts at the newest message when the game is opened.
 //
 // The trade offers that are up now are among the messages, where they were put up, and go away when they're over. They don't count as unread.
 // farmTrade.js makes them and does the trades (farm:offer on document, farm:traded on the panel).
@@ -23,7 +24,7 @@
     const UNREAD_MAX = 50; // more than this is shown as 50+ (HBHUB_FARM_CHAT_SHOWN in assets/php/games/farm/chat.php)
     const TOGETHER_MS = 5 * 60 * 1000; // messages from the same person are kept together when there's less than this between them
     const ANDROID_PX = 52; // --android in farmChat.css
-    const SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user;
+    const OLD_SEEN_KEY = 'hbHubFarmChatSeen:' + root.dataset.user; // where the browser kept the newest message read, until 30 Dec 2026
     const { androidSkins: PAINTS, androidHats: HATS } = JSON.parse(root.dataset.config);
     const find = (name) => root.querySelector(`[data-farm-chat-${name}]`);
     const list = find('list');
@@ -45,24 +46,29 @@
 
     // ----- What's been read
 
-    let seenHere = 0; // for a browser without storage
+    const isInView = () => isReading() && !document.hidden;
 
-    function seen() {
+    /**
+     * Gives a player the server knows nothing about yet a place to start: what this browser remembered from before, or else the newest message.
+     * What the browser remembered is handed over once and then deleted. If it can't be sent, it's tried again the next time the game is opened.
+     */
+    async function startReading() {
+        let old = null;
         try {
-            const id = Number(localStorage.getItem(SEEN_KEY));
-            return Number.isSafeInteger(id) && id > seenHere ? id : seenHere;
-        } catch {
-            return seenHere;
-        }
-    }
-
-    function setSeen(id) {
-        if (id <= seen()) return;
-        seenHere = id;
+            old = localStorage.getItem(OLD_SEEN_KEY);
+        } catch { /* storage blocked */ }
+        if (old === null && !('isNew' in panel.dataset)) return;
         try {
-            localStorage.setItem(SEEN_KEY, String(id));
-        } catch { /* storage blocked: only until the page is closed */ }
+            const message = /^\d{1,10}$/.test(old ?? '') ? old : '0';
+            const response = await fetch(CHAT_URL, {
+                method: 'POST',
+                headers: { Accept: 'application/json' },
+                body: new URLSearchParams({ action: 'read', message }),
+            });
+            if (response.ok && old !== null) localStorage.removeItem(OLD_SEEN_KEY);
+        } catch { /* offline for a moment */ }
     }
+    startReading();
 
     function showUnread(count, isPinged = false) {
         unread.hidden = count === 0;
@@ -76,7 +82,7 @@
     }
 
     document.addEventListener('nav:poll', (event) => {
-        if (!isReading()) event.detail.params.set('farmChat', seen());
+        if (!isReading()) event.detail.params.set('farmChat', '1');
     });
     document.addEventListener('nav:update', (event) => {
         // Not one that was asked for before the chat was opened
@@ -124,7 +130,7 @@
         if (!isReading() || document.hidden || isAsking || isSending) return;
         isAsking = true;
         polled = performance.now();
-        const params = new URLSearchParams({ v: version });
+        const params = new URLSearchParams({ v: version, read: '1' });
         const ride = { params: null };
         document.dispatchEvent(new CustomEvent('nav:ride', { detail: ride }));
         if (ride.params !== null) params.set('nav', ride.params);
@@ -145,7 +151,7 @@
         isSending = true;
         hasTrouble = false;
         tell('');
-        const data = await request(CHAT_URL, { method: 'POST', body: new URLSearchParams(fields) });
+        const data = await request(CHAT_URL, { method: 'POST', body: new URLSearchParams({ ...fields, read: isInView() ? '1' : '0' }) });
         isSending = false;
         tell(data === null ? failed : data.error ?? '');
         return data !== null && !data.error;
@@ -199,10 +205,7 @@
         }
 
         if (added.length > 0) stirred = performance.now();
-        if (isReading() && !document.hidden) setSeen(newestMessage());
     }
-
-    const newestMessage = () => shown.findLast((entry) => !entry.gives)?.id ?? 0;
 
     /**
      * Writes the day over the first message of each day, and marks the ones that go on from the one above, so only the first has the
@@ -307,7 +310,7 @@
     panel.addEventListener('farm:traded', ({ detail }) => {
         hasTrouble = false;
         tell(detail);
-        request(`${CHAT_URL}?${new URLSearchParams({ v: version })}`);
+        request(`${CHAT_URL}?${new URLSearchParams({ v: version, read: isInView() ? '1' : '0' })}`);
     });
 
     async function remove(entry) {
@@ -369,7 +372,6 @@
     document.addEventListener('visibilitychange', () => {
         if (document.hidden || !isReading()) return;
         arrange();
-        setSeen(newestMessage()); // what came just as the page was hidden
         poll();
     });
 })();

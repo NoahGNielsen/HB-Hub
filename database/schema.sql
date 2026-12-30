@@ -584,6 +584,17 @@ CREATE TABLE `HBHub-FarmChat` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `HBHub-FarmChatReads`
+--
+
+CREATE TABLE `HBHub-FarmChatReads` (
+  `userId` int UNSIGNED NOT NULL,
+  `readMessageId` int UNSIGNED NOT NULL COMMENT 'The newest chatMessageId in HBHub-FarmChat they have read, or that there was when they first opened the game. The message can be gone'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='How far each player has read in Growth out of hand''s chat, for the number on its button (src/assets/php/games/farm/chat.php)';
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `HBHub-FarmSaves`
 --
 
@@ -1724,6 +1735,12 @@ ALTER TABLE `HBHub-FarmChat`
   ADD KEY `chatTime` (`chatTimestamp`);
 
 --
+-- Indexes for table `HBHub-FarmChatReads`
+--
+ALTER TABLE `HBHub-FarmChatReads`
+  ADD PRIMARY KEY (`userId`);
+
+--
 -- Indexes for table `HBHub-FarmSaves`
 --
 ALTER TABLE `HBHub-FarmSaves`
@@ -2589,6 +2606,12 @@ ALTER TABLE `HBHub-DoodleSeats`
 --
 ALTER TABLE `HBHub-FarmChat`
   ADD CONSTRAINT `fk_farmchat_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `HBHub-FarmChatReads`
+--
+ALTER TABLE `HBHub-FarmChatReads`
+  ADD CONSTRAINT `fk_farmchatreads_user` FOREIGN KEY (`userId`) REFERENCES `HBHub-Users` (`userId`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `HBHub-FarmSaves`

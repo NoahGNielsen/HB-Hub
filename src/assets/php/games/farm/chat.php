@@ -14,6 +14,10 @@
 // @mentions (assets/php/mentions.php) are of anyone who has a farm (hbHubFarmChatPeople()), also when they've never written
 // here. They light up, and the Chat button has an @ on it until the one who's mentioned has opened the chat, but nobody
 // gets a notification, as anyone could then send one to any player.
+//
+// How far each player has read is in HBHub-FarmChatReads, one message id per account, so it's the same in every browser. It's
+// apart from the farms, so a new game, another save slot or a deleted one doesn't change it. Someone who has none yet starts at the newest
+// message when they open the game (hbHubFarmChatMarkRead()), so what was written before that never counts as unread.
 require_once __DIR__ . '/../../database.php';
 require_once __DIR__ . '/../../urlBlacklist.php'; // IP loggers and other links that can't be sent
 require_once __DIR__ . '/../../mentions.php';
@@ -172,6 +176,33 @@ function hbHubFarmChat(PDO $db, array $user): array
         ], $rows)),
         'mentions' => array_map(static fn (array $person): array => ['name' => $person['userName'], 'userName' => $person['userName']], $people),
     ];
+}
+
+/**
+ * The newest message the user has read, or null when they have never opened the game (or not since this was added).
+ */
+function hbHubFarmChatReadId(PDO $db, int $userId): ?int
+{
+    $statement = $db->prepare('SELECT readMessageId FROM `HBHub-FarmChatReads` WHERE userId = ?');
+    $statement->execute([$userId]);
+    $readId = $statement->fetchColumn();
+    return $readId === false ? null : (int) $readId;
+}
+
+/**
+ * Remembers that the user has read everything up to message $messageId. It only ever goes forward, so an older tab or browser can't
+ * make messages unread again. With 0, someone who has nothing remembered yet starts at the newest message, and nothing happens for the rest.
+ */
+function hbHubFarmChatMarkRead(PDO $db, int $userId, int $messageId): void
+{
+    $readId = hbHubFarmChatReadId($db, $userId);
+    if ($readId !== null && $messageId <= $readId) {
+        return; // nearly every time, as the page asks every few seconds
+    }
+    $newestId = (int) $db->query('SELECT MAX(chatMessageId) FROM `HBHub-FarmChat`')->fetchColumn(); // 0 when there are none
+    $db->prepare('INSERT INTO `HBHub-FarmChatReads` (userId, readMessageId) VALUES (?, ?)
+            ON DUPLICATE KEY UPDATE readMessageId = GREATEST(readMessageId, VALUES(readMessageId))')
+        ->execute([$userId, $messageId > 0 ? min($messageId, $newestId) : $newestId]);
 }
 
 /**

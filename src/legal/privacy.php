@@ -48,7 +48,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubFarmRun:<dit bruger-id>:<tab id>' => 'Mens Growth out of hand er åbent: de handlinger i spillet, der endnu ikke er gemt, opdateret hvert sekund. Når de er gemt, slettes de. Lukker siden før en gemning, sendes de med den første gemning, næste gang du åbner spillet i samme browser, og slettes derefter.',
     'hbHubFarm:<dit bruger-id>' => 'Dine valg under Settings i Growth out of hand (om historien er slået til, om spillet viser tips, om planterne har en bjælke, om der er musik og lydeffekter, og hvor høje de er, og hvordan grafikken er: Performance mode, skarphed, detaljer, bevægelse, grænsen for billeder i sekundet, og om tallet vises), hvilke tips og dele af historien du har set, og hvilke klistermærker i spillets samlebog du har kigget på.',
     'hbHubFarmMenu:<dit bruger-id>' => 'Hvad du sidst havde i Growth out of hand i denne browser: din gårds kapitel, mønter og gemmeplads, og for hver af dine gemmepladser kapitel, mønter, spilletid og hvornår den er gemt. Bruges, så du kan vælge på startskærmen, før din gård er hentet fra serveren. Sendes ingen steder hen og overskrives, hver gang spillet gemmes.',
-    'hbHubFarmChatSeen:<dit bruger-id>' => 'Nummeret på den nyeste besked, du har set i chatten i Growth out of hand, så knappen kan vise, hvor mange nye der er, og om du er nævnt i en af dem. Nummeret sendes med, når siden spørger efter nye beskeder, men gemmes ikke på serveren.',
+    'hbHubFarmChatSeen:<dit bruger-id>' => 'Bruges ikke længere: nummeret på den nyeste besked, du har set i chatten i Growth out of hand, fra før det blev gemt sammen med din konto. Ligger det stadig i din browser, sendes det til serveren, næste gang du åbner spillet, og slettes derefter fra browseren.',
     'hbHubMiner (IndexedDB)' => 'En nedbrudsrapport, som spillet skriver, hvis det fryser. Den sendes kun, hvis du siger ja, næste gang du åbner spillet, og slettes under alle omstændigheder. Spiller du uden en konto, sendes den aldrig.',
     '/idbfs, UnityCache (IndexedDB)' => 'Kun i Slope: spillets gemte data (/idbfs, bl.a. din bedste score og scoren i dit seneste spil) og en kopi af spillets filer, så det starter hurtigere næste gang (UnityCache). Begge skrives af spillet selv. Når et spil slutter, læser siden scoren i det spil fra /idbfs og sender den til HB Hub til ranglisten (se Casino og spil); resten forlader aldrig din browser.',
     'doom:defaults, doom:save:<plads>' => 'Kun i Doom: dine indstillinger i spillet (fx lydstyrke, musens følsomhed og skærmstørrelse) og dine gemte spil med de navne, du giver dem. Begge skrives af spillet selv, og intet af det sendes til HB Hub.',
@@ -296,7 +296,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 Skriver nogen @ i chatten, foreslås navnene på alle, der har et spil i Growth out of hand, så andre spillere
                                 kan se, at du har et, også hvis du aldrig har skrevet i chatten. Dit navn foreslås ikke for personer, der har blokeret
                                 dig, eller hvis din konto er udelukket. Omtaler (@navn) lyser op i chatten, og knappen til chatten viser et @, når
-                                du er nævnt i en ny besked, men de giver ingen notifikation.
+                                du er nævnt i en ny besked, men de giver ingen notifikation. Vi gemmer nummeret på den nyeste besked, du har læst (eller
+                                den nyeste, der var, da du åbnede spillet første gang), så knappen kan vise, hvor mange ulæste der er, i alle dine browsere. Det
+                                er kun ét nummer uden tidspunkt, andre brugere kan ikke se det, og det slettes, når din konto slettes, eller en side-admin nulstiller dit spil.
                             </li>
                             <li>
                                 Gemte pladser i Growth out of hand (Save i spillets menu): op til 5 kopier af dit spil, og hvornår de blev
@@ -574,14 +576,14 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser og din Global Collection), dine beskeder i chatten og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser og din Global Collection), dine beskeder i chatten, hvor langt du har læst i den, og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
                             En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
-                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine gemte pladser, din Global Collection og dine byttetilbud og det, der er i dem), Pengeby og Matador og
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine gemte pladser, din Global Collection, dine byttetilbud og det, der er i dem, og hvor langt du har læst i chatten), Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
                             En side-admin kan også rykke dig frem til et senere kapitel i Growth out of hand, fx hvis din gård er gået

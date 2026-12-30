@@ -1100,8 +1100,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. The offers to trade are among the messages, and Trade shows only them (farmTrade.js) -->
-        <aside class="farm-chat-panel" id="farm-chat" aria-labelledby="farm-chat-title" data-farm-chat hidden>
+        <!-- The chat with everyone who plays (farmChat.js, and its look is in farmChat.css): a panel beside the farm, not a popup, so they can play with it open. The offers to trade are among the messages, and Trade shows only them (farmTrade.js). data-is-new when the server doesn't know yet how far they've read -->
+        <aside class="farm-chat-panel" id="farm-chat" aria-labelledby="farm-chat-title" data-farm-chat<?= hbHubFarmChatReadId(hbHubDatabase(), (int) $hbHubUser['userId']) === null ? ' data-is-new' : '' ?> hidden>
             <div class="farm-chat-head">
                 <div class="farm-chat-heading">
                     <h2 id="farm-chat-title">Chat</h2>
