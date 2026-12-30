@@ -4639,7 +4639,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-silo[data-stage="1"] .farm-dome {
   background:
-    url("/assets/games/unit-01/siloLadder.svg") 87% 100% no-repeat,
     url("/assets/games/unit-01/siloRoofPatched.svg") 0 0 / 100% 100%,
     url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
 }
