@@ -2,8 +2,8 @@
 // given and says which tile a point is on: the game itself is in farmRules.js, and farm.js is what the player does.
 //
 // window.hbHubFarmScene(canvas, R, CONFIG, guest) gives back (R is the rules). guest is only there for one of the other farms, when the player visits it
-// (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. Behind the start screen (farmTitle.js) its
-// own android works there instead of the player's (guest.works). Each farm shown has a scene of its own:
+// (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. The farms behind the start screen are guests too
+// (FARMS in farmTitle.js), and their own android (guest.robot) works there instead of the player's (guest.works). Each farm shown has a scene of its own:
 //   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, draft, covered, talks, ratio, plain}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away,
@@ -3343,6 +3343,16 @@
      */
     function androidPainter(ctx) {
         const p = pen(ctx);
+        const DIGITS = { // the lines of the numbers on their backs. 0 and 2 have bends, see drawDigit()
+            1: [[3, -3.6], [6, -6], [6, 6]],
+            3: [[2.2, -5.6], [7.8, -5.6], [4.8, -1], [7.6, 0.8], [7.8, 3.8], [5.4, 5.9], [2, 4.8]],
+            4: [[6.6, 6], [6.6, -5.8], [1.8, 2.6], [8.8, 2.6]],
+            5: [[7.8, -5.7], [3, -5.7], [2.6, -0.8], [6, -1.2], [8, 1.4], [7.4, 4.6], [4.8, 5.9], [2, 5]],
+            6: [[7, -5.8], [3.6, -2], [2.3, 2.2], [3.8, 5.6], [6.6, 5.6], [8, 2.8], [6.2, 0.2], [2.8, 1.2]],
+            7: [[2, -5.6], [8.2, -5.6], [4.2, 6]],
+            8: [[5, -0.4], [2.6, -3], [5, -5.9], [7.5, -3], [5, -0.4], [2.1, 3], [5, 5.9], [8, 3], [5, -0.4]],
+            9: [[7.3, -1.6], [4.6, -0.2], [2.4, -2.8], [4.2, -5.8], [7, -5], [7.8, -1.8], [6.6, 3], [3.4, 5.9]],
+        };
         const PLAIN = { body: COLOURS.android, shade: COLOURS.androidShade, dark: COLOURS.androidDark, number: COLOURS.number, band: COLOURS.band };
         let look = PLAIN; // the colours it's drawn in now
         let hat = null; // one of HATS, or null for the straw hat, and the colours it has
@@ -3552,25 +3562,36 @@
             ctx.restore();
         }
 
+        /** One digit of that number, that far to the side. */
+        function drawDigit(digit, aside) {
+            ctx.save();
+            ctx.translate(aside, 0);
+            if (digit === 0) {
+                ctx.strokeStyle = look.number;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.roundRect(1.75, -6, 6.5, 12, 3.2);
+                ctx.stroke();
+            } else if (digit === 2) {
+                p.bend(look.number, 2.6, [2, -3.6], [5.4, -8.6], [7.6, -2.6]);
+                p.line(look.number, 2.6, [7.6, -2.6], [2.2, 5.6], [8.4, 5.6]);
+            } else p.line(look.number, digit === 1 ? 3 : 2.6, ...DIGITS[digit]);
+            ctx.restore();
+        }
+
         /** The red 01 on its back, with its middle there. Turned back when the android is mirrored, so it can always be read. */
         function drawNumber(x, y) {
             ctx.save();
             ctx.translate(x, y);
             ctx.scale(isLeft ? -0.85 : 0.85, 1); // a bit narrow, as the back is turned
-            ctx.strokeStyle = look.number;
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.roundRect(-7, -6, 6.5, 12, 3.2);
-            ctx.stroke();
-            if (look.isSecond) { // the one at the farm called Unit 02
-                p.bend(look.number, 2.6, [2, -3.6], [5.4, -8.6], [7.6, -2.6]);
-                p.line(look.number, 2.6, [7.6, -2.6], [2.2, 5.6], [8.4, 5.6]);
-            } else p.line(look.number, 3, [3, -3.6], [6, -6], [6, 6]);
+            const unit = look.unit ?? 1; // the androids on the other farms have other numbers
+            drawDigit(Math.floor(unit / 10), -8.75);
+            drawDigit(unit % 10, 0);
             ctx.restore();
         }
 
         return (pose) => {
-            look = pose.skin ?? PLAIN;
+            look = pose.skin ? { ...PLAIN, ...pose.skin } : PLAIN;
             hat = HATS[pose.hat] ?? null;
             hatLook = pose.hatLook;
             isLeft = pose.isLeft;
@@ -4112,8 +4133,8 @@
             const along = (is, to, from, end, room, tile) => {
                 if (view.width < SMALL) return to;
                 const half = room / 2 / scale;
-                const near = half - tile / 4; // the same room beside the patch as in fit(), so the first step doesn't move the picture
-                if (end - from <= near * 2) return Math.min(from + near, Math.max(end - near, is));
+                const near = half - tile / 4; // the same room beside the patch as in fit(), so the first step doesn't move the picture. That's often exactly enough, hence the bit for rounding
+                if (end - from <= near * 2 + 0.01) return Math.min(from + near, Math.max(end - near, is));
                 return Math.min(end - half + tile, Math.max(from + half - tile, to));
             };
             const at = { x: along(x, android.x, edge[0], edge[2], open.width, TILE_W), y: along(y, android.y, edge[1], edge[3], open.height, TILE_H * 1.5), scale };
@@ -4714,12 +4735,14 @@
             }
         }
 
+        const hasHome = !guest?.robot || Boolean(guest.hasHome); // Unit 02 lives in its lab, but some of the androids behind the start screen have a house
+
         /** Where something is that far from the middle of Niels' house, in columns and rows. */
         const homePlace = (cols, col = 0, row = 0) => place(cols + ROAD.aside + HOME.at[0] + col, HOME.at[1] + row);
 
         /** Niels' house as far as he is with it, on the other side of the road. A small picture, as its roof is a lot of tiles to draw each time the ground is. */
         function drawHome(s) {
-            if (guest?.robot) return; // it has the lab
+            if (!hasHome) return;
             const stage = homeStage(s);
             copyPicture(ground, groundAt.lens, pictureOf(`home ${stage}`, HOME_BOX, (brush) => paintHome(brush, stage)), HOME_BOX, ...homePlace(R.size(s)[0]));
         }
@@ -4728,7 +4751,7 @@
         function drawHomeLife(s, now, still) {
             const stage = homeStage(s);
             const [x, y] = homePlace(R.size(s)[0]);
-            if (stage < 2 || guest?.robot || x + 160 < sight[0] || x - 160 > sight[2] || y + 80 < sight[1] || y - 170 > sight[3]) return;
+            if (stage < 2 || !hasHome || x + 160 < sight[0] || x - 160 > sight[2] || y + 80 < sight[1] || y - 170 > sight[3]) return;
             ctx.save();
             ctx.translate(x, y);
             if (stage >= 3 && !R.isDay(now)) {
@@ -8453,7 +8476,7 @@
             if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
             const stage = homeStage(s);
             const [homeX, homeY] = homePlace(cols);
-            for (const one of guest?.robot ? [] : HOME_WINDOWS) { // Niels' windows: a candle behind the broken one until there's glass in them
+            for (const one of hasHome ? HOME_WINDOWS : []) { // Niels' windows: a candle behind the broken one until there's glass in them
                 if (stage < 3 && one !== HOME_WINDOWS[0]) continue;
                 const [[x, y]] = homeWindow(one);
                 lamps.push([homeX + x + 8, homeY + y - 6, stage < 3 ? 62 : 80, stage < 3 ? 0.5 : 0.8]);

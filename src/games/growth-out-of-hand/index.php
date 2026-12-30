@@ -17,7 +17,7 @@
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
 // Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, and Playing somewhere else).
 //
-// The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with another farm behind it, where Unit 02 is at work (farmTitle.js), and nothing else on top (is-at-start). With #play in the
+// The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with another farm behind it, where its own android is at work (farmTitle.js), and nothing else on top (is-at-start). With #play in the
 // address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file, and the Global Collection's collection.php.
 //
 // The music is farmMusic.js, and data-music has its songs (hbHubFarmMusicFiles() in assets/php/games/farm/music.php). The sound effects are farmSounds.js,

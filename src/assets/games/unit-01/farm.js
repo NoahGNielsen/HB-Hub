@@ -7377,7 +7377,7 @@
     const popupsTurned = new MutationObserver((turned) => sounds.play(turned.at(-1).target.open ? 'open' : 'close'));
     for (const popup of root.querySelectorAll('dialog')) popupsTurned.observe(popup, { attributeFilter: ['open'] });
 
-    // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, with Unit 02 at work on its own farm there (title, farmTitle.js), while the
+    // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, with another android at work on its own farm there (title, farmTitle.js), while the
     // player's is on its way from the server. Theirs is shown when they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
     // Quit asks where to go then: to the start screen (quitToTitle()) or to the Games page. On the start screen it's a link to the Games page
@@ -7547,7 +7547,7 @@
         root.classList.remove('is-at-start');
         for (const part of root.querySelectorAll('[data-farm-waits]')) part.inert = false;
         menu.close();
-        if (isFromStart) { // from Unit 02's farm to theirs, which has the whole picture
+        if (isFromStart) { // from the other android's farm to theirs, which has the whole picture
             title = null;
             sizePicture();
             scene.resume(state, clock());
@@ -8044,7 +8044,7 @@
         Object.assign(frames, { since: time, count: 0 });
     }
 
-    /** Unit 02's farm. It has a clock of its own, so it doesn't need the server's time. */
+    /** The other android's farm. It has a clock of its own, so it doesn't need the server's time. */
     function drawTitle(time) {
         const passed = time - framed;
         framed = time;

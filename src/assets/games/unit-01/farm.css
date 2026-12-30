@@ -62,7 +62,7 @@
   opacity: 0.55;
 }
 
-/* But the farm behind the start screen is there at once, as it's Unit 02's (farmTitle.js) */
+/* But the farm behind the start screen is there at once, as it isn't the player's (farmTitle.js) */
 .farm.is-at-start .farm-view[inert] {
   opacity: 1;
 }

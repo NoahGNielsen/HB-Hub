@@ -8,7 +8,7 @@
 //   draw(state, now, how)  draws it as it is now in the player's game, state. how: the scene's draw() options
 //   drawFarmer(canvas)     the farmer's face, for the box they talk in
 // hbHubFarmVisit.lookOf(icon) is that farm's part of LOOKS, and hbHubFarmVisit.drawFarmer(canvas, icon) draws its farmer's face: both for the Farms popup.
-// hbHubFarmVisit.guestOf(icon) is what its scene takes as guest, also for the farm behind the start screen (farmTitle.js).
+// hbHubFarmVisit.guestOf(icon) is what its scene takes as guest, and hbHubFarmVisit.dressed(look) the same for a look that isn't in LOOKS: the farms behind the start screen (farmTitle.js).
 //
 // Only two things about a farm are in the save: the crop it grows and when its next load is. So everything else here follows those: the field grows
 // from the last load to the next one, all of it is harvested when the load is sold, and it changes when the farm picks another crop. How each farm looks
@@ -128,7 +128,7 @@
         },
         unit02: {
             size: [12, 12], barn: 1, silos: 3, sprinklers: true, hasLab: true, chargers: ['fastCharger', 'fastCharger'], drones: ['harvestDrone', 'plantDrone', 'waterDrone', 'tillDrone', 'feedDrone'],
-            robot: { body: '#d3dbe4', shade: '#9fabb8', dark: '#6e7a88', number: '#2f7fb8', band: '#5fa8d6', isSecond: true },
+            robot: { body: '#d3dbe4', shade: '#9fabb8', dark: '#6e7a88', number: '#2f7fb8', band: '#5fa8d6', unit: 2 },
             colours: { barn: '#8794a4', home: '#c5cdd8', roof: '#6e7a88', shirt: '#5fa8d6', hair: '#6e7a88' },
             pitch: 'I have calculated a fair price. It is the same as everyone else\'s.',
             hello: 'Hello, Unit 01. This farm runs at 100 percent. How is yours doing?',
@@ -141,7 +141,8 @@
     const BURSTS = 14; // on how many tiles something flies up when the field is harvested
 
     const lookOf = (name) => LOOKS[name] ?? LOOKS.greenAcres; // for a new farm that has no look yet
-    const guestOf = (name) => ({ ...lookOf(name), colours: coloursOf(lookOf(name).colours) });
+    const dressed = (look) => ({ ...look, colours: coloursOf(look.colours) });
+    const guestOf = (name) => dressed(lookOf(name));
 
     globalThis.hbHubFarmVisit = (canvas, CONFIG, state, n) => {
         const look = lookOf(CONFIG.farms[n].icon);
@@ -235,5 +236,5 @@
         scene.ownerComes(true);
         return { n, scene, farm, hello: look.hello, draw: (game, now, how) => draw(now, how, game), drawFarmer: (face) => hbHubFarmScene.farmerPicture(face, guest) };
     };
-    Object.assign(globalThis.hbHubFarmVisit, { lookOf, guestOf, drawFarmer: (face, name) => hbHubFarmScene.farmerPicture(face, guestOf(name)) });
+    Object.assign(globalThis.hbHubFarmVisit, { lookOf, guestOf, dressed, drawFarmer: (face, name) => hbHubFarmScene.farmerPicture(face, guestOf(name)) });
 })();
