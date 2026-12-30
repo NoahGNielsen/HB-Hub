@@ -1735,7 +1735,7 @@
   border-color: var(--accent);
 }
 
-/* What's on sale */
+/* What's on sale, on the Shop's counter and in the DNA Lab */
 .farm-shelf {
   margin: 0;
   padding: 0;
@@ -8763,6 +8763,389 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-drone-skins {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The Shop: a village shop under the awning. The wall is a colour of its own for each tab, what's on sale stands on shelves along it with a price
+   tag, and the one that's pressed is on the counter in front, where it's bought */
+.farm-shop {
+  --farm-ware: 88px; /* the picture */
+  --farm-ware-row: 150px; /* and the shelf, the tag and the name under it */
+  --farm-paper: #fffaf0;
+  --farm-ink: #2e1b0e;
+  --text: var(--farm-ink);
+  --background: rgba(46, 27, 14, 0.22); /* the bars */
+  --farm-growth: #1d6b2a;
+  --wall: #f2b63c;
+  --wall-dark: #e9a92c;
+  min-height: min(600px, var(--farm-window-most)); /* so the counter stays where it is in every tab */
+}
+
+.farm-shop[data-wall="fertiliser"] { --wall: #9ed27c; --wall-dark: #90c66d; }
+.farm-shop[data-wall="farm"] { --wall: #86c9ea; --wall-dark: #77bde0; }
+.farm-shop[data-wall="drones"] { --wall: #f5a08c; --wall-dark: #ec937e; }
+
+.farm-shop .farm-window-body {
+  background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wall-dark) 34px 68px);
+}
+
+.farm-shop .farm-coins-unit {
+  color: inherit;
+}
+
+.farm-window.farm-shop :is(button, summary):focus-visible {
+  outline: 3px solid var(--text);
+}
+
+.farm-shop .farm-shop-tabs {
+  padding-bottom: 0;
+  gap: 4px;
+}
+
+.farm-shop .farm-shop-tabs .farm-tool {
+  border: none;
+  border-radius: 12px 12px 0 0;
+  background: rgba(255, 250, 240, 0.42);
+}
+
+.farm-shop .farm-shop-tabs .farm-tool:hover {
+  background: rgba(255, 250, 240, 0.65);
+}
+
+.farm-shop .farm-shop-tabs .farm-tool[aria-selected="true"] {
+  background: var(--farm-paper);
+  box-shadow: inset 0 5px 0 var(--accent);
+}
+
+.farm-shop .farm-window-scroll {
+  padding: 0;
+  border-top: 10px solid #8a5428;
+}
+
+/* The shelves go from wall to wall, also the empty ones under what there is */
+.farm-shop section {
+  min-height: 100%;
+  background: linear-gradient(transparent var(--farm-ware), #b9763a 0 calc(var(--farm-ware) + 10px), rgba(0, 0, 0, 0.2) 0, transparent calc(var(--farm-ware) + 17px)) 0 10px / 100% var(--farm-ware-row);
+}
+
+.farm-wares {
+  margin: 0;
+  padding: 10px 16px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  grid-auto-rows: var(--farm-ware-row);
+  list-style: none;
+}
+
+.farm-ware {
+  width: 100%;
+  height: calc(100% - 4px);
+  padding: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  cursor: var(--farm-point);
+}
+
+.farm-window.farm-shop .farm-ware:focus-visible {
+  outline-offset: -3px;
+}
+
+.farm-ware-picture {
+  height: var(--farm-ware);
+  flex: none;
+}
+
+.farm-ware-picture .farm-icon {
+  width: var(--farm-ware);
+  height: var(--farm-ware);
+  display: block;
+  transition: translate 0.15s;
+}
+
+.farm-ware:hover .farm-ware-picture .farm-icon {
+  translate: 0 -4px;
+}
+
+/* A light on the one that's on the counter */
+.farm-ware[aria-pressed="true"] .farm-ware-picture {
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+}
+
+.farm-ware-price {
+  margin: -5px 0 5px;
+  padding: 3px 9px;
+  flex: none;
+  position: relative;
+  border-radius: 4px;
+  background: var(--farm-paper);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.farm-ware.is-dear .farm-ware-price {
+  color: #7a6a58; /* not enough coins for one */
+}
+
+.farm-ware[aria-pressed="true"] .farm-ware-price {
+  background: var(--farm-ink);
+  color: var(--farm-paper);
+}
+
+.farm-ware-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+/* How many there are, and how many the Auto Trader keeps */
+.farm-ware-has,
+.farm-ware-keep {
+  padding: 2px 7px;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 4px;
+  border-radius: 20px;
+  background: var(--farm-growth);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.farm-ware-keep {
+  right: auto;
+  left: 4px;
+  background: var(--farm-paper);
+  color: var(--text);
+}
+
+/* Not open yet: only its shape */
+.farm-ware.is-locked .farm-icon {
+  filter: brightness(0);
+  opacity: 0.35;
+}
+
+.farm-ware.is-locked .farm-ware-price {
+  background: #7d6448;
+  color: #fff;
+}
+
+.farm-ware.is-locked[aria-pressed="true"] .farm-ware-price {
+  background: var(--farm-ink);
+}
+
+.farm-shop-counter {
+  --text: #fff4e0;
+  --farm-growth: #b9ea86;
+  min-height: 122px;
+  margin: 0;
+  padding: 12px 24px;
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  align-items: center;
+  border-top: 12px solid #c98c4c;
+  background: linear-gradient(rgba(0, 0, 0, 0.3), transparent 10px), repeating-linear-gradient(90deg, #7a3f22 0 98px, #6d361b 98px 100px);
+  color: var(--text);
+  list-style: none;
+}
+
+.farm-shop-counter .farm-item {
+  height: auto;
+  padding: 0;
+  grid-template: auto auto / 84px minmax(0, 1fr) 290px;
+  align-items: center;
+  gap: 8px 16px;
+  background: none;
+}
+
+.farm-shop-counter .farm-item-picture {
+  height: 84px;
+  grid-row: 1 / 3;
+}
+
+.farm-shop-counter .farm-item-picture .farm-icon {
+  width: 84px;
+  height: 84px;
+}
+
+.farm-shop-counter .farm-item-about {
+  grid-row: 1 / 3;
+}
+
+.farm-shop-counter .farm-item-name {
+  font-size: 1.2rem;
+}
+
+.farm-shop-counter .farm-item-text {
+  max-width: 60ch;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.farm-shop-counter .farm-item-buy {
+  grid-area: 1 / 3 / 3 / 4;
+  align-self: center;
+  gap: 6px;
+  overflow: visible;
+  background: none;
+}
+
+/* The Auto Trader's field is under the buttons */
+.farm-shop-counter .farm-item-keep:not([hidden]) {
+  grid-area: 2 / 3;
+}
+
+.farm-shop-counter .farm-item-keep:not([hidden]) + .farm-item-buy {
+  grid-row: 1;
+}
+
+.farm-shop-counter .farm-item-keep .casino-input {
+  padding: 5px 10px;
+  border-color: transparent;
+  background: var(--farm-paper);
+  color: var(--farm-ink);
+}
+
+.farm-shop-counter .farm-buy {
+  min-height: 48px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.farm-shop-counter .farm-buy .farm-buy-price {
+  opacity: 1;
+}
+
+.farm-shop-counter .farm-buy:hover:enabled {
+  filter: brightness(1.08);
+}
+
+.farm-shop-counter .farm-buy:disabled {
+  background: rgba(0, 0, 0, 0.32);
+  color: rgba(255, 244, 224, 0.75);
+}
+
+.farm-window.farm-shop .farm-shop-counter .farm-buy:focus-visible {
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-ware-picture .farm-icon {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .farm-shop-counter .farm-item {
+    grid-template: auto / 64px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+
+  .farm-shop-counter .farm-item-picture,
+  .farm-shop-counter .farm-item-picture .farm-icon {
+    height: 64px;
+    width: 64px;
+  }
+
+  .farm-shop-counter :is(.farm-item-picture, .farm-item-about) {
+    grid-row: 1;
+  }
+
+  .farm-shop-counter .farm-item-keep:not([hidden]),
+  .farm-shop-counter .farm-item-buy,
+  .farm-shop-counter .farm-item-keep:not([hidden]) + .farm-item-buy {
+    grid-area: auto / 1 / auto / 3;
+    align-self: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .farm-shop {
+    --farm-ware: 68px;
+    --farm-ware-row: 136px;
+  }
+
+  .farm-wares {
+    padding-inline: 8px;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  }
+
+  .farm-ware-keep {
+    top: 22px; /* under the count, as there's no room beside it */
+    right: 4px;
+    left: auto;
+  }
+
+  .farm-ware-name {
+    font-size: 0.78rem;
+  }
+
+  .farm-shop-counter {
+    min-height: 186px;
+    padding: 10px 14px;
+  }
+}
+
+/* A phone on its side: one shelf at a time, and only the words and the buttons on the counter */
+@media (max-height: 520px) {
+  .farm-shop {
+    --farm-ware: 56px;
+    --farm-ware-row: 108px;
+  }
+
+  .farm-shop .farm-window-scroll {
+    border-top-width: 4px;
+  }
+
+  .farm-ware-name {
+    font-size: 0.78rem;
+  }
+
+  .farm-shop-counter {
+    min-height: 0;
+    padding: 6px 14px;
+    border-top-width: 5px;
+  }
+
+  .farm-shop-counter .farm-item {
+    grid-template: auto / minmax(0, 1fr) 270px;
+    gap: 4px 12px;
+  }
+
+  .farm-shop-counter .farm-item-picture {
+    display: none;
+  }
+
+  .farm-shop-counter .farm-item-about {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+
+  .farm-shop-counter .farm-item-text {
+    font-size: 0.8rem;
+  }
+
+  .farm-shop-counter .farm-item-buy {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .farm-shop-counter .farm-item-keep:not([hidden]) {
+    grid-area: 2 / 2;
+  }
+
+  .farm-shop-counter .farm-item-keep:not([hidden]) + .farm-item-buy {
+    grid-area: 1 / 2;
   }
 }
 

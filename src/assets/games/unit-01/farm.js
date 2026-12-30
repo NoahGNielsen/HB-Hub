@@ -1666,10 +1666,11 @@
         seedPicks.update();
     }
 
-    // ----- The Shop: one popup with a tab for the seeds, the fertilizer, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab). Each
-    // thing on sale stands on a bit of the farm, with a button for each of PACKS under it, or one button when the next one costs
-    // more. With the Auto Trader, the seeds and the fertilizer have a field over the buttons too (addKeep()). What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's
-    // open is written, and only while the popup is
+    // ----- The Shop: one popup with a tab for the seeds, the fertilizer, the farm (land, sprinklers and scarecrows) and the drones (data-farm-shop-tab).
+    // What's on sale stands on shelves, each with its price tag (makeWare()). The one that's pressed is on the counter under them (shopPicks), with what it does and
+    // a button for each of PACKS, or one button when the next one costs more. With the Auto Trader, the seeds and the fertilizer have a field there too (addKeep()).
+    // What it sells is unlocked under Progress, and the next one to unlock is there too. Only the tab that's open is written, and only while the popup is. The
+    // tips and Progress open it with what they're about on the counter (openPopup())
 
     /**
      * The tabs of a popup: data-farm-<popup>-tab on each and data-farm-<popup>-tabs around them. onShow(name) is called when one
@@ -1703,8 +1704,11 @@
     }
 
     let shopTab = 'seeds';
+    const shopPicks = {}; // tab => the id of what's on the counter there. Without one it's the seed in the hand, or the first on the shelf
+    const shopPopup = find('shop-tabs').closest('dialog');
     const showShopTab = makeTabs('shop', (name) => {
         shopTab = name;
+        shopPopup.dataset.wall = name; // each has its own colour
         if (isPlaying) renderShop();
     });
 
@@ -1812,75 +1816,145 @@
 
     const youHave = (count = 0) => `You have ${number(count)}`;
 
-    const SHELVES = { // writes what each tab of the Shop has on sale
+    const SHELVES = { // what each tab of the Shop has on sale: {id, picture, has: how many they have, onBuy, packs, canKeep: for the Auto Trader, and the rest for writeShopItem()}
         seeds(now) {
             const isOpen = (id) => R.isUnlocked(state, id);
             const known = Object.keys(CROPS).filter((id) => R.isTraded(state, id) || state.chapter >= CONFIG.vineChapter);
-            fillList(find('shop-seeds'), onShelf(known, isOpen), (id) => addKeep(makeShopItem(cropIcon(id), 'plotSoil', (count) => buySeeds(id, count), PACKS), id), (item, id) => {
-                writeKeep(item, id);
+            return onShelf(known, isOpen).map((id) => {
                 const { name, seed: price, grow, glass } = CROPS[id];
-                writeShopItem(item, {
-                    name, price, isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: youHave(state.seeds[id]), inBarn: true,
+                return {
+                    id, name, price, picture: () => cropIcon(id), has: state.seeds[id], onBuy: (count) => buySeeds(id, count), packs: PACKS, canKeep: true,
+                    isOpen: isOpen(id), own: youHave(state.seeds[id]), inBarn: true,
                     called: (count) => plural(count, `${name.toLowerCase()} seed`),
                     text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins${glass ? '. Only grows in a greenhouse' : ''}`,
-                });
+                };
             });
         },
         fertiliser() {
             const isOpen = (id) => R.isOnSale(state, id);
-            fillList(find('shop-fertiliser'), onShelf(Object.keys(FERTILISERS), isOpen), (id) => addKeep(makeShopItem(icon(id), 'plotSoil', (count) => buyFertiliser(id, count), PACKS), id), (item, id) => {
-                writeKeep(item, id);
+            return onShelf(Object.keys(FERTILISERS), isOpen).map((id) => {
                 const { name, price, text } = FERTILISERS[id];
-                writeShopItem(item, {
-                    name, price, text, isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: youHave(state.fertilisers[id]), inBarn: true,
+                return {
+                    id, name, price, picture: () => icon(id), has: state.fertilisers[id], onBuy: (count) => buyFertiliser(id, count), packs: PACKS, canKeep: true,
+                    isOpen: isOpen(id), own: youHave(state.fertilisers[id]), inBarn: true,
                     called: (count) => `${number(count)} ${name}`,
-                });
+                    text: id === CONFIG.purge ? text : `${text}. One for each tile`,
+                };
             });
         },
         farm() {
-            // More Land's picture is a bit of the farm itself
             const isOpen = (id) => !TREE[id] || R.isReached(state, id);
-            fillList(find('shop-farm'), onShelf(['land', ...(R.isOpen(state, 'weeder') ? ['weeder'] : []), ...PLACED].filter((id) => R.cost(state, id) !== null), isOpen), (id) => makeShopItem(icon(id), id === 'land' ? null : 'plotGrass', () => buy(id)), (item, id) => {
+            return onShelf(['land', ...(R.isOpen(state, 'weeder') ? ['weeder'] : []), ...PLACED].filter((id) => R.cost(state, id) !== null), isOpen).map((id) => {
                 const { name, text } = SHOP[id];
                 const owned = R.has(state, id);
                 const isPlaced = PLACED.includes(id); // it goes in the barn, and can be thrown out again
                 const bought = owned ? `Bought ${number(owned)}` : '';
-                writeShopItem(item, {
-                    name, text, price: R.cost(state, id), isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: isPlaced ? youHave(owned) : bought, inBarn: isPlaced,
+                return {
+                    id, name, text, price: R.cost(state, id), picture: () => icon(id), has: owned, onBuy: () => buy(id),
+                    isOpen: isOpen(id), own: isPlaced ? youHave(owned) : bought, inBarn: isPlaced,
                     called: () => (isPlaced ? aOrAn(name) : name),
-                });
+                };
             });
         },
-        drones(now) {
-            find('drones-now').hidden = state.drones.length === 0;
-            put('drones-now', `${shiftText(now)} ${powerText(now)}`);
+        drones(now) { // and the charging stations after them
             const allOfThem = (price) => (price === null ? '. That\'s all of them' : '');
-            const isOpen = (id) => R.isDroneOnSale(state, id);
-            fillList(find('shop-drones'), onShelf(Object.keys(DRONES), isOpen), (id) => makeShopItem(icon(id), 'plotGrass', () => buyDrone(id)), (item, id) => {
+            const drones = onShelf(Object.keys(DRONES), (id) => R.isDroneOnSale(state, id)).map((id) => {
                 const { name, text, every } = DRONES[id];
                 const price = R.droneCost(state, id);
-                writeShopItem(item, {
-                    name, price, isOpen: isOpen(id), opens: isOpen(id) ? '' : howToOpen(id), own: youHave(R.droneCount(state, id)), called: () => aOrAn(name),
-                    text: `${text}. One job every ${shortTime(every)}${allOfThem(price)}`,
-                });
+                const has = R.droneCount(state, id);
+                return {
+                    id, name, price, has, picture: () => icon(id), onBuy: () => buyDrone(id),
+                    isOpen: R.isDroneOnSale(state, id), own: has ? `${youHave(has)}. ${shiftText(now)}` : youHave(0), called: () => aOrAn(name),
+                    text: `${text}. One job every ${shortTime(every)}, until ${duration(CONFIG.droneShiftMs)} after your last move${allOfThem(price)}`,
+                };
             });
-            const isChargerOpen = (id) => R.isChargerOnSale(state, id);
-            fillList(find('shop-chargers'), onShelf(Object.keys(CHARGERS), isChargerOpen), (id) => makeShopItem(icon(id), 'plotGrass', () => buyCharger(id)), (item, id) => {
+            const chargers = onShelf(Object.keys(CHARGERS), (id) => R.isChargerOnSale(state, id)).map((id) => {
                 const { name, text, chargeMs } = CHARGERS[id];
                 const price = R.chargerCost(state, id);
-                writeShopItem(item, {
-                    name, price, isOpen: isChargerOpen(id), opens: isChargerOpen(id) ? '' : howToOpen(id), own: youHave(R.chargerCount(state, id)), called: () => aOrAn(name),
+                const has = R.chargerCount(state, id);
+                return {
+                    id, name, price, has, picture: () => icon(id), onBuy: () => buyCharger(id),
+                    isOpen: R.isChargerOnSale(state, id), own: `${youHave(has)}${chargingText(now)}`, called: () => aOrAn(name),
                     text: `${text}. Full in ${duration(chargeMs)}${allOfThem(price)}`,
-                });
+                };
             });
+            return [...drones, ...chargers];
         },
     };
 
-    function renderShop() {
-        if (!find('shop-tabs').closest('dialog').open) return;
+    /** One thing on the shelf, that puts it on the counter. */
+    function makeWare({ id, picture }) {
+        const button = make('button', '', 'farm-ware');
+        button.type = 'button';
+        button.dataset.farmWare = id;
+        const stand = make('span', '', 'farm-ware-picture');
+        stand.append(picture());
+        button.append(stand, ...['farm-ware-has', 'farm-ware-price', 'farm-ware-name', 'farm-ware-keep'].map((part) => make('span', '', part)));
+        button.addEventListener('click', () => pickWare(id));
+        return button;
+    }
+
+    /** What's on its price tag, or in which chapter it opens. */
+    function tagOf({ id, isOpen, price }) {
+        if (isOpen) return price === null ? 'All bought' : price ? number(price) : 'Free';
+        const { chapter = 0 } = TREE[FERTILISERS[id]?.needs ?? id] ?? {};
+        return chapter > state.chapter ? `Chapter ${chapter}` : 'Locked';
+    }
+
+    function writeWare(button, ware, isPicked) {
+        const { id, name, isOpen, price, has = 0, own, canKeep } = ware;
+        const kept = canKeep && isOpen && R.has(state, 'trader') && R.canKeep(state, id) ? state.keep[id] ?? 0 : 0;
+        const tag = tagOf(ware);
+        button.classList.toggle('is-locked', !isOpen);
+        button.classList.toggle('is-dear', isOpen && price !== null && state.coins < price);
+        button.setAttribute('aria-pressed', String(isPicked));
+        button.tabIndex = isPicked ? 0 : -1; // the arrow keys go to the others
+        const label = [name, isOpen && price ? plural(price, 'coin') : tag, isOpen ? own : '', kept ? `auto buy up to ${number(kept)}` : ''].filter(Boolean).join(', ');
+        if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+        for (const [part, words] of [['has', isOpen && has ? `×${number(has)}` : ''], ['price', tag], ['name', name], ['keep', kept ? `Auto ${number(kept)}` : '']]) {
+            const span = button.querySelector(`.farm-ware-${part}`);
+            if (span.textContent !== words) span.textContent = words;
+            span.hidden = words === '';
+        }
+    }
+
+    function pickWare(id) {
+        shopPicks[shopTab] = id;
+        renderShop();
+    }
+
+    // The arrow keys go from one thing to the next on the shelves, up and down too, and put it on the counter
+    find('shop-scroll').addEventListener('keydown', (event) => {
+        const from = event.target.closest('.farm-ware');
+        if (!from) return;
+        const all = [...from.closest('ul').querySelectorAll('.farm-ware')];
+        const n = all.indexOf(from);
+        const perRow = all.filter((one) => one.offsetTop === all[0].offsetTop).length;
+        const next = { ArrowRight: n + 1, ArrowLeft: n - 1, ArrowDown: n + perRow, ArrowUp: n - perRow, Home: 0, End: all.length - 1 }[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        if (!all[next]) return;
+        pickWare(all[next].dataset.farmWare);
+        all[next].focus();
+    });
+
+    /** isOpening: it's about to be shown, so the browser only has to work out the page once. */
+    function renderShop(isOpening = false) {
+        if (!shopPopup.open && !isOpening) return;
         writeWindowHead('shop');
-        for (const text of root.querySelectorAll('[data-farm-auto-buy]')) text.hidden = !R.has(state, 'trader');
-        SHELVES[shopTab](clock());
+        const wares = new Map(SHELVES[shopTab](clock()).map((ware) => [ware.id, ware]));
+        const picked = wares.get(shopPicks[shopTab] ?? seed) ?? wares.values().next().value;
+        fillList(find(`shop-${shopTab}`), [...wares.keys()], (id) => makeWare(wares.get(id)), (button, id) => writeWare(button, wares.get(id), id === picked.id));
+        const counter = find('shop-counter');
+        const hadFocus = counter.contains(document.activeElement);
+        fillList(counter, [picked.id], () => {
+            const item = makeShopItem(picked.picture(), null, picked.onBuy, picked.packs);
+            return picked.canKeep ? addKeep(item, picked.id) : item;
+        }, (item) => {
+            if (picked.canKeep) writeKeep(item, picked.id);
+            writeShopItem(item, { ...picked, opens: picked.isOpen ? '' : howToOpen(picked.id) });
+        });
+        if (hadFocus && !counter.contains(document.activeElement)) find(`shop-${shopTab}`).querySelector('[aria-pressed="true"]').focus(); // the last one was bought, such as the Weeder
     }
 
     /** The coins and how full the barn is, at the top of the Shop and the DNA Lab. */
@@ -3118,23 +3192,15 @@
     /** The shift: how long the drones go on, or that they wait for the next move. */
     function shiftText(now) {
         const left = state.lastAction + CONFIG.droneShiftMs - now;
-        return left > 0
-            ? `Their shift lasts ${duration(left)} more, and every move starts it again.`
-            : 'Their shift is over. Your next move starts another.';
+        return left > 0 ? `The shift lasts ${duration(left)} more` : 'The shift is over, and your next move starts another';
     }
 
-    /** The batteries: how many drones are out working and how full they are, and how many are charging or in line. */
-    function powerText(now) {
-        const out = state.drones.filter((drone) => drone.plug === -1);
-        const charging = state.drones.filter((drone) => drone.plug !== -1 && drone.chargeFrom <= now).length;
-        const waiting = state.drones.length - out.length - charging;
-        const full = out.length ? Math.round(out.reduce((total, drone) => total + drone.charge / R.droneBattery(drone), 0) / out.length * 100) : 0;
-        const parts = [
-            out.length ? `${plural(out.length, 'drone')} out working, with ${full}% left on average` : '',
-            charging ? `${number(charging)} charging` : '',
-            waiting ? `${number(waiting)} waiting for a free charger` : '',
-        ];
-        return `Batteries: ${LIST.format(parts.filter(Boolean))}.`;
+    /** How many drones are at a charger, and in line for one: whether another would help. Nothing when none are. */
+    function chargingText(now) {
+        const away = state.drones.filter((drone) => drone.plug !== -1);
+        const waiting = away.filter((drone) => drone.chargeFrom > now).length;
+        const parts = [away.length > waiting ? `${plural(away.length - waiting, 'drone')} charging` : '', waiting ? `${number(waiting)} waiting for a free charger` : ''].filter(Boolean);
+        return parts.length ? `. ${LIST.format(parts)}` : '';
     }
 
     /** One row of the other popups, with one button. The upgrades in Your drones have these, and Throw out, Contracts and Farms ones like them. */
@@ -3935,6 +4001,7 @@
     function addKeep(item, id) {
         const words = isSeed(id) && !isCrop(id) ? 'Auto make up to' : 'Auto buy up to'; // a strain's seeds are made
         const label = make('label', `${words} `, 'farm-item-keep');
+        label.title = 'Your Auto Trader gets what is missing once a minute, if there are coins and room in the barn for it';
         const field = document.createElement('input');
         Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.traderKeepMost, step: 1, inputMode: 'numeric' });
         field.setAttribute('aria-label', `${words} this many ${keepName(id)}`);
@@ -5310,7 +5377,7 @@
 
     find('power-shop').addEventListener('click', () => {
         powerPopup.close();
-        openPopup('shop', 'farm');
+        openPopup('shop', 'farm', R.isReached(state, 'panel') ? 'panel' : 'turbine');
     });
     for (const [name, id] of [['power-more', 'powerHouse'], ['power-unlock', 'panel']]) {
         find(name).addEventListener('click', () => {
@@ -5888,13 +5955,13 @@
         }];
         if (id === 'paintShop') return ['Unlocked. Buy them under Android.', 'Open Android', () => openInstead('android')];
         const tab = Object.entries({ seeds: CROPS, fertiliser: FERTILISERS, farm: SHOP }).find(([, list]) => list[id])?.[0] ?? 'drones';
-        return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab)];
+        return [isCrop(id) ? 'Unlocked. Buy its seeds in the Shop.' : 'Unlocked. Buy it in the Shop.', 'Open the Shop', () => openInstead('shop', tab, id)];
     }
 
-    /** Closes Progress and opens that popup, the Shop at that tab. */
-    function openInstead(name, tab) {
+    /** Closes Progress and opens that popup, the Shop at that tab with that thing on the counter. */
+    function openInstead(name, tab, ware) {
         progressPopup.close();
-        openPopup(name, tab);
+        openPopup(name, tab, ware);
     }
 
     /** Why it can't be unlocked now, for the line at the bottom, or nothing when it can. */
@@ -6230,9 +6297,9 @@
     });
     find('chapter-next').addEventListener('click', nextChapter);
 
-    // Where the tasks that aren't about something with an id are done: [what has to be unlocked first, the popup, what's on the button, which of the Shop's tabs]
+    // Where the tasks that aren't about something with an id are done: [what has to be unlocked first, the popup, what's on the button, which of the Shop's tabs, and what's on its counter]
     const TASK_PLACES = {
-        drones: ['drone', 'shop', 'Shop', 'drones'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'silo', 'Silo'],
+        drones: ['drone', 'shop', 'Shop', 'drones', 'drone'], contracts: ['truck', 'contracts', 'Contracts'], traded: ['trader', 'silo', 'Silo'],
         research: ['lab', 'lab', 'DNA Lab'], strains: ['lab', 'lab', 'DNA Lab'], farms: ['buyout', 'buyout', 'Farms'],
         dishes: ['kitchen', 'goods', 'Goods', 'kitchen'], goodsContracts: ['mill', 'contracts', 'Contracts'], power: [HOUSE, 'power', 'Power'],
         ...Object.fromEntries(['sprout', 'vines', 'roots', 'heart'].map((what) => [what, [undefined, 'vines', 'Vines']])),
@@ -6265,7 +6332,7 @@
         }
         if (task.what === 'bought' && (!TREE[task.id] || R.isReached(state, task.id))) return saveUp(task.id, R.cost(state, task.id), () => buy(task.id));
         const count = R.taskCount(state, task);
-        const [needs = task.id, popup, button, tab] = (task.what === 'made' ? makePlace(task.id) : TASK_PLACES[task.what]) ?? [];
+        const [needs = task.id, popup, button, tab, ware] = (task.what === 'made' ? makePlace(task.id) : TASK_PLACES[task.what]) ?? [];
         const isPowerless = task.what === 'power' && !['panel', 'turbine'].some((id) => R.isReached(state, id));
         const toUnlock = isPowerless ? 'panel' : TREE[needs] && !R.isReached(state, needs) ? needs : null; // what it's about has to be unlocked first
         const isThere = popup && !toUnlock;
@@ -6273,7 +6340,7 @@
             text: `${task.text}: ${number(count)} / ${number(task.count)}`, percent: count / task.count * 100,
             button: isThere ? button : 'Progress', isOff: false, does: () => {
                 if (!isThere) return openProgress(toUnlock);
-                openInstead(popup, tab);
+                openInstead(popup, tab, ware);
             },
         };
     }
@@ -6849,7 +6916,7 @@
 
     const closestDry = (now) => closestTile((tile, i) => tile.crop !== null && !R.isDead(tile) && !CROPS[tile.crop].noWater && !R.isWet(state, i, now));
 
-    /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press, tab: which of the Shop's it's for, anywhere: the tile can be tapped from afar}. */
+    /** What to do next: {text, tile: the one to tap, press: the data-farm-hint of the button to press, tab: which of the Shop's it's for, ware: what to put on its counter, anywhere: the tile can be tapped from afar}. */
     function nextStep() {
         const isNew = settings.tips && !Object.hasOwn(state.milestones, 'sprinkler2') && closestTile((tile) => tile.sprinkler) === -1;
         if (tool === 'sprinkler') {
@@ -6889,7 +6956,7 @@
         if (state.vines.pulled === 0 && state.vines.on.length) return sproutStep();
         const weedy = settings.seen.includes('weeder') || !isShown('shovel') ? -1 : closestTile((tile, i) => R.hasWeeds(state, i, clock()));
         if (weedy !== -1 && !R.has(state, 'weeder')) { // the first ones, or someone who never bought it
-            return isShown('weeds') && state.coins >= R.cost(state, 'weeder') ? { text: 'Weeds have come up. Get a Weeder in the Shop, and you can pull them without losing the crop.', press: 'shop', tab: 'farm' }
+            return isShown('weeds') && state.coins >= R.cost(state, 'weeder') ? { text: 'Weeds have come up. Get a Weeder in the Shop, and you can pull them without losing the crop.', press: 'shop', tab: 'farm', ware: 'weeder' }
                 : withTool('shovel', weedy, 'Tap the weeds to dig them up, and the crop with them.', 'Choose the shovel to dig the weeds up.');
         }
         if (weedy !== -1) {
@@ -6901,7 +6968,7 @@
         if (isNew && state.harvests === 0) return firstStep();
         if (!isNew && R.isChapterDone(state)) return chapterStep(); // someone new may have a sprinkler to put down first: newStep()
         if (isNew && (lookWanted() || (state.chapter === GUIDED && !hasLooked('water')))) return { text: TIPS.progress[0], press: TIPS.progress[2] }; // he waits for it
-        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2] };
+        if (openTips.length) return { text: TIPS[openTips[0]][0], press: TIPS[openTips[0]][2], ...(TIPS[openTips[0]][2] === 'shop' ? { tab: 'farm', ware: openTips[0] } : {}) };
         return isNew || state.chapter === GUIDED ? newStep() : { text: '' };
     }
 
@@ -6928,7 +6995,7 @@
     /** To choose a seed, for someone new with nothing selected: the wheat, or what they have. Or to get some first. */
     function seedStep() {
         const [id] = seedsInBag(); // wheat is the first
-        if (!id) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shop', tab: 'seeds' };
+        if (!id) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shop', tab: 'seeds', ware: 'wheat' };
         const name = seedCalled(id);
         return { text: seedRow.hidden ? `Press the Omni-tool to choose the ${name}, so it knows what to plant.` : `Choose the ${name}.`, press: `seed-${id}` };
     }
@@ -6943,7 +7010,7 @@
         if (closestTile((tile) => tile.crop !== null) === -1) {
             if (bare === -1) return withTool('hand', grass, 'Tap a tile to till the soil.', 'Choose the Omni-tool to till the soil.');
             if (seed === null) return seedStep();
-            if (!R.hasSeed(state, seed)) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shop', tab: 'seeds' };
+            if (!R.hasSeed(state, seed)) return { text: 'Now you need seeds. Get some wheat in the Shop: it is free.', press: 'shop', tab: 'seeds', ware: 'wheat' };
             return withTool('hand', bare, 'Tap the tilled soil to plant wheat.', 'Choose the Omni-tool to plant.');
         }
         if (ripe !== -1) return withTool('hand', ripe, 'Ripe crops sparkle. Tap it to harvest it.', 'Ripe crops sparkle. Choose the Omni-tool to harvest.');
@@ -6952,7 +7019,7 @@
             return withTool('can', dry, 'Tap your crop to water it.', 'Choose the watering can: dry crops only grow at half speed.');
         }
         if (bare !== -1 && seed === null) return seedStep();
-        if (bare !== -1 && !R.hasSeed(state, seed)) return { text: 'Get more wheat seeds in the Shop, so you can plant the rest.', press: 'shop', tab: 'seeds' };
+        if (bare !== -1 && !R.hasSeed(state, seed)) return { text: 'Get more wheat seeds in the Shop, so you can plant the rest.', press: 'shop', tab: 'seeds', ware: 'wheat' };
         if (bare !== -1) return withTool('hand', bare, 'Plant this one too while you wait.', 'Choose the Omni-tool again to plant some more.');
         if (grass !== -1) return withTool('hand', grass, 'Till and plant the rest while you wait.', 'Choose the Omni-tool again to plant some more.');
         if (dry !== -1 && isShown('can')) return withTool('can', dry, 'Water the rest too.', 'Choose the watering can again and water the rest.');
@@ -6971,9 +7038,9 @@
             return { price: R.unlockCost(state, id), does: `unlock: ${name}`, text: `You can unlock ${name} under Progress. ${text}.`, press: 'progress', thing: id };
         });
         const buys = (CHAPTERS[state.chapter - 1]?.tasks ?? []).filter((task) => task.what === 'bought' && R.taskCount(state, task) < task.count && (!TREE[task.id] || R.isReached(state, task.id)))
-            .map(({ id }) => ({ price: R.cost(state, id), does: `buy: ${SHOP[id].name}`, text: `You can buy ${SHOP[id].name} in the Shop. ${SHOP[id].text}.`, press: 'shop', tab: 'farm' }));
+            .map(({ id }) => ({ price: R.cost(state, id), does: `buy: ${SHOP[id].name}`, text: `You can buy ${SHOP[id].name} in the Shop. ${SHOP[id].text}.`, press: 'shop', tab: 'farm', ware: id }));
         if (R.isOpen(state, 'weeder') && !R.has(state, 'weeder')) {
-            buys.push({ price: R.cost(state, 'weeder'), does: 'buy: Weeder', text: 'Buy the Weeder in the Shop, under Farm. Then you can pull weeds and keep the crop.', press: 'shop', tab: 'farm' });
+            buys.push({ price: R.cost(state, 'weeder'), does: 'buy: Weeder', text: 'Buy the Weeder in the Shop, under Farm. Then you can pull weeds and keep the crop.', press: 'shop', tab: 'farm', ware: 'weeder' });
         }
         return [...unlocks, ...buys].sort((one, other) => one.price - other.price)[0] ?? { price: Infinity, does: '', text: '' };
     }
@@ -6985,7 +7052,7 @@
         const name = seedCalled(crop);
         if (!R.hasSeed(state, crop)) {
             const price = CROPS[crop].seed * 3; // enough to be worth going to the Shop for
-            if (state.coins >= price) return { text: `Buy ${name} seeds in the Shop, and plant as many as you can.`, press: 'shop', tab: 'seeds' };
+            if (state.coins >= price) return { text: `Buy ${name} seeds in the Shop, and plant as many as you can.`, press: 'shop', tab: 'seeds', ware: crop };
             return state.coins + worth >= price ? { text: `Sell your crops in the Market, so you can buy ${name} seeds.`, press: 'sell' } : null;
         }
         if (seed !== crop) return { text: `You have ${name} seeds. Choose them to plant them.`, press: `seed-${crop}` };
@@ -7021,12 +7088,12 @@
         const isRadishNext = (seed === null || seed === 'wheat') && hasRadish && !isNext('carrot');
         if (isRadishNext && R.hasSeed(state, 'radish')) return { text: 'You have radish seeds. Choose them to plant them.', press: 'seed-radish' };
         if (isRadishNext && state.coins >= radishCoins) {
-            return { text: `You can afford radish seeds now. Radishes usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}. Open the Shop.`, press: 'shop', tab: 'seeds' };
+            return { text: `You can afford radish seeds now. Radishes usually sell for ${CROPS.radish.sells} coins each, wheat for ${CROPS.wheat.sells}. Open the Shop.`, press: 'shop', tab: 'seeds', ware: 'radish' };
         }
         const hasBare = closestTile((tile) => tile.tilled && tile.crop === null) !== -1;
         if (hasBare && seed === null) return seedStep();
         if (hasBare && !R.hasSeed(state, seed)) {
-            return { text: outOfSeeds(), press: state.coins < seedOf(seed).price && R.hasSeed(state, 'wheat') ? 'seed-wheat' : 'shop', tab: 'seeds' };
+            return { text: outOfSeeds(), press: state.coins < seedOf(seed).price && R.hasSeed(state, 'wheat') ? 'seed-wheat' : 'shop', tab: 'seeds', ware: state.coins < seedOf(seed).price ? 'wheat' : seed };
         }
         if (closestTile((tile) => tile.crop !== null) === -1) {
             const bare = closestTile((tile) => tile.tilled);
@@ -7205,12 +7272,17 @@
             make('dl', '', ...rows.map(([what, count]) => make('div', '', make('dt', '', what), make('dd', '', count)))))));
     }
 
-    /** Opens that popup. tab: which of the Shop's to show, or the one the tips sent them there for, or else the one it had open. */
-    function openPopup(name, tab = step.press === 'shop' ? step.tab : undefined) {
+    /** Opens that popup. tab and ware: which of the Shop's to show and what to put on its counter, or what the tips sent them there for, or else what it had there. */
+    function openPopup(name, tab, ware) {
         if (name === 'stats') renderStats();
         if (name === 'settings') renderSettings();
         if (name === 'contracts' && state.outbreak && lookedAt !== state.outbreaks.made) showContractsTab('help'); // the first time it's there
-        if (name === 'shop' && tab) showShopTab(tab);
+        if (name === 'shop') {
+            const wanted = tab || step.press !== 'shop' ? { tab, ware } : step;
+            if (wanted.ware) shopPicks[wanted.tab] = wanted.ware;
+            if (wanted.tab) showShopTab(wanted.tab);
+            renderShop(true);
+        }
         if (name === 'goods') {
             showGoodsTab(tab ?? goodsTab);
             if (goodsTab === 'press') tipDone('openPress');
@@ -7232,6 +7304,7 @@
         if (name === 'contracts') tipDone('contracts');
         if (name === 'buyout') tipDone('buyout');
         if (isPlaying && name !== 'lab') render(); // most of the popups are only written while they're open. The rest of the page can wait for the next time
+        if (name === 'shop') root.querySelector(`[data-farm-shop-${shopTab}] [aria-pressed="true"]`)?.scrollIntoView({ block: 'nearest' });
         if (name === 'market') root.querySelector('.farm-quote[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
 

@@ -272,8 +272,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <button type="button" class="farm-post-book" aria-label="Global Collection" title="Global Collection" data-farm-menu-collection aria-haspopup="dialog" hidden><?= hbHubFarmIcon('book') ?></button>
         </dialog>
 
-        <!-- Everything there is to buy, in four parts with a tab each (see "The Shop" in farm.js). It has a look of its own, .farm-window in farm.css, and not the other popups' -->
-        <dialog class="farm-window farm-shop" data-farm-popup="shop" aria-labelledby="farm-shop-title">
+        <!-- Everything there is to buy, in four parts with a tab each (see "The Shop" in farm.js). What's on sale stands on shelves, and the one that's pressed is on the counter with the buttons that buy it -->
+        <dialog class="farm-window farm-shop" data-farm-popup="shop" data-wall="seeds" aria-labelledby="farm-shop-title">
             <div class="farm-awning" aria-hidden="true"></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
@@ -296,30 +296,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tool" role="tab" id="farm-shop-tab-drones" aria-controls="farm-shop-drones" aria-selected="false" tabindex="-1" data-farm-shop-tab="drones"><?= hbHubFarmIcon('drone') ?> Drones</button>
                 </div>
                 <div class="farm-window-scroll" data-farm-shop-scroll>
-                    <section id="farm-shop-seeds" role="tabpanel" aria-labelledby="farm-shop-tab-seeds">
-                        <p>Planting uses up one seed for each tile. Wheat seeds are free.</p>
-                        <!-- Once the Auto Trader is unlocked, for the field on each seed and fertilizer (writeKeep() in farm.js) -->
-                        <p data-farm-auto-buy hidden>With <strong>Auto buy up to</strong>, your Auto Trader buys what's missing once a minute to have that many, as far as your coins and the room in the barn go. 0 buys none.</p>
-                        <ul class="farm-shelf" data-farm-shop-seeds></ul>
-                    </section>
-                    <section id="farm-shop-fertiliser" role="tabpanel" aria-labelledby="farm-shop-tab-fertiliser" hidden>
-                        <p>Put it on tilled soil or a growing crop. There's room for one on each tile, and it works until the harvest.</p>
-                        <p data-farm-auto-buy hidden>With <strong>Auto buy up to</strong>, your Auto Trader buys what's missing once a minute to have that many, as far as your coins and the room in the barn go. 0 buys none.</p>
-                        <ul class="farm-shelf" data-farm-shop-fertiliser></ul>
-                    </section>
+                    <section id="farm-shop-seeds" role="tabpanel" aria-labelledby="farm-shop-tab-seeds"><ul class="farm-wares" data-farm-shop-seeds></ul></section>
+                    <section id="farm-shop-fertiliser" role="tabpanel" aria-labelledby="farm-shop-tab-fertiliser" hidden><ul class="farm-wares" data-farm-shop-fertiliser></ul></section>
                     <!-- The land, and what's put down on it. The tools and the other upgrades are under Progress -->
-                    <section id="farm-shop-farm" role="tabpanel" aria-labelledby="farm-shop-tab-farm" hidden>
-                        <p>More land, and what you put down on it. The other tools and upgrades are under <strong>Progress</strong>.</p>
-                        <ul class="farm-shelf" data-farm-shop-farm></ul>
-                    </section>
-                    <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden>
-                        <p>Drones work the farm by themselves, until <?= intdiv(HBHUB_FARM_DRONE_SHIFT_MS, 3600000) ?> hours after your last move, also with the game closed.</p>
-                        <p data-farm-drones-now hidden></p>
-                        <ul class="farm-shelf" data-farm-shop-drones></ul>
-                        <h3>Charging stations</h3>
-                        <ul class="farm-shelf" data-farm-shop-chargers></ul>
-                    </section>
+                    <section id="farm-shop-farm" role="tabpanel" aria-labelledby="farm-shop-tab-farm" hidden><ul class="farm-wares" data-farm-shop-farm></ul></section>
+                    <!-- And the charging stations -->
+                    <section id="farm-shop-drones" role="tabpanel" aria-labelledby="farm-shop-tab-drones" hidden><ul class="farm-wares" data-farm-shop-drones></ul></section>
                 </div>
+                <ul class="farm-shop-counter" aria-label="On the counter" data-farm-shop-counter></ul>
             </div>
         </dialog>
 
