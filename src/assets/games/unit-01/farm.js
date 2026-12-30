@@ -7453,9 +7453,9 @@
     // ----- The menu: the logo and a list of words (data-farm-menu), with the farm beside it. The game starts at it, with another android at work on its own farm there (title, farmTitle.js), while the
     // player's is on its way from the server. Theirs is shown when they press Continue or New game (play()). While playing, Escape opens the same one, and so does the Menu button on touch screens.
     // A game can't be stopped for a while, so the farm goes on behind the menu, as it does behind the popups.
-    // Quit asks where to go then: to the start screen (quitToTitle()) or to the Games page. On the start screen it's a link to the Games page
+    // There are two ways out then: Title Screen, to the start screen (quitToTitle()), and Quit Game, to the Games page. On the start screen the last one is just Quit
     //
-    // Global Collection is only on the start screen, and opens the book with the stickers of all their farms (see "The Collection Book").
+    // The Global Collection is a small book in the corner, only on the start screen, and opens the book with the stickers of all their farms (see "The Collection Book").
     //
     // Save and Load open the save slots, which are copies of the farm on the server (assets/php/games/farm/slots.php). The farm they play is saved by itself
     // (see "Saving"), and is what Continue goes on with. About once a minute the server also puts it in the slot it was last saved in or loaded
@@ -7484,7 +7484,6 @@
     let wanted = null; // what to do once the farm is here, when something was pressed before that
     let slotsFor = 'load'; // or 'save': what the slots were opened for
     let isBusy = false; // saving in a slot, or on the way to another farm
-    let isAsking = false; // Quit was pressed while playing: "Where to?" is there instead of the words
 
     /** Nothing has been done on this farm yet, so there's nothing to continue and nothing to lose. */
     const isUntouched = () => state.told.length === 0 && state.sown === 0 && state.coins === 0 && state.chapter === 1; // the last two for one an admin has moved forward
@@ -7521,9 +7520,9 @@
         put('menu-go-text', isAtStart ? 'Continue' : 'Resume');
         put('menu-now', farm && !isNew ? `${farm.chapter > CHAPTERS.length ? 'Every chapter done' : `Chapter ${farm.chapter}`} · ${plural(farm.coins, 'coin')}` : '');
         find('menu-go').closest('li').hidden = isNew;
-        for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
-        for (const name of ['menu-leave-plank', 'menu-collection-plank']) find(name).hidden = !isAtStart;
-        menu.classList.toggle('is-asking', isAsking);
+        for (const name of ['menu-save-plank', 'menu-title-plank']) find(name).hidden = isAtStart;
+        find('menu-collection').hidden = !isAtStart;
+        put('menu-leave', isAtStart ? 'Quit' : 'Quit Game');
         for (const name of ['menu-go', 'menu-new', 'menu-load', 'menu-collection']) find(name).disabled = isBusy || wanted !== null;
         for (const name of ['menu-save', 'menu-title']) find(name).disabled = isBusy;
         find('menu-go').classList.toggle('is-first', !isNew);
@@ -7533,7 +7532,7 @@
 
     const wood = find('menu-wood');
     let pointedWord = null; // the word it's on, or null for the first one
-    const firstWord = () => find(isAsking ? 'menu-where' : 'menu-words').querySelector('.is-first');
+    const firstWord = () => find('menu-words').querySelector('.is-first');
 
     const GLIDE_MS = 260; // how long the plank is on its way
     const GLIDE_PULL = 0.03; // how hard the word pulls at it, per ms: half of the way is done in 56 ms
@@ -7595,7 +7594,6 @@
 
     function openMenu() {
         menuNote = '';
-        isAsking = false;
         pointedWord = null;
         mouseMoved = 0;
         renderMenu();
@@ -7604,15 +7602,6 @@
             menu.show(); // over the farm only, so the site's own menu can be used
             firstWord().focus({ preventScroll: true }); // so Enter starts the game
         }
-    }
-
-    /** Asks where to go, or goes back to the menu's own words. */
-    function askWhere(isOn) {
-        isAsking = isOn;
-        const word = find(!isOn ? 'menu-quit' : isBusy ? 'menu-leave' : 'menu-title'); // while another farm is on its way there's only one of them
-        pointedWord = word;
-        renderMenu();
-        word.focus({ preventScroll: true });
     }
 
     /**
@@ -7829,19 +7818,12 @@
     find('menu-save').addEventListener('click', () => openSlots('save'));
     find('menu-load').addEventListener('click', () => openSlots('load'));
     menu.addEventListener('click', (event) => {
-        if (event.target !== menu || isAtStart) return;
-        if (isAsking) askWhere(false); // beside the words
-        else menu.close();
+        if (event.target === menu && !isAtStart) menu.close(); // beside the words
     });
-    menu.addEventListener('cancel', (event) => { // Escape
-        if (!isAsking) return;
-        event.preventDefault();
-        askWhere(false);
-    });
-    find('menu-quit').addEventListener('click', () => askWhere(true));
     find('menu-title').addEventListener('click', quitToTitle);
-    find('menu-back').addEventListener('click', () => askWhere(false));
-    menu.addEventListener('focusin', (event) => pointAt(event.target.closest('.farm-plank')));
+    menu.addEventListener('focusin', (event) => {
+        if (event.target !== find('menu-collection')) pointAt(event.target.closest('.farm-plank')); // the book in the corner isn't a word, so the plank stays where it is
+    });
 
     // The mouse and the keys can both choose a word, and the last one that's used has it. A mouse that lies still doesn't take it back when a word turns under it
     // or the menu opens there, and neither does a small bump

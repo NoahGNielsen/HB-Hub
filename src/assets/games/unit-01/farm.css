@@ -322,7 +322,8 @@
 }
 
 .farm-menu,
-.farm-zoom {
+.farm-zoom,
+.farm-post-book {
   --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   --farm-panel: color-mix(in srgb, var(--secondary) 65%, transparent);
 }
@@ -7217,6 +7218,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --farm-first: clamp(72px, 12dvh, 104px);
   --farm-site: 60px; /* the site's top bar, which is over the start screen */
   --farm-logo: 252px;
+  --farm-words: 4; /* how many there are after the first one */
   width: 100%;
   max-width: none;
   height: 100%;
@@ -7239,6 +7241,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post:modal {
   --farm-site: 0px;
   --farm-logo: 190px;
+  --farm-words: 6; /* Save and Title Screen too */
 }
 
 .farm-post::backdrop {
@@ -7287,7 +7290,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post-title img {
   width: auto;
   max-width: 100%;
-  height: clamp(80px, 100dvh - var(--farm-site) - var(--farm-first) - 5 * (var(--farm-word) + 6px) - 110px, var(--farm-logo)); /* what the words and the line under them leave */
+  height: clamp(80px, 100dvh - var(--farm-site) - var(--farm-first) - var(--farm-words) * (var(--farm-word) + 6px) - 110px, var(--farm-logo)); /* what the words and the line under them leave */
   display: block;
   object-fit: contain;
   object-position: left;
@@ -7300,35 +7303,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   gap: 6px;
   justify-items: start;
   list-style: none;
-}
-
-/* Quit's question while playing (is-asking) has its words in the same place, so the logo stays where it is */
-.farm-post-words {
-  display: grid;
-  align-items: start;
-}
-
-.farm-post-words > * {
-  grid-area: 1 / 1;
-}
-
-.farm-post.is-asking .farm-post-words > .farm-planks,
-.farm-post:not(.is-asking) .farm-post-where {
-  visibility: hidden;
-}
-
-/* Lettered as the words, but it isn't one to press */
-.farm-post-question {
-  min-height: var(--farm-word);
-  margin: 0 0 6px;
-  padding: 0 0 0 30px;
-  color: #fff3d6;
-  font-size: calc(var(--farm-word) * 0.68);
-  font-weight: 800;
-  line-height: 1.15;
-  text-shadow: 0 3px 0 #17331f;
-  -webkit-text-stroke: 8px #17331f;
-  paint-order: stroke fill;
 }
 
 /* The words are lettered as the logo: cream, with its dark green around them */
@@ -7396,7 +7370,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%, 9px 50%);
 }
 
-.farm-post-words:has(.is-on:disabled) + .farm-plank-wood {
+.farm-planks:has(.is-on:disabled) + .farm-plank-wood {
   opacity: 0.55; /* as the word */
 }
 
@@ -7454,10 +7428,54 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: #f07a7a; /* as .farm-status */
 }
 
+/* The Global Collection: a small book in the corner of the start screen, where the zoom buttons are while playing */
+.farm-post-book {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  position: absolute;
+  right: var(--farm-gap);
+  bottom: var(--farm-gap);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 12px;
+  background: var(--farm-panel);
+  color: var(--text);
+  cursor: var(--farm-point);
+}
+
+.farm-post-book[hidden] {
+  display: none;
+}
+
+.farm-post-book .farm-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.farm-post-book:hover:enabled {
+  background: color-mix(in srgb, var(--text) 10%, var(--farm-panel));
+}
+
+.farm-post-book:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.farm-post-book:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* No room beside it: it's over the farm, and dark all the way across */
 @media (max-width: 999px) {
   .farm-post {
     background: linear-gradient(90deg, rgba(var(--farm-dark), 0.9), rgba(var(--farm-dark), 0.55));
+  }
+
+  .farm-post-status {
+    margin-right: 48px; /* not under the book in the corner */
   }
 }
 
