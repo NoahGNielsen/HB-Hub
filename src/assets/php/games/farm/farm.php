@@ -763,7 +763,7 @@ const HBHUB_FARM_STORY = [
     ]],
     'harvested' => ['chapter' => 1, 'when' => ['what' => 'harvested', 'count' => 1], 'unless' => ['what' => 'sold', 'count' => 1], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['proud', 'Your first harvest! I\'d clap, but my shoulder won\'t have it.'],
-        ['happy', 'It\'s in the silo now. Press Sell all at the top when you want coins for it.'],
+        ['happy', 'It\'s in the silo now. When you want coins for it, open the Market and press Sell all. You can see what they pay for it there too.'],
     ]],
     'sold' => ['chapter' => 1, 'when' => ['what' => 'sold', 'count' => 1], 'opens' => ['progress'], 'stays' => true, 'isLesson' => true, 'lines' => [
         ['happy', 'Money! It\'s been a while since any of that came in instead of going out.'],

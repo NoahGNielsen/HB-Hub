@@ -221,7 +221,7 @@
         coins: 'You need more coins for that.',
         seeds: 'You have no seeds left for that. Buy some in the Shop.',
         fertilisers: 'You have none of that left. Buy more in the Shop.',
-        siloFull: 'The silo is full. Sell some crops first.',
+        siloFull: 'The silo is full. Sell some crops in the Market first.',
         barnFull: 'There is no room for that in the barn. Plant or use some of what you have, or throw some out, first.', // also when it isn't full, only too full for that many
         cantThrow: 'You don\'t have that many of it in the barn.',
         cantWater: 'Only tilled soil can be watered.',
@@ -4628,7 +4628,7 @@
         const toSell = inSilo.filter((id) => R.forSale(state, id) > 0);
         const worth = (id) => R.saleValue(state, id, R.forSale(state, id), now);
         const sellAll = toSell.length ? `Sell all for ${number(toSell.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
-        for (const name of ['sell-all', 'quick-sell']) {
+        for (const name of ['sell-all', 'market-sell-all']) {
             find(name).disabled = toSell.length === 0;
             put(name, sellAll);
         }
@@ -5469,11 +5469,12 @@
         renderCrate();
     }
 
-    // The button in the Silo popup, and the one by the coins
-    for (const name of ['sell-all', 'quick-sell']) find(name).addEventListener('click', () => {
+    // The button in the Silo popup, and the one in the Market
+    for (const name of ['sell-all', 'market-sell-all']) find(name).addEventListener('click', () => {
         const coins = Object.keys(CROPS).filter((id) => R.forSale(state, id) > 0).reduce((total, id) => total + (sell(id)?.coins ?? 0), 0);
         say(`Sold for ${plural(coins, 'coin')}.`);
         render();
+        if (!document.activeElement?.matches(':enabled')) document.querySelector('dialog[open] [data-farm-close]')?.focus(); // the button is greyed out now
     });
 
     /** An element with that text. */
@@ -5731,8 +5732,8 @@
             if (good > 0) room = good < ROOM_MOST ? `You could sell ${number(good)} before the price is under 100%.` : 'You could sell a lot before the price is under 100%.';
         }
         put('quote-room', room);
-        all.disabled = has === 0;
-        put('quote-all', has ? `Sell ${has < inSilo ? number(has) : 'all'} for ${number(sale.coins)}` : inSilo ? 'All kept' : 'Sell all');
+        all.hidden = has === 0 || Object.keys(CROPS).every((id) => id === quote || R.forSale(state, id) === 0); // Sell all does the same when it's the only crop
+        put('quote-all', `Sell ${number(has)} ${name} for ${number(sale.coins)}`);
         some.hidden = good === 0 || good >= has;
         if (!some.hidden) {
             put('quote-some', `Sell ${number(good)} for ${number(R.saleValue(state, quote, good, now))}`);
@@ -6985,7 +6986,7 @@
         if (!R.hasSeed(state, crop)) {
             const price = CROPS[crop].seed * 3; // enough to be worth going to the Shop for
             if (state.coins >= price) return { text: `Buy ${name} seeds in the Shop, and plant as many as you can.`, press: 'shop', tab: 'seeds' };
-            return state.coins + worth >= price ? { text: `Sell your crops, so you can buy ${name} seeds.`, press: 'sell' } : null;
+            return state.coins + worth >= price ? { text: `Sell your crops in the Market, so you can buy ${name} seeds.`, press: 'sell' } : null;
         }
         if (seed !== crop) return { text: `You have ${name} seeds. Choose them to plant them.`, press: `seed-${crop}` };
         const bare = closestTile((tile) => tile.tilled && tile.crop === null);
@@ -6999,17 +7000,17 @@
         const now = clock();
         if (R.spare(state, 'sprinkler') > 0) return { text: 'You have a sprinkler. Choose it under Build to put it down.', press: 'build-sprinkler' };
         if (R.isChapterDone(state)) return chapterStep();
-        if (!isShown('progress') && R.siloCount(state) > 0) return { text: 'Your crops are in the silo. Sell them, and you get coins for them.', press: 'sell' };
+        if (!isShown('progress') && R.siloCount(state) > 0) return { text: 'Your crops are in the silo. Open the Market and press Sell all to get coins for them.', press: 'sell' };
         const worth = Object.keys(CROPS).reduce((total, id) => total + (R.forSale(state, id) ? R.saleValue(state, id, R.forSale(state, id), now) : 0), 0);
         const planting = cropStep(worth);
         if (planting) return planting;
         const next = isShown('progress') ? nextWish() : { price: Infinity };
         const missing = next.price - state.coins;
         if (missing <= 0) return next;
-        if (worth >= missing) return { text: `Sell your crops, and you can ${next.does}.`, press: 'sell' };
+        if (worth >= missing) return { text: `Sell your crops in the Market, and you can ${next.does}.`, press: 'sell' };
         const radishCoins = CROPS.radish.seed * 3; // enough to be worth choosing it for
         const hasRadish = R.isUnlocked(state, 'radish');
-        if (hasRadish && state.coins < radishCoins && worth >= radishCoins) return { text: 'Your crops are in the silo. Sell them, so you can buy better seeds.', press: 'sell' };
+        if (hasRadish && state.coins < radishCoins && worth >= radishCoins) return { text: 'Your crops are in the silo. Sell them in the Market, so you can buy better seeds.', press: 'sell' };
         if (closestTile((tile, i) => R.isReady(state, i, now)) !== -1) {
             if (tool !== 'hand') return { text: 'Ripe crops sparkle. Choose the Omni-tool to harvest.', press: 'hand' };
             if (state.harvests < 12) return { text: 'Harvest quickly one after another for a combo: it pays extra.' };
@@ -7060,6 +7061,7 @@
         let { press } = step;
         if (seedRow.hidden && press?.startsWith('seed-')) press = 'hand'; // the row has to be opened first
         if (buildRow.hidden && press?.startsWith('build-')) press = 'build';
+        if (press === 'sell' && !root.querySelector('[data-farm-popup][open] [data-farm-hint="sell"]')) press = 'market'; // Sell all is in there, and in the Silo
         for (const button of root.querySelectorAll('[data-farm-hint]')) button.classList.toggle('is-hinted', button.dataset.farmHint === press);
         if (pressed === press) return;
         pressed = press;

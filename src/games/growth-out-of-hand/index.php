@@ -64,7 +64,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         <div class="farm-hud" data-farm-hud>
             <div class="farm-top">
                 <p class="farm-coins"><span data-farm-coins>0</span> <span class="farm-coins-unit" data-farm-coins-unit>coins</span></p>
-                <button type="button" class="casino-btn farm-quick-sell" data-farm-quick-sell data-farm-hint="sell" data-farm-waits inert disabled>Sell all</button>
                 <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
                 <section class="farm-weather" aria-label="Weather" data-farm-waits inert>
                     <p class="farm-weather-now" data-farm-weather-now></p>
@@ -908,7 +907,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         </dialog>
 
         <!-- What every crop sells for, on the market's price board: choose one in the list to see how its price has moved, whether it's a good time to
-             sell it, who buys it, what moves it next and what planting it pays, and sell it at the bottom (see "The Market" in farm.js and farm.css) -->
+             sell it, who buys it, what moves it next and what planting it pays, and sell it or the whole silo at the bottom (see "The Market" in farm.js and farm.css) -->
         <dialog class="farm-window farm-market" data-farm-popup="market" aria-labelledby="farm-market-title">
             <div class="farm-ropes" aria-hidden="true"></div>
             <div class="farm-window-body">
@@ -957,8 +956,11 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <p class="farm-quote-have" data-farm-quote-have></p>
                         <p data-farm-quote-room></p>
                     </div>
-                    <button type="button" class="casino-btn" data-farm-quote-some></button>
-                    <button type="button" class="casino-btn casino-btn-primary" data-farm-quote-all></button>
+                    <div class="farm-quote-sales">
+                        <button type="button" class="casino-btn" data-farm-quote-some></button>
+                        <button type="button" class="casino-btn" data-farm-quote-all></button>
+                        <button type="button" class="casino-btn casino-btn-primary" data-farm-market-sell-all data-farm-hint="sell" disabled>Sell all</button>
+                    </div>
                 </div>
             </div>
         </dialog>

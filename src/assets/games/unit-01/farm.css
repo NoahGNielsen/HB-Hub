@@ -178,18 +178,6 @@
   color: var(--farm-growth);
 }
 
-.farm-quick-sell {
-  min-height: 44px;
-  padding: 4px 14px;
-  border-radius: 12px;
-  background: var(--farm-panel);
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-quick-sell:hover:enabled {
-  background: var(--farm-panel-hover);
-}
-
 /* The goal's text and bar, and the button that buys it, so nobody has to find it in the shop first */
 .farm-goal {
   min-height: 44px;
@@ -6105,7 +6093,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* The Market: its price board, hanging in ropes from a beam. A dark green board in a wooden frame, with what's written on it in chalk, and the
-   shelf under it has the chosen crop's buttons */
+   shelf under it has the buttons that sell the chosen crop, or everything */
 .farm-market {
   --farm-ropes: var(--farm-awning-height, 64px);
   --farm-wood: #b98451;
@@ -6531,7 +6519,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --text: var(--farm-ink);
   min-height: 72px;
   box-sizing: border-box;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 10px;
   border-top: 5px solid #e0b27c;
   background: var(--farm-wood);
@@ -6541,6 +6529,13 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-quote-stock {
   font-size: 0.85rem;
   line-height: 1.4;
+}
+
+.farm-quote-sales {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .farm-quote-stock .farm-quote-have {
@@ -8309,13 +8304,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .farm-quick-sell {
-    padding-inline: 8px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
   .farm-goal {
     max-width: none;
   }
@@ -8596,7 +8584,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     flex-wrap: wrap;
   }
 
-  .farm-quote-stock {
+  .farm-quote-stock,
+  .farm-quote-sales {
     flex: 1 1 100%;
   }
 
