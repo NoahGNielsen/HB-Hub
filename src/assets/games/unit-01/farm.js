@@ -116,12 +116,12 @@
 
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
     // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
-    // (see "Tips"). performance, sharpness, frames, details, motion and fps: see "Graphics". stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. music and
-    // volume (0 to 100): see "The music". sounds and soundVolume: the same for the sound effects, see "The sounds"
+    // (see "Tips"). performance, sharpness, frames, details, motion and fps: see "Graphics". stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. master, volume (the music's),
+    // soundVolume and voiceVolume (0 to 100, where 0 is off): see "The volumes"
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
     const settings = {
-        tips: true, bars: true, music: true, volume: 50, sounds: true, soundVolume: 50, seen: [], stickers: null,
+        tips: true, bars: true, master: 100, volume: 50, soundVolume: 50, voiceVolume: 50, seen: [], stickers: null,
         performance: false, sharpness: 'normal', frames: 'highest', details: true, motion: true, fps: false,
     };
     const CHOICES = { sharpness: ['low', 'normal', 'high'], frames: ['30', '60', 'highest'] }; // the settings that aren't on or off
@@ -129,7 +129,10 @@
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)) ?? {};
         for (const key of Object.keys(settings)) if (typeof settings[key] === 'boolean' && typeof saved[key] === 'boolean') settings[key] = saved[key];
         for (const [key, all] of Object.entries(CHOICES)) if (all.includes(saved[key])) settings[key] = saved[key];
-        for (const key of ['volume', 'soundVolume']) if (saved[key] >= 0 && saved[key] <= 100) settings[key] = Number(saved[key]);
+        saved.voiceVolume ??= saved.soundVolume; // from before Niels had his own: he was one of the sound effects
+        if (saved.music === false) saved.volume = 0; // and from when they had a switch each
+        if (saved.sounds === false) saved.soundVolume = saved.voiceVolume = 0;
+        for (const key of ['master', 'volume', 'soundVolume', 'voiceVolume']) if (saved[key] >= 0 && saved[key] <= 100) settings[key] = Number(saved[key]);
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
         if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
@@ -7782,9 +7785,6 @@
             if (name === 'tips' && box.checked) settings.seen = settings.seen.filter((what) => what.startsWith('vines')); // turned on again: all of them, from the start. The story isn't told twice
             saveSettings();
             renderSettings();
-            playMusic();
-            playSounds();
-            if (name === 'sounds') sounds.play('switch'); // the click came before they were turned on
             if (isPlaying) render();
         });
     }
@@ -7797,19 +7797,14 @@
     }
     document.addEventListener('effects:lowered', renderSettings);
 
-    const volume = find('volume');
-    volume.value = settings.volume;
-    volume.addEventListener('input', () => {
-        settings.volume = Number(volume.value);
-        playMusic();
-    });
-    volume.addEventListener('change', saveSettings); // when it's let go of
-
     // ----- The music (farmMusic.js, and the songs in assets/php/games/farm/music.php): what kind of song fits the farm now. When a song may be
     // stopped for another one, and how long it's quiet between them, is up to farmMusic.js
 
     const music = hbHubFarmMusic(JSON.parse(root.dataset.music));
     const ENDING = 'keys'; // the talk where he gives the farm away, in STORY
+
+    /** How loud that one of the volumes is with the master volume on top, 0 to 100. */
+    const loudnessOf = (name) => settings[name] * settings.master / 100;
 
     /** What the music should be like: a mood in HBHUB_FARM_MUSIC. */
     function musicMood() {
@@ -7820,12 +7815,9 @@
 
     /** Tells it what to play, and how loud. Without a game to play, as before it's there or when it's played somewhere else, that's nothing. On the start screen it's always day (farmTitle.js). */
     function playMusic() {
-        volume.disabled = !settings.music;
-        find('volume-text').textContent = `${settings.volume}%`;
-        volume.style.setProperty('--farm-volume', `${settings.volume}%`); // how far the groove is filled
-        if (isAtStart) music.update('day', settings.music, settings.volume);
-        else if (isPlaying) music.update(musicMood(), settings.music, settings.volume);
-        else music.update(null, false, settings.volume);
+        if (isAtStart) music.update('day', loudnessOf('volume'));
+        else if (isPlaying) music.update(musicMood(), loudnessOf('volume'));
+        else music.update(null, 0);
     }
     playMusic();
 
@@ -7844,25 +7836,36 @@
     const RAIN = 0.6;
     const STEP_MS = [330, 260]; // from one step to the next, without and with the Jump Boots
 
-    const soundVolume = find('sound-volume');
-    soundVolume.value = settings.soundVolume;
-    soundVolume.addEventListener('input', () => {
-        settings.soundVolume = Number(soundVolume.value);
-        playSounds();
-    });
-    soundVolume.addEventListener('change', () => { // when it's let go of: so they hear how loud that is
-        saveSettings();
-        sounds.play('harvest');
-    });
-
-    /** Tells it whether they're on and how loud, and shows that in the settings. */
+    /** Tells it how loud the sound effects and Niels are. */
     function playSounds() {
-        soundVolume.disabled = !settings.sounds;
-        find('sound-volume-text').textContent = `${settings.soundVolume}%`;
-        soundVolume.style.setProperty('--farm-volume', `${settings.soundVolume}%`);
-        sounds.update(settings.sounds, settings.soundVolume);
+        sounds.update(loudnessOf('soundVolume'), loudnessOf('voiceVolume'));
     }
     playSounds();
+
+    // ----- The volumes: a slider each in the settings (data-farm-volume, with its name in settings), and the master volume, which turns all of them down
+
+    const SAMPLE = [[0, 1.2]]; // what Niels mumbles to show how loud he is, as for sounds.speak()
+
+    for (const slider of root.querySelectorAll('[data-farm-volume]')) {
+        const name = slider.dataset.farmVolume;
+        const show = () => {
+            root.querySelector(`[data-farm-volume-text="${name}"]`).textContent = `${settings[name]}%`;
+            slider.style.setProperty('--farm-volume', `${settings[name]}%`); // how far the groove is filled
+        };
+        slider.value = settings[name];
+        show();
+        slider.addEventListener('input', () => {
+            settings[name] = Number(slider.value);
+            show();
+            playMusic();
+            playSounds();
+        });
+        slider.addEventListener('change', () => { // when it's let go of: so they hear how loud that is. The music can be heard already
+            saveSettings();
+            if (name === 'master' || name === 'soundVolume') sounds.play('harvest');
+            if (name === 'voiceVolume' && !(talk?.n >= 0 && !talk.isTyped)) sounds.speak(SAMPLE); // not in the middle of what he's saying
+        });
+    }
 
     const paid = ({ coins }) => (coins < 0 ? 'buy' : 'take'); // some of it is free
     const MOVE_SOUNDS = { // the move => its sound, or what says which one from what happened and the move
@@ -7910,7 +7913,7 @@
             pest: pestName, again: before?.again ?? 0, tile: pest?.tile ?? -1, shooed: state.shooed, golden: golden?.tile ?? -1, vines: vines.on.length,
             jobs: new Map(state.drones.map(({ no, done }) => [no, done])),
         };
-        if (!settings.sounds) return;
+        if (!loudnessOf('soundVolume')) return;
 
         if (before) {
             if (pest && (pestName !== before.pest || time > before.again)) {

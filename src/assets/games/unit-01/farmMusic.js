@@ -152,11 +152,11 @@
         });
 
         return {
-            /** newMood: a key of files. isWanted: the player has the music on. percent: how loud, 0 to 100. */
-            update(newMood, isWanted, percent) {
+            /** newMood: a key of files. percent: how loud, 0 to 100, where 0 is off. */
+            update(newMood, percent) {
                 if (newMood !== mood && !isWaiting(newMood, mood)) quietUntil = 0; // no more waiting: this is something new
                 mood = newMood;
-                isOn = isWanted && percent > 0;
+                isOn = percent > 0;
                 volume = (percent / 100) ** 2; // half way sounds half as loud to an ear
                 if (loudness && loudness.gain.value !== volume && isOn) loudness.gain.setTargetAtTime(volume, context.currentTime, 0.03);
                 step();

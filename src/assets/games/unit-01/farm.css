@@ -8004,10 +8004,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   outline-offset: 2px;
 }
 
-/* The volume: a groove in the wood, filled up to the knob */
+/* A volume: a groove in the wood, filled up to the knob. Short enough for "Master volume 100%" to fit on one line beside it */
 .farm-settings input[type="range"] {
   --farm-groove: 8px;
-  width: 170px;
+  width: 145px;
   height: 26px;
   margin: 0;
   appearance: none;
@@ -8049,6 +8049,13 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-options-note a {
   color: inherit;
   font-weight: 800;
+}
+
+/* Still two columns, but narrow ones */
+@media (min-width: 761px) and (max-width: 900px) {
+  .farm-settings input[type="range"] {
+    width: 95px;
+  }
 }
 
 @media (max-width: 760px) {

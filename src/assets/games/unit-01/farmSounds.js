@@ -3,7 +3,7 @@
 // does is recordings instead (RECORDED), all in one file: until it's loaded, or if it can't be, the ones made here are heard.
 //
 // farm.js makes it with hbHubFarmSounds(address of the file with the recordings, hbHubFarmSoundsUrl() in assets/php/games/farm/sounds.php) and decides what is heard when (see "The sounds" there). It gives back:
-//   update(isWanted, percent)      the player's settings: sound effects on or off, and how loud, 0 to 100. The music has its own (farmMusic.js)
+//   update(percent, voicePercent)  the player's settings: how loud the sound effects and Niels's voice are, 0 to 100, where 0 is off. The music has its own (farmMusic.js)
 //   play(name, place, isBack)      plays one of SOUNDS. place: {near, aside} for something out on the farm: how loud it is there, 0 to 1, and how far to the left
 //                                  (-1) or the right (1), as earshot() in farmScene.js says. Without a place it's an answer to what the player just did.
 //                                  isBack: it's only there for the mood, as a drone's work, so it's the first to give way when there's a lot to hear
@@ -352,10 +352,11 @@
 
     window.hbHubFarmSounds = (address) => {
         let context = null; // made at the first click or key
-        let bus = null; // where they all go: it holds them down when many are loud at once, and then comes the player's volume
-        let loudness = null;
-        let isOn = false;
-        let volume = 0; // 0 to 1
+        // The sound effects and Niels's voice each have their own way out. bus: where they go, which holds them down when many are loud at once.
+        // loudness: the gain after it that's the player's volume. volume: that, 0 to 1
+        const effects = { bus: null, loudness: null, volume: 0 };
+        const speaking = { bus: null, loudness: null, volume: 0 };
+        let isOn = false; // at least one of them can be heard
         let hushed = 0; // nothing with a place before this (performance.now())
         let answered = -Infinity; // when something the player did had a sound
         const made = {}; // name => its buffers, or the promise of them
@@ -367,6 +368,18 @@
         let line = null; // what speak() was asked for last, until he stops: {breaths, at: when (performance.now())}
 
         const mayPlay = () => isOn && !document.hidden;
+
+        /** Makes the way out for the sound effects or the voice. */
+        function connect(channel) {
+            const bus = channel.bus = context.createDynamicsCompressor();
+            bus.threshold.value = -8;
+            bus.ratio.value = 6;
+            bus.attack.value = 0.002;
+            bus.release.value = 0.12;
+            channel.loudness = context.createGain();
+            channel.loudness.gain.value = channel.volume;
+            bus.connect(channel.loudness).connect(context.destination);
+        }
 
         /** Makes that one's versions, when they aren't there yet. */
         function prepare(name) {
@@ -384,14 +397,8 @@
                 return;
             }
             context = new AudioContext({ latencyHint: 'interactive' });
-            bus = context.createDynamicsCompressor();
-            bus.threshold.value = -8;
-            bus.ratio.value = 6;
-            bus.attack.value = 0.002;
-            bus.release.value = 0.12;
-            loudness = context.createGain();
-            loudness.gain.value = volume;
-            bus.connect(loudness).connect(context.destination);
+            connect(effects);
+            connect(speaking);
             const recorded = loadRecorded(address, context).catch(() => ({})); // without them the ones made here stay
             recorded.then(async ({ voice }) => { // Niels doesn't wait for the others, as he's the first thing someone new hears
                 made.voice = voice;
@@ -428,8 +435,8 @@
             if (!SOUNDS[name].isTune) source.playbackRate.value = 1 + (Math.random() * 2 - 1) * SWAY;
             gain.gain.value = (place?.near ?? 1) * (0.85 + Math.random() * 0.15);
             source.connect(gain);
-            if (place?.aside) gain.connect(new StereoPannerNode(context, { pan: place.aside * 0.6 })).connect(bus);
-            else gain.connect(bus);
+            if (place?.aside) gain.connect(new StereoPannerNode(context, { pan: place.aside * 0.6 })).connect(effects.bus);
+            else gain.connect(effects.bus);
             const voice = { name, isBack, source, gain };
             voices.push(voice);
             source.addEventListener('ended', () => { voices = voices.filter((one) => one !== voice); });
@@ -459,7 +466,7 @@
             gain.gain.linearRampToValueAtTime(1, at + VOICE_IN_S);
             gain.gain.setValueAtTime(1, at + long - VOICE_OUT_S);
             gain.gain.linearRampToValueAtTime(0, at + long);
-            source.connect(gain).connect(bus);
+            source.connect(gain).connect(speaking.bus);
             source.start(at, from - VOICE_FROM, long);
             const one = { source, gain };
             speech.push(one);
@@ -468,7 +475,7 @@
 
         /** Says what's left of that line, which is all of it unless his voice wasn't loaded yet when it began. */
         function speak({ breaths, at: began }) {
-            if (!mayPlay() || context?.state !== 'running' || !made.voice?.length) return;
+            if (!mayPlay() || !speaking.volume || speech.length || context?.state !== 'running' || !made.voice?.length) return; // speech: he's saying it already
             const late = (performance.now() - began) / 1000;
             const start = context.currentTime + 0.03 - late;
             for (const [from, to] of breaths) {
@@ -493,11 +500,15 @@
             speech = [];
         }
 
-        /** Stops all of it at once. */
-        function silence() {
+        /** Stops Niels at once. */
+        function silenceVoice() {
             for (const { source } of speech) source.stop();
             speech = [];
             line = null;
+        }
+
+        /** And all of the sound effects. */
+        function silenceEffects() {
             for (const { source } of [...voices, ...Object.values(loops)]) source.stop();
             voices = [];
             for (const name of Object.keys(loops)) delete loops[name];
@@ -506,30 +517,33 @@
         document.addEventListener('visibilitychange', () => {
             if (!context) return;
             if (document.hidden) {
-                silence();
+                silenceVoice();
+                silenceEffects();
                 context.suspend();
             } else if (isOn) context.resume().catch(() => {});
         });
 
         return {
-            update(isWanted, percent) {
+            update(percent, voicePercent) {
                 const wasOn = isOn;
-                isOn = isWanted && percent > 0;
-                volume = (percent / 100) ** 2; // half way sounds half as loud to an ear, as the music's
-                if (!context) return;
-                if (isOn && loudness.gain.value !== volume) loudness.gain.setTargetAtTime(volume, context.currentTime, 0.02);
-                if (isOn && !wasOn) wake();
-                if (!isOn && wasOn) {
-                    silence();
-                    context.suspend();
+                isOn = percent > 0 || voicePercent > 0;
+                for (const [channel, loud, silence] of [[effects, percent, silenceEffects], [speaking, voicePercent, silenceVoice]]) {
+                    const before = channel.volume;
+                    channel.volume = (loud / 100) ** 2; // half way sounds half as loud to an ear, as the music's
+                    if (!context || channel.volume === before) continue;
+                    if (channel.volume) channel.loudness.gain.setTargetAtTime(channel.volume, context.currentTime, 0.02);
+                    else silence();
                 }
+                if (!context) return;
+                if (isOn && !wasOn) wake();
+                if (!isOn && wasOn) context.suspend();
             },
             play(name, place = null, isBack = false) {
                 const now = performance.now();
                 const { isUi = false, gap = GAP_MS } = SOUNDS[name];
                 if (place ? now < hushed || place.near <= 0.02 : isUi && now - answered < ANSWER_MS) return;
                 const key = isBack ? `${name} back` : name;
-                if (!mayPlay() || !context || now - (latest[key] ?? -Infinity) < gap) return;
+                if (!mayPlay() || !effects.volume || !context || now - (latest[key] ?? -Infinity) < gap) return;
                 latest[key] = now;
                 if (!place) answered = now;
                 if (context.state === 'running' && Array.isArray(made[name])) {
@@ -538,11 +552,11 @@
                 }
                 // The first click of all: the page has just been allowed to play something, and the sound isn't made yet
                 Promise.all([prepare(name), context.resume()]).then(([buffers]) => {
-                    if (mayPlay() && context.state === 'running' && performance.now() - now < LATE_MS) start(name, buffers, place, isBack);
+                    if (mayPlay() && effects.volume && context.state === 'running' && performance.now() - now < LATE_MS) start(name, buffers, place, isBack);
                 }, () => {});
             },
             loop(name, { near, aside }) {
-                if (!mayPlay() || context?.state !== 'running') return;
+                if (!mayPlay() || !effects.volume || context?.state !== 'running') return;
                 const at = context.currentTime;
                 let one = loops[name];
                 if (near <= 0.01) {
@@ -557,7 +571,7 @@
                     const source = new AudioBufferSourceNode(context, { buffer: made[name][0], loop: true });
                     const gain = new GainNode(context, { gain: 0 });
                     const side = new StereoPannerNode(context);
-                    source.connect(gain).connect(side).connect(bus);
+                    source.connect(gain).connect(side).connect(effects.bus);
                     source.start(at, Math.random());
                     one = loops[name] = { source, gain, side, near: 0, aside: 0 };
                 }
@@ -566,8 +580,11 @@
             },
             speak(breaths) {
                 stopSpeaking();
-                line = { breaths, at: performance.now() };
-                speak(line);
+                const mine = line = { breaths, at: performance.now() };
+                speak(mine);
+                if (mayPlay() && speaking.volume && context && context.state !== 'running') { // it was all off until now
+                    context.resume().then(() => { if (line === mine) speak(mine); }, () => {});
+                }
             },
             stopSpeaking,
             hush() {

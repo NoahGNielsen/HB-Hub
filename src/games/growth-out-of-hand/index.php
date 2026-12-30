@@ -1264,20 +1264,20 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <section class="farm-options-part farm-options-sound">
                             <h3>Sound</h3>
                             <label class="farm-option">
-                                <span class="farm-option-name" id="farm-setting-music">Music</span>
-                                <input type="checkbox" role="switch" aria-labelledby="farm-setting-music" data-farm-setting="music">
-                            </label>
-                            <label class="farm-option farm-option-volume">
-                                <span class="farm-option-name">Volume <span data-farm-volume-text></span></span>
-                                <input type="range" min="0" max="100" step="5" aria-label="Music volume" data-farm-volume>
+                                <span class="farm-option-name">Master volume <span data-farm-volume-text="master"></span></span>
+                                <input type="range" min="0" max="100" step="5" aria-label="Master volume" data-farm-volume="master">
                             </label>
                             <label class="farm-option">
-                                <span class="farm-option-name" id="farm-setting-sounds">Sound effects</span>
-                                <input type="checkbox" role="switch" aria-labelledby="farm-setting-sounds" data-farm-setting="sounds">
+                                <span class="farm-option-name">Music <span data-farm-volume-text="volume"></span></span>
+                                <input type="range" min="0" max="100" step="5" aria-label="Music volume" data-farm-volume="volume">
                             </label>
-                            <label class="farm-option farm-option-volume">
-                                <span class="farm-option-name">Volume <span data-farm-sound-volume-text></span></span>
-                                <input type="range" min="0" max="100" step="5" aria-label="Sound effects volume" data-farm-sound-volume>
+                            <label class="farm-option">
+                                <span class="farm-option-name">Sound effects <span data-farm-volume-text="soundVolume"></span></span>
+                                <input type="range" min="0" max="100" step="5" aria-label="Sound effects volume" data-farm-volume="soundVolume">
+                            </label>
+                            <label class="farm-option">
+                                <span class="farm-option-name">Voice <span data-farm-volume-text="voiceVolume"></span></span>
+                                <input type="range" min="0" max="100" step="5" aria-label="Voice volume" data-farm-volume="voiceVolume">
                             </label>
                         </section>
                         <section class="farm-options-part farm-options-graphics">
