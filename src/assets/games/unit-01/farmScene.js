@@ -49,7 +49,11 @@
 //                                  (further with Long Arms in the game drawn last). It's the same at every zoom
 //   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
-//   float(tile, text, isGolden, coins)  a text flying up from a tile, with the coins it gave under it when there are any
+//   float(tile, text, isGolden, coins, wait)  a text flying up from a tile, with the coins it gave under it when there are any. wait: that many ms from now
+//   cropOn(s, tile, now)           what the ripe crop there looks like, asked before it's harvested, for
+//   harvest(look, how)             the crop being cut (see "The harvest"), together with work('sickle'). how: {kind: what the golden crop on it gave, isCut: false when that was all, isDrone}.
+//                                  A drone in the game that's drawn does it by itself. GIANT_WAIT is how many ms later a giant has fallen apart, for float()'s wait
+//   tally(tile, count, coins, fibre, combo)  what a harvest gave, in one text that counts up when they come right after each other. combo: 0 to 1
 //   resume(s, now)                 nothing was drawn for a while, as the page was in the background: the next picture is the game
 //                                  as it is now, without the drones, the trucks and the rest hurrying there from where they were
 //   takeContract(contract)         the player just took that one: its trucks can then be filled even when the silo had all of it,
@@ -3912,9 +3916,9 @@
         const speed = { x: 0, y: 0, zoom: 0 }; // how fast the camera's x, y and 1 / scale change now, a ms
         let drag = null; // while the picture is dragged: {x, y, path}, where the camera would be without an edge to stop at, and where it was lately: [time, x, y] each
         let isStill = false; // nothing glides (the Effects setting)
-        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity }; // goX, goY: see steer(). away: its back is to the camera
+        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity, isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
         let floats = []; // {x, y, text, colour, coins, born}, born null until it's drawn the first time
-        let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same
+        let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same, and {turn, spin} when it's a leaf
         let drawn = 0;
         let zoomed = { scale: 0, at: 0 }; // when the scale last changed
 
@@ -5507,6 +5511,20 @@
             b.line(COLOURS.labelMark, 1.6, [-26, 5.5], [-18, 1.5]);
         }
 
+        /** The small picture of what grows on tile i at that stage, and what it covers. */
+        function cropPicture(tile, i, stage, golden, asleep) {
+            const [paint, box, size] = plantsOn(tile);
+            const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
+            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}${size}${asleep ? ' asleep' : ''}`, box, (brush) => {
+                brush.save();
+                if (isStunted) brush.scale(0.6, 0.6);
+                paint(brush, tile.crop, stage, golden, i % 2, asleep);
+                brush.restore();
+                if (tile.dna) paintLabel(brush);
+            });
+            return [picture, box];
+        }
+
         function drawCrop(s, i, x, y, now, how) {
             const { still, bars, giants, giantParts } = how;
             const tile = s.tiles[i];
@@ -5535,17 +5553,10 @@
             }
             const bob = ripe && !still && !isFar() ? Math.abs(Math.sin(now / 320 + i)) * 2 : 0;
             const stage = ripe ? STAGES : Math.min(STAGES - 1, Math.floor(grown * STAGES));
-            const isStunted = tile.dna?.failed === 'stunted'; // half as many, so it's drawn smaller
+            const isStunted = tile.dna?.failed === 'stunted';
             const asleep = R.isAsleep(tile.crop, now) || R.stillBy(s, i) === 'lamps'; // it's never dark under the lamps of a greenhouse
-            const [paint, box, size] = plantsOn(tile);
+            const [picture, box] = cropPicture(tile, i, stage, golden, asleep);
             if (CONFIG.crops[tile.crop].night && !asleep && stage > 0) glows.push([x, y - (isTitan ? 40 : 14), (isTitan ? 110 : 60) * (isStunted ? 0.6 : 1) * (0.6 + 0.4 * grown)]);
-            const picture = pictureOf(`${tile.crop} ${stage} ${golden} ${i % 2}${tile.dna ? ' modified' : ''}${isStunted ? ' stunted' : ''}${size}${asleep ? ' asleep' : ''}`, box, (brush) => {
-                brush.save();
-                if (isStunted) brush.scale(0.6, 0.6);
-                paint(brush, tile.crop, stage, golden, i % 2, asleep);
-                brush.restore();
-                if (tile.dna) paintLabel(brush);
-            });
             if (isTitan && isInHouse(i)) stretchPicture(picture, box, x, y - bob, { wide: 0.72, high: 0.58 }); // the same for a giant of Giant Growth
             else copyPicture(ctx, lens, picture, box, x, y - bob);
             if (R.hasWeeds(s, i, now)) drawWeeds(x, y);
@@ -6613,12 +6624,17 @@
             const bob = hasSteps && boots ? 0 : hasSteps ? Math.abs(Math.sin(now / 60)) * 1.6 : still ? 0 : Math.sin(now / 700) * 0.8;
             const working = still ? 1 : Math.min(1, (now - android.workAt) / WORK_MS);
             const held = working < 1 ? android.tool : tool === 'hand' ? null : tool;
-            const swing = working < 1 ? Math.sin(working * Math.PI) : 0;
+            const isCutting = working < 1 && held === 'sickle';
+            const swing = isCutting ? sickleSwing(now) : working < 1 ? Math.sin(working * Math.PI) : 0;
 
             p.blob(x, y + 2, 16 - hop * 3, 7 - hop * 1.4, COLOURS.shadow);
             ctx.save();
             ctx.translate(x, y - hop * HOP);
             if (android.left) ctx.scale(-1, 1);
+            if (isCutting) {
+                ctx.transform(1, 0, swing * 0.05, 1, 0, 0); // it leans into the cut, with its feet where they are
+                if (!isPlain()) drawStroke(now);
+            }
             paintAndroid({
                 still, now, step, bob, held, swing, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
                 skin: guest?.works ? guest.robot : CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
@@ -6938,6 +6954,11 @@
         }
 
         function work(tool) {
+            if (tool === 'sickle') {
+                const since = android.tool === 'sickle' ? drawn - android.workAt : Infinity;
+                if (since < STROKE_MS) return; // the same stroke takes this one along
+                android.isBack = since < WORK_MS ? !android.isBack : null;
+            }
             android.tool = tool;
             android.workAt = drawn;
         }
@@ -7289,20 +7310,23 @@
 
         // ----- What flies up from the tiles
 
-        function float(tile, text, isGolden = false, coins = 0) {
+        function float(tile, text, isGolden = false, coins = 0, wait = 0) {
             const [x, y] = placeOf(tile);
-            floats.push({ x, y: y - 30, text, colour: isGolden ? COLOURS.golden : COLOURS.text, coins, born: null });
+            floats.push({ x, y: y - 30, text, colour: isGolden ? COLOURS.golden : COLOURS.text, coins, born: wait ? drawn + wait : null });
             if (floats.length > 40) floats.shift();
         }
 
         function drawFloats(now, still) {
+            moveTally(now, still);
             floats = floats.filter((one) => one.born === null || now - one.born < FLOAT_MS);
             if (!floats.length) return;
             ctx.textAlign = 'center';
-            const size = 17 / camera.scale; // the same size on the screen at every zoom
-            ctx.font = `800 ${size}px Raleway, sans-serif`;
             for (const one of floats) {
                 one.born ??= now;
+                if (still) one.born = Math.min(one.born, now); // nothing leaps, so there's nothing to wait for
+                if (one.born > now) continue;
+                const size = 17 / camera.scale * (one.big ?? 1); // the same size on the screen at every zoom. big: only the tally's
+                ctx.font = `800 ${size}px Raleway, sans-serif`;
                 const part = (now - one.born) / FLOAT_MS;
                 const y = one.y - (still ? 0 : part * 2.4 * size);
                 ctx.globalAlpha = Math.min(1, (1 - part) * 2);
@@ -7348,8 +7372,247 @@
                 one.born ??= now;
                 const seconds = (now - one.born) / 1000;
                 const size = one.size * (1 - (now - one.born) / one.lasts * 0.6);
-                p.blob(one.x + one.aside * seconds, one.y - one.up * seconds + 190 * seconds * seconds, size, size, one.colour);
+                const [x, y] = [one.x + one.aside * seconds, one.y - one.up * seconds + 190 * seconds * seconds];
+                if (one.spin === undefined) p.blob(x, y, size, size, one.colour);
+                else p.leaf(x, y, size * 3, size * 1.2, one.turn + one.spin * seconds, one.colour);
             }
+        }
+
+        // ----- The harvest. In the game a crop is gone the moment it's cut, but here it stands until the sickle gets to it (CUT_MS), is pressed down, pops up
+        // and is gone, with some leaves flying. A giant leaps first, and lands so hard that it falls apart. A golden crop lights up its tile. Several in a
+        // row are cut there and back again without lifting the arm in between, and what they gave is one text that counts up. A drone's cut is the
+        // same with fewer leaves. Without movement (still) there's only the text, and with the plain meadow there are fewer leaves and less light
+
+        const CUT_MS = 60; // from the tap until the blade is at the crop
+        const STROKE_MS = 110; // one stroke with it, from one side to the other
+        const LIFT_MS = 30; // of the first one, which the arm is lifted for
+        const REST_MS = 70; // how long the arm stays there after it, in case there's another one
+        const POP_MS = 190; // how long a crop takes to be gone
+        const GIANT_MS = 400; // how long a giant leaps, until it has landed
+        const GIANT_GONE_MS = 90; // and is gone after that
+        const TALLY_MS = 450; // harvests closer after each other than this are one text
+        const SHINE_MS = 900; // the light of a golden crop
+        const [ACROSS, OUT] = [-0.75, 1.2]; // how far the arm is swung (see drawToolArm()) at the two ends of a stroke
+        const COIN_FALL = 980; // world pixels a second, each second
+        let giantsSeen = []; // R.giants() in the last picture
+        const cuts = new Map(); // the tile it's drawn with => {look: as cropOn() gives it, x, y, at: when the blade gets there, side: -1 or 1, isDrone, isCut, kind, isOver}
+        let shines = []; // {x, y, at, big}
+        let coins = []; // {x, y, aside, up, at, turn}
+        let tallied = null; // the text that counts up: {one: the one in floats, count, coins, fibre, combo, x, y, at: the last harvest}
+        let cutSide = 1; // which way the last one was thrown
+
+        function forgetHarvest() {
+            cuts.clear();
+            [shines, coins, tallied] = [[], [], null];
+        }
+
+        /** What the ripe crop on tile i looks like, for harvest(), or null without one. Asked before it's harvested, as it's gone from the game after that. */
+        function cropOn(s, i, now) {
+            const plant = s.tiles[i];
+            if (!plant || plant.crop === null) return null;
+            const corner = giantsSeen[i] ?? -1;
+            const isGiant = corner !== -1 && giantPart(s, corner, now) >= 1;
+            return {
+                at: i, tile: isGiant ? corner + STRIDE + 1 : i, plant: { ...plant, dna: plant.dna && { ...plant.dna } }, isGiant, isTitan: !isGiant && Boolean(plant.dna?.titan),
+                golden: s.golden !== null && (isGiant ? giantsSeen[s.golden.tile] === corner : s.golden.tile === i), asleep: R.isAsleep(plant.crop, now),
+            };
+        }
+
+        const isGiantLook = ({ isGiant, isTitan }) => isGiant || isTitan;
+
+        /**
+         * That crop (from cropOn()) is harvested. kind: what the golden crop on it gave, or null. isCut: false when only the golden crop was caught and the crop
+         * still stands there. isDrone: a drone did it, or else the android, whose blade is on its way (work()).
+         */
+        function harvest(look, { kind = null, isCut = true, isDrone = false } = {}) {
+            if (!look) return;
+            const [x, y] = placeOf(look.tile);
+            if (!isSeen(x, y)) return;
+            cutSide = -cutSide;
+            cuts.set(look.tile, { look, x, y, at: drawn + (isDrone ? 0 : CUT_MS), side: isDrone ? cutSide : Math.sign(x - android.x) || cutSide, isDrone, isCut, kind, isOver: false });
+        }
+
+        /** What flies when it's cut, or when a giant has landed. */
+        function scatter({ look, x, y, isDrone, isCut, kind }, now) {
+            const isLight = isPlain() || isFar();
+            const wide = look.isGiant ? 2.1 : 1;
+            if (look.golden) {
+                shines.push({ x, y, at: now, big: look.isGiant ? 2.6 : 1.25 });
+                const count = isLight ? 5 : 12;
+                if (kind !== 'coins') burst(look.tile, 'gold');
+                else for (let n = 0; n < count; n++) {
+                    const aside = (n + 0.5) / count * 2 - 1;
+                    coins.push({ x: x + aside * 20 * wide, y: y + (Math.random() - 0.5) * 16 * wide, aside: aside * 75 * wide, up: 270 + Math.random() * 90, at: now, turn: Math.random() * 3 });
+                }
+            }
+            if (!isCut) return;
+            const isBig = isGiantLook(look);
+            const { crop } = look.plant;
+            const { leaf, leafLight, leafDark } = plantColours(crop, look.golden);
+            const colours = crop === 'wheat' && !look.golden ? [...FRUIT.wheat, COLOURS.straw] : [leaf, leafLight, leafDark];
+            const count = Math.ceil((isBig ? 18 : isDrone ? 4 : 7) / (isLight ? 2 : 1));
+            for (let n = 0; n < count; n++) {
+                bits.push({
+                    x: x + (Math.random() - 0.5) * 50 * wide, y: y - 10 + (Math.random() - 0.5) * 20 * wide, aside: (Math.random() - 0.5) * (isBig ? 190 : 110), up: 55 + Math.random() * (isBig ? 90 : 60),
+                    size: 2.4 + Math.random() * (isBig ? 1.8 : 1), colour: colours[n % 3], born: null, lasts: 420 + Math.random() * 240, turn: Math.random() * 6, spin: (Math.random() - 0.5) * 12,
+                });
+            }
+            for (let n = 0; n < 16 && isBig && !isLight; n++) { // dust from under it
+                const [right, down] = [Math.cos(n / 8 * Math.PI), Math.sin(n / 8 * Math.PI)];
+                bits.push({ x: x + right * 42 * wide, y: y + 6 + down * 19 * wide, aside: right * 100, up: 28 - down * 20, size: 5, colour: COLOURS.dryLight, born: null, lasts: 420 });
+            }
+            if (bits.length > BITS_MAX) bits = bits.slice(-BITS_MAX);
+        }
+
+        /** The crop on its way out, drawn with its tile. */
+        function drawCut({ look, at, side, isCut }, x, y, now) {
+            if (!isCut || isFar()) return;
+            const since = now - at;
+            const isBig = isGiantLook(look);
+            if (since >= (isBig ? GIANT_MS + GIANT_GONE_MS : POP_MS)) return;
+            const [picture, box] = look.isGiant ? [pictureOf(`giant ${look.golden}`, GIANT_BOX, (brush) => paintGiant(brush, look.golden)), GIANT_BOX]
+                : cropPicture(look.plant, look.tile, STAGES, look.golden, look.asleep);
+            const [inWide, inHigh] = !isBig || !isInHouse(look.tile) ? [1, 1] : look.isGiant ? [0.86, 0.68] : [0.72, 0.58]; // as it stood there under the roof
+            const show = (wide, high, { up = 0, lean = 0, see = 1 } = {}) => stretchPicture(picture, box, x, y - up, { wide: wide * inWide, high: high * inHigh, lean, see });
+            if (since < 0) show(1, 0.96, { lean: -side * 0.12 * (1 + since / CUT_MS) }); // it gives way to the blade
+            else if (!isBig) {
+                const press = Math.min(1, since / 50);
+                const pop = Math.max(0, (since - 50) / (POP_MS - 50));
+                show(1 + 0.16 * press - 0.76 * pop, 1 - 0.3 * press + 0.55 * Math.sin(pop * Math.PI) - 0.35 * pop, { up: 20 * pop * (2 - pop), see: 1 - pop ** 3 });
+            } else if (since < GIANT_MS * 0.22) {
+                const press = Math.sin(since / (GIANT_MS * 0.22) * Math.PI / 2);
+                show(1 + 0.12 * press, 1 - 0.2 * press);
+            } else if (since < GIANT_MS * 0.82) {
+                const leap = Math.sin((since / GIANT_MS - 0.22) / 0.6 * Math.PI);
+                p.blob(x, y + 6, (look.isGiant ? 92 : 34) * inWide * (1 - 0.2 * leap), (look.isGiant ? 38 : 13) * inHigh * (1 - 0.2 * leap), COLOURS.shadow); // it stays on the ground
+                show(0.96, 1.06, { up: leap * 44, lean: leap * 0.08 * side });
+            } else if (since < GIANT_MS) {
+                const land = (since / GIANT_MS - 0.82) / 0.18;
+                show(1 + 0.18 * land, 1 - 0.34 * land);
+            } else {
+                const gone = (since - GIANT_MS) / GIANT_GONE_MS;
+                show(1.18 + 0.2 * gone, 0.66 - 0.4 * gone, { see: 1 - gone });
+            }
+        }
+
+        /** How far the sickle is swung now: there, or back again when it's right after another one, and then down to its side. */
+        function sickleSwing(now) {
+            const since = now - android.workAt;
+            const start = android.isBack === null ? LIFT_MS : 0;
+            if (since < start) return OUT * since / start;
+            const [from, to] = android.isBack ? [ACROSS, OUT] : [OUT, ACROSS];
+            const part = Math.min(1, (since - start) / (STROKE_MS - start));
+            if (part < 1) return from + (to - from) * part * (2 - part);
+            const rest = Math.max(0, (since - STROKE_MS - REST_MS) / (WORK_MS - STROKE_MS - REST_MS));
+            return to * (1 - rest * rest * (3 - 2 * rest));
+        }
+
+        /** The light on the way of the blade, around the android's shoulder. */
+        function drawStroke(now) {
+            const since = now - android.workAt;
+            if (since > STROKE_MS + 90) return;
+            const turnAt = (time) => Math.PI / 2 - 0.35 - sickleSwing(time) * 1.5; // as drawToolArm() turns it
+            const head = turnAt(now);
+            const tail = turnAt(Math.max(android.workAt + (android.isBack === null ? LIFT_MS : 0), now - 70));
+            ctx.strokeStyle = COLOURS.sparkle;
+            ctx.globalAlpha = 0.34 * Math.min(1, 1 - (since - STROKE_MS) / 90);
+            for (const [from, width] of [[0, 2.5], [0.35, 5], [0.65, 8]]) { // wider towards the blade
+                ctx.beginPath();
+                ctx.arc(android.away ? 9.5 : 11.5, -29, 32, tail + (head - tail) * from, head, head < tail);
+                ctx.lineWidth = width;
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /** The light of a golden crop: up from its tile, and in rings over the ground. */
+        function drawShine({ x, y, at, big }, now) {
+            const part = (now - at) / SHINE_MS;
+            if (!isPlain() && !isFar()) {
+                for (const [size, see] of [[1, 0.55], [0.55, 0.8]]) {
+                    const half = TILE_W * 0.36 * big * size * (1 - part * 0.6);
+                    const light = ctx.createLinearGradient(0, y - 190, 0, y);
+                    light.addColorStop(0, 'rgba(255, 232, 130, 0)');
+                    light.addColorStop(1, `rgba(255, 232, 130, ${see * (1 - part) * Math.min(1, part * 12)})`);
+                    ctx.fillStyle = light;
+                    ctx.beginPath();
+                    ctx.moveTo(x - half * 1.3, y - 190);
+                    ctx.lineTo(x + half * 1.3, y - 190);
+                    ctx.lineTo(x + half, y);
+                    ctx.ellipse(x, y, half, half / 2, 0, 0, Math.PI);
+                    ctx.fill();
+                }
+            }
+            ctx.strokeStyle = COLOURS.golden;
+            for (const late of isPlain() ? [0] : [0, 0.16]) {
+                const ring = (part - late) / 0.6;
+                if (ring <= 0 || ring >= 1) continue;
+                diamond(x, y, (0.6 + 2 * ring * (2 - ring)) * big);
+                ctx.globalAlpha = 1 - ring;
+                ctx.lineWidth = 1 + 6 * (1 - ring);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        /** In the air, after everything on the ground: the light and the coins of the golden crops. What's cut now lets go of its leaves. */
+        function drawHarvest(now, still) {
+            if (still) {
+                cuts.clear();
+                [shines, coins] = [[], []];
+                return;
+            }
+            for (const [i, cut] of cuts) {
+                const due = isGiantLook(cut.look) && cut.isCut && !isFar() ? GIANT_MS : 0;
+                if (!cut.isOver && now - cut.at >= due) {
+                    cut.isOver = true;
+                    scatter(cut, now);
+                }
+                if (now - cut.at > due + POP_MS) cuts.delete(i);
+            }
+            shines = shines.filter(({ at }) => now - at < SHINE_MS);
+            for (const one of shines) drawShine(one, now);
+            coins = coins.filter((one) => {
+                const seconds = (now - one.at) / 1000;
+                const [first, second] = [2 * one.up / COIN_FALL, 0.84 * one.up / COIN_FALL]; // until it's down, and down again after it has bounced
+                const left = first + second + 0.16 - seconds;
+                if (left <= 0) return false;
+                const high = seconds < first ? one.up * seconds - COIN_FALL / 2 * seconds ** 2
+                    : Math.max(0, one.up * 0.42 * (seconds - first) - COIN_FALL / 2 * (seconds - first) ** 2);
+                const size = 6.4 * Math.min(1, left / 0.11);
+                const [x, y] = [one.x + one.aside * Math.min(seconds, first + second), one.y - high];
+                const thin = high > 0 ? 0.35 + 0.65 * Math.abs(Math.cos(one.turn + seconds * 11)) : 1; // it turns over in the air
+                p.blob(x, y, size * thin, size, COLOURS.goldenDark);
+                p.blob(x - 0.4, y - 0.5, size * 0.8 * thin, size * 0.8, COLOURS.golden);
+                p.blob(x - 1.6 * thin, y - 2, size * 0.25 * thin, size * 0.18, COLOURS.sparkle);
+                return true;
+            });
+        }
+
+        /**
+         * What a harvest on that tile gave, flying up from it as with float(). The ones right after it are added to the same text, which moves along with them, so a
+         * drag over a whole field is one number and not one for each tile. combo: how far the combo is, 0 to 1. The text gets bigger with it.
+         */
+        function tally(tile, count, coins, fibre, combo) {
+            const [x, y] = placeOf(tile);
+            if (!tallied || drawn - tallied.at > TALLY_MS || !floats.includes(tallied.one)) {
+                float(tile, '');
+                tallied = { one: floats.at(-1), count: 0, coins: 0, fibre: 0 };
+                tallied.one.y = y - 40;
+            }
+            Object.assign(tallied, { count: tallied.count + count, coins: tallied.coins + coins, fibre: tallied.fibre + fibre, combo, x, y: y - 40, at: drawn });
+            Object.assign(tallied.one, { text: `+${tallied.count}${tallied.fibre > 0 ? `, ${tallied.fibre} fibre` : ''}`, coins: tallied.coins, born: null });
+        }
+
+        /** Moves that text to the last tile, with a small jump in its size for each harvest. */
+        function moveTally(now, still) {
+            if (!tallied) return;
+            const { one, x, y, combo, at } = tallied;
+            const part = still ? 1 : 1 - Math.exp(-Math.max(0, now - tallied.moved) / 55 || 0);
+            tallied.moved = now;
+            one.x += (x - one.x) * part;
+            one.y += (y - one.y) * part;
+            one.big = 1 + 0.3 * combo + (still ? 0 : 0.25 * Math.max(0, 1 - (now - at) / 140));
         }
 
         // ----- The drones: small quadcopters. One with a job (drone.goal) sets off for that tile, gets there when the rules say
@@ -7359,7 +7622,7 @@
         // air around it while others charge there, then lands on the plate with its rotors still, or goes into the barn for
         // the barn's plug. With still nothing bobs or spins
 
-        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), flight, landed, inside, back: on the cable from the backpack}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
+        let fleet = null; // where each drone is drawn, in the order of s.drones: {no, x, y, done, low (how far it has sunk down, 0 to 1), look (the crop it's on its way to harvest, from cropOn()), flight, landed, inside, back: on the cable from the backpack}, flight: {next, x, y, at}, the job it flew out for last, from where and when; null until the first draw
         let flown = 0; // when they last moved
         let titans = new Set(); // the tiles with a giant of Giant Growth in the last picture, to tell when a drone has harvested one
 
@@ -7387,7 +7650,7 @@
                 if (!fleet[n]) {
                     const [x, y] = !isFirst && !still ? barnDoor(s)
                         : isBusy && !still ? hoverOver(drone.tile, no) : [toX, toY];
-                    fleet[n] = { no, x, y, done: drone.done, low: 0, flight: null };
+                    fleet[n] = { no, x, y, done: drone.done, low: 0, look: null, flight: null };
                 }
                 const one = fleet[n];
                 if (isBusy && one.flight?.next !== drone.next) one.flight = { next: drone.next, x: one.x, y: one.y, at: isFirst ? drone.next - R.droneEvery(drone) : now }; // it sets off, or did before the first picture
@@ -7409,13 +7672,19 @@
                 one.landed = charging && isThere && !isBack;
                 one.back = isBack && Math.hypot(toX - one.x, toY - one.y) < (one.back ? 60 : 12); // it stays on its cable while the android walks or turns around
                 one.inside = one.landed && drone.plug === 0;
+                const { look } = one;
+                if (!isBusy) one.look = null;
+                else if (look?.at !== drone.goal || drone.done !== one.done) one.look = R.isRipe(s, drone.goal, now) ? cropOn(s, drone.goal, now) : null;
                 if (drone.done === one.done) return;
                 one.done = drone.done; // only the last job, when there were more since the last frame
                 const tile = s.tiles[drone.tile];
-                const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'fruit', x: 'weed', f: 'fertiliser', v: 'vine' }[drone.job];
+                const kind = { t: 'soil', w: 'water', p: 'leaf', h: 'leaf', x: 'weed', f: 'fertiliser', v: 'vine' }[drone.job];
                 if (drone.job === 'k') { // on the tile and the 8 around it, but not through the glass of a greenhouse
                     for (const i of R.purgeArea(s, drone.tile)) burst(i, 'fertiliser', CONFIG.purge);
-                } else if (drone.job === 'h' && titans.has(drone.tile)) {
+                } else if (drone.job === 'h' && look?.at === drone.tile) {
+                    if (isGiantLook(look)) float(look.tile, 'Giant!', true, 0, still ? 0 : GIANT_MS);
+                    harvest(look, { isDrone: true });
+                } else if (drone.job === 'h' && titans.has(drone.tile)) { // it did more since the last picture, so what it was isn't known
                     float(drone.tile, 'Giant!', true);
                     burst(drone.tile, 'gold');
                 } else burst(drone.tile, kind, kind === 'vine' ? s.vines.plant?.crop : kind === 'fertiliser' ? tile.fed ?? R.fertiliserFor(tile) : tile.crop ?? plainCrop(s, R.cropFor(tile)));
@@ -8270,6 +8539,7 @@
             // What stands on the soil, from the back to the front, with the android in between
             const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const howUnder = { ...how, still: true, bars: false }; // for what's under a vine
+            giantsSeen = how.giants;
             const crow = watchCrows(s, now, still);
             const mole = watchMoles(s, now);
             glows = [];
@@ -8371,6 +8641,7 @@
                         for (const n of later.get(i) ?? []) drawVine(s, n, ...placeOf(n), now, how);
                         later.delete(i);
                         if (withering.has(i)) drawWithering(i, x, y, now);
+                        if (cuts.has(i) && !still && !isField) drawCut(cuts.get(i), x, y, now);
                         if (isHeart) {
                             const spot = [x, y - TILE_H / 2]; // the middle of the four
                             if (vine) drawHeart(s, heart, ...spot, now, still);
@@ -8428,6 +8699,7 @@
             drawFlyingCrows(crow, now, still);
             drawDrones(s, now, still);
             drawStars();
+            drawHarvest(now, still);
             drawBits(now, still);
             drawNight(s, now, ratio);
             drawHouseLights(now);
@@ -8448,6 +8720,7 @@
         /** Forgets what was moving in the last picture, as before the first one. A crow or a mole that's there now came a while ago. */
         function resume(s, now) {
             [fleet, bits, floats] = [null, [], []];
+            forgetHarvest();
             [trucks, bin, falling, poured, order, doneBefore] = [[], {}, [], 0, null, null];
             [heartFall, hadWon] = [null, null];
             if (target) goTo(target);
@@ -8462,7 +8735,7 @@
             moleShown = digs ? { moles: s.moles, tile: s.mole.tile, since: 0 } : { moles: -1, tile: -1, since: 0 };
         }
 
-        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, takeContract, earshot, hum, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
+        return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, cropOn, harvest, tally, GIANT_WAIT: CUT_MS + GIANT_MS, takeContract, earshot, hum, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
     Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture, siloStage });
 })();

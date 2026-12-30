@@ -21,9 +21,9 @@
     const PACE = 0.6; // how fast it walks, as a part of what the player's android does. It's in no hurry
     const CLOSE = 0.9; // it works on a tile from this many tiles away
     const WORK_MS = 650; // on each tile, with the time to look at it
-    const SWING_MS = 160; // how long into that the tile changes, in the middle of the swing
+    const SWING_MS = { h: 1, t: 160, p: 160 }; // how long into that the tile changes, in the middle of the swing. A harvest at once, as the scene waits for the sickle
     const TOOLS = { h: 'sickle', t: 'hoe', p: 'hand' }; // what it does to a tile, as the moves in farmRules.js, and with what
-    const BURSTS = { h: 'fruit', t: 'soil', p: 'leaf' };
+    const BURSTS = { t: 'soil', p: 'leaf' };
     const OTHER_JOB = 4; // a tile with something else to do has to be this many tiles closer, so it does a row of the same first
     const FLY_MS = 1900; // a drone's way to its next tile
     const SPRAY_MS = 700; // and its time over it
@@ -88,10 +88,12 @@
 
         function change(i) {
             const tile = farm.tiles[i];
-            scene.burst(i, BURSTS[job], tile.replant);
-            if (job === 'h') Object.assign(tile, { crop: null, tilled: false, wetUntil: 0 });
-            else if (job === 't') tile.tilled = true;
-            else tile.crop = tile.replant;
+            if (job === 'h') {
+                scene.harvest(scene.cropOn(farm, i, now));
+                Object.assign(tile, { crop: null, tilled: false, wetUntil: 0 });
+            } else scene.burst(i, BURSTS[job]);
+            if (job === 't') tile.tilled = true;
+            else if (job === 'p') tile.crop = tile.replant;
             grown.set(i, 0);
         }
 
@@ -115,7 +117,7 @@
             }
             const before = worked;
             worked += passed;
-            if (before < SWING_MS && worked >= SWING_MS) change(goal);
+            if (before < SWING_MS[job] && worked >= SWING_MS[job]) change(goal);
             if (worked >= WORK_MS) goal = -1;
         }
 

@@ -347,25 +347,21 @@
     /** Harvests that tile, and shows what it gave. */
     function harvest(tile) {
         const { fibre } = state.loose;
+        const look = scene.cropOn(state, tile, clock()); // while it's still there
         const result = act('h', tile);
         if (!result) return;
         scene.work('sickle');
+        scene.harvest(look, { kind: result.golden?.kind, isCut: Boolean(result.crop) }); // with a full silo only the golden crop is caught
         if (CROPS[result.crop]?.spreads) see('berry');
         if (result.golden) {
             const [short, long] = GOLDEN[result.golden.kind](result.golden.coins);
             scene.float(tile, short, true);
-            scene.burst(tile, 'gold');
             toast(long);
-        } else if (result.giant) { // all nine of it
-            scene.float(result.tiles[4], `Giant! +${result.count}`, true, result.coins);
-            for (const n of result.tiles) scene.burst(n, 'fruit', result.crop);
-        } else if (result.titans.length) { // of Giant Growth
-            scene.float(tile, `Giant! +${result.count}`, true, result.coins);
-            for (const kind of ['fruit', 'gold', 'fruit']) scene.burst(tile, kind, result.crop);
+        } else if (result.giant || result.titans.length) { // all nine tiles of it, or one of Giant Growth
+            scene.float(result.giant ? result.tiles[4] : tile, `Giant! +${result.count}`, true, result.coins, isStill() ? 0 : scene.GIANT_WAIT);
         } else {
             const more = state.loose.fibre - fibre; // from a Vine Berry's canes
-            scene.float(tile, more > 0 ? `+${result.count}, ${more} fibre` : `+${result.count}`, false, result.coins); // the coins are the combo's
-            scene.burst(tile, 'fruit', result.crop);
+            scene.tally(tile, result.count, result.coins, more, result.percent / CONFIG.comboMax); // the coins are the combo's
         }
         if (result.titans.length && !result.giant && !settings.seen.includes('titan')) {
             toast(`Your first giant! Some seeds with ${GENES.titan.name} grow into one, and it gives ${CONFIG.titanHarvest / 100} times the harvest.`);
