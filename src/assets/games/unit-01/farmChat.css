@@ -606,6 +606,18 @@
   color: #cdeaa0;
 }
 
+/* What it takes to trade, for someone without the Truck */
+.farm-trade-truck {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.farm-trade-truck:empty {
+  display: none;
+}
+
 .farm-trade-buttons {
   display: grid;
   grid-template-columns: 1fr 1fr;

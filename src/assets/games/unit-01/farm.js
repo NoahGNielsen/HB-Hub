@@ -8428,6 +8428,10 @@
         if (!isPlaying) return;
         detail.stock = {
             coins: state.coins,
+            truck: R.has(state, 'truck') ? null : {
+                why: `You need a Truck to trade with other players. ${isShown('progress') ? howToOpen('truck') : 'You can get one later'}.`,
+                canOpen: isShown('progress'),
+            },
             items: tradeItems(),
             room: {
                 silo: Math.max(0, R.siloCap(state) - R.siloCount(state)),
@@ -8437,6 +8441,9 @@
         };
     });
     document.addEventListener('farm:trade', async ({ detail: { fields, then } }) => then(await saveWith(TRADE_URL, fields)));
+    document.addEventListener('farm:truck', () => {
+        if (isPlaying) openProgress('truck');
+    });
     document.addEventListener('farm:settle', () => save({ evenEmpty: true }));
     document.addEventListener('farm:toast', ({ detail }) => toast(detail));
 

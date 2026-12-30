@@ -15,6 +15,9 @@
 // seeds), and not sprinklers and the like, whose price depends on how many the player has. Someone can only
 // get what they have unlocked themselves, so a trade never skips a part of the game.
 //
+// Putting up an offer and taking one needs the Truck ('truck' in farm.php). Taking an offer down doesn't, and neither does getting what came of
+// one, as someone can have offers from before it was needed.
+//
 // What's offered, also the coins, leaves the maker's farm when the offer is put up, and is kept in the row. So it can't be sold
 // meanwhile, and taking an offer only changes the taker's farm. The maker's side is put in their game by their own next save
 // (hbHubFarmTradesDone() in hbHubFarmSync()), which deletes the row. The same happens with an offer nobody took in
@@ -175,6 +178,8 @@ function hbHubFarmTradeSide(mixed $json): ?array
     return $items;
 }
 
+const HBHUB_FARM_TRADE_NO_TRUCK = 'You need a Truck to trade with other players. You get it under Progress.'; // farm.js says so before it comes to this
+
 // ----- Doing it. These are called in hbHubFarmSync()'s transaction, with the player's own game locked, and give back null when it's done or
 // why it couldn't be. They never lock or change anyone else's game, so two players can't wait for each other.
 
@@ -185,6 +190,9 @@ function hbHubFarmTradeSide(mixed $json): ?array
  */
 function hbHubFarmTradeMake(PDO $db, array $user, array &$state, mixed $gives, mixed $wants, mixed $to): ?string
 {
+    if (!hbHubFarmHas($state, 'truck')) {
+        return HBHUB_FARM_TRADE_NO_TRUCK;
+    }
     $gives = hbHubFarmTradeSide($gives);
     $wants = hbHubFarmTradeSide($wants);
     if ($gives === null || $wants === null || $gives + $wants === [] || array_intersect_key($gives, $wants) !== []) {
@@ -234,6 +242,9 @@ function hbHubFarmTradeMake(PDO $db, array $user, array &$state, mixed $gives, m
  */
 function hbHubFarmTradeTake(PDO $db, array $user, array &$state, mixed $tradeId): ?string
 {
+    if (!hbHubFarmHas($state, 'truck')) {
+        return HBHUB_FARM_TRADE_NO_TRUCK;
+    }
     $gone = 'That offer is gone. Someone else may have taken it.';
     if (!is_string($tradeId) || !preg_match('/^\d{1,10}$/', $tradeId)) {
         return $gone;
@@ -284,7 +295,7 @@ function hbHubFarmTradeTake(PDO $db, array $user, array &$state, mixed $tradeId)
 }
 
 /**
- * Takes down the player's own offer, and gives them back what they had put in it.
+ * Takes down the player's own offer, and gives them back what they had put in it. Also without the Truck.
  */
 function hbHubFarmTradeCancel(PDO $db, array $user, array &$state, mixed $tradeId): ?string
 {

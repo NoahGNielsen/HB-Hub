@@ -3,6 +3,9 @@
 // assets/php/games/farm/trade.php: both sides are always worth the same, and the server works out the coins that make up the difference.
 // The sums here only show what it will say.
 //
+// Trading takes the Truck. Without it the offers are shown all the same, but with a button that opens Progress at the Truck instead of the ones that
+// trade. The player's own offers, from before it was needed, can still be taken down.
+//
 // The offers are among the messages in the chat too. farmChat.js puts them there: it asks for each one's item with farm:offer on document
 // (detail.offer, and detail.item is filled in here), and is told with farm:traded on the panel when something was done with one there.
 //
@@ -10,8 +13,10 @@
 // asks how many there are (farmTrade=1 on nav:poll, navUpdates.js), for the number on Trade.
 //
 // farm.js has the game, so this asks it with events on document:
-// - farm:stock fills in detail.stock: {coins, items: [{item, list, name, icon, worth, has, canGet}], room: {silo, pantry, barn}}, or leaves it
-//   null while the farm isn't loaded. item is as in trade.php ("silo.corn")
+// - farm:stock fills in detail.stock: {coins, truck, items: [{item, list, name, icon, worth, has, canGet}], room: {silo, pantry, barn}}, or leaves
+//   it null while the farm isn't loaded. item is as in trade.php ("silo.corn"). truck is null when they have it, and else {why: what to tell them,
+//   canOpen: whether they have Progress yet}
+// - farm:truck opens Progress at the Truck
 // - farm:trade does detail.fields (the POST to trade.php) after the moves that aren't saved yet, and calls detail.then with the answer,
 //   or null when there was none
 // - farm:settle saves, so the game gets what came of the player's own offers. farm.js says what it was
@@ -84,9 +89,12 @@
 
     const worthOf = (items) => Object.entries(items).reduce((sum, [item, count]) => sum + (things.get(item)?.worth ?? 0) * count, 0);
 
+    const openTruck = () => document.dispatchEvent(new CustomEvent('farm:truck'));
+
     /** Why the player can't take that offer now, or '' when they can. The server checks it all again. */
     function whyNot(offer) {
         if (!stock) return 'Your farm is still loading.';
+        if (stock.truck) return 'You need a Truck to trade.';
         const locked = Object.keys(offer.gives).find((item) => !things.get(item)?.canGet);
         if (locked) return `You haven't unlocked ${nameOf(locked)} yet.`;
         for (const [item, count] of Object.entries(offer.wants)) {
@@ -179,12 +187,13 @@
 
         const note = make('div', '', 'farm-chat-note farm-trade-offer');
         const title = offer.isYou ? `Your offer to ${offer.to ?? 'anyone'}` : offer.name + (offer.isForYou ? ', only for you' : '');
-        const button = make('button', offer.isYou ? 'Take down' : 'Trade', offer.isYou ? 'casino-btn' : 'casino-btn casino-btn-primary');
+        const button = make('button', offer.isYou ? 'Take down' : '', offer.isYou ? 'casino-btn' : 'casino-btn casino-btn-primary');
         button.type = 'button';
-        if (!offer.isYou) button.setAttribute('aria-label', `Trade with ${offer.name}`);
-        button.addEventListener('click', () => (offer.isYou
-            ? send({ action: 'cancel', trade: offer.id }, 'You took your offer down, and got your things back.')
-            : send({ action: 'take', trade: offer.id }, `You traded with ${offer.name}.`)));
+        button.addEventListener('click', () => {
+            if (offer.isYou) send({ action: 'cancel', trade: offer.id }, 'You took your offer down, and got your things back.');
+            else if (stock?.truck) openTruck();
+            else send({ action: 'take', trade: offer.id }, `You traded with ${offer.name}.`);
+        });
         const foot = make('div', '', 'farm-trade-foot');
         foot.setAttribute('aria-live', 'off'); // in the chat, which is read out, it would be every time their coins change
         foot.append(make('span', '', 'farm-trade-why'), button);
@@ -208,8 +217,18 @@
         const text = item.querySelector('.farm-trade-why');
         if (text.textContent !== words) text.textContent = words;
         const button = item.querySelector('button');
-        if (why && button === document.activeElement) item.parentElement.focus({ preventScroll: true }); // the keys don't work from one that's turned off
-        button.disabled = why !== '';
+        const truck = offer.isYou ? null : stock?.truck;
+        if (!offer.isYou) {
+            const label = truck ? 'Open Progress' : 'Trade';
+            if (button.textContent !== label) {
+                button.textContent = label;
+                button.setAttribute('aria-label', truck ? 'Open Progress to get a Truck' : `Trade with ${offer.name}`);
+            }
+            button.hidden = Boolean(truck) && !truck.canOpen;
+        }
+        const isOff = why !== '' && !truck;
+        if (isOff && button === document.activeElement) item.parentElement.focus({ preventScroll: true }); // the keys don't work from one that's turned off
+        button.disabled = isOff;
     }
 
     document.addEventListener('farm:offer', ({ detail }) => {
@@ -244,8 +263,14 @@
             list.replaceChildren(...items);
             if (focused) (list.querySelector(`[data-offer="${focused}"] button:enabled`) ?? find('new')).focus({ preventScroll: true });
         }
+        const truck = stock?.truck;
+        const [empty, words, label] = truck
+            ? ['There are no offers right now.', truck.why, 'Open Progress']
+            : ['There are no offers right now. Make one, and the other farmers can take it.', '', 'New offer'];
         find('empty').hidden = version === '' || offers.length > 0;
+        for (const [name, text] of [['empty', empty], ['truck', words], ['new', label]]) if (find(name).textContent !== text) find(name).textContent = text;
         find('new').disabled = !stock || isBusy;
+        find('new').hidden = Boolean(truck) && !truck.canOpen;
     }
 
     /** Has farm.js do that with the server. Gives back whether it was done, and says so, or why not: here, or for an offer in the chat, there and over the farm. */
@@ -391,7 +416,7 @@
         find('new').focus({ preventScroll: true });
     }
 
-    find('new').addEventListener('click', openForm);
+    find('new').addEventListener('click', () => (stock?.truck ? openTruck() : openForm()));
     find('cancel').addEventListener('click', () => {
         tell('');
         closeForm();

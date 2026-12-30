@@ -1179,6 +1179,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </form>
                 <div class="farm-chat-foot">
                     <p class="farm-chat-message" role="alert" data-farm-trade-message></p>
+                    <p class="farm-trade-truck" data-farm-trade-truck></p>
                     <div class="farm-trade-buttons">
                         <button type="button" class="casino-btn casino-btn-primary" data-farm-trade-new disabled>New offer</button>
                         <button type="button" class="casino-btn" data-farm-trade-back>Back to chat</button>

@@ -167,7 +167,7 @@ const HBHUB_FARM_SHOP = [
     'grip' => ['name' => 'Steady Grip', 'text' => 'Hold Space while you walk to use your tool on every tile you step on', 'costs' => [2500]],
     'wheelbarrow' => ['name' => 'Wheelbarrow', 'text' => 'Harvest by dragging over the tiles', 'costs' => [4000]],
     'barn' => ['name' => 'Bigger Barn', 'icon' => 'redBarn', 'text' => 'Holds 1,000 seeds, fertilizer, sprinklers and scarecrows instead of 300, then 5,000 with the next one', 'costs' => [3000, 50000]],
-    'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts: the factories order crops from you and pay extra for them', 'costs' => [5000]],
+    'truck' => ['name' => 'Truck', 'text' => 'Opens Contracts, where the factories order crops from you and pay extra for them. You can also trade with other players in the Chat', 'costs' => [5000]],
     'trader' => ['name' => 'Auto Trader', 'text' => 'Sells crops and buys seeds and fertilizer by itself, every time the market moves', 'costs' => [8000]],
     'tiller' => ['name' => 'Hand Tiller', 'text' => 'Tiles are tilled again by themselves after a harvest', 'costs' => [15000]],
     // Only the page uses the boots, as with Long Arms: the server isn't told where the android is. The backpack is one more
