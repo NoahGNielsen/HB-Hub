@@ -43,7 +43,8 @@
 //                                  player marks tiles (plan or draft) it stands still and the camera moves that way instead
 //   walkTo(tile, pace)             the same as steer(), towards that tile. pace: how fast, up to 1. It doesn't stop there by itself
 //   isWalking(), standsOn()        whether it walks (or the keys move the camera), and the tile it stands on
-//   isMoving()                     whether it walks or the camera is still on its way somewhere, so other tiles come under the mouse
+//   isMoving()                     whether it walks or the camera is still on its way somewhere, so other tiles come under the mouse,
+//                                  or, without the gliding, the picture isn't sharp yet and has to be drawn again
 //   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on while the player marks tiles
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
 //                                  (further with Long Arms in the game drawn last). It's the same at every zoom
@@ -109,6 +110,11 @@
     const PATCH_EDGE = 0.2; // how far past the middle of the outer tiles it can walk, so it also reaches the ones beside a corner
     const BITS_MAX = 140;
     const MARGIN = 0.2; // how much of the canvas' size the ground's picture has extra on each side, to pan over
+    const LAND_PARTS = 12; // after a zoom a sharp picture of the ground is drawn over this many frames,
+    const LAND_MS = 250; // or fewer when they're slow, so it takes at most about this long
+    const WIDE_SCALE = 0.25; // pixels for a world pixel in the picture of all the ground (see "The ground"), at every sharpness
+    const WIDE_PARTS = 24; // it's drawn over this many frames,
+    const WIDE_SOIL = 40; // and then this many tiles of it a frame when their soil has changed
     const REDRAWS = 6; // how many small pictures are drawn again in one frame after a zoom
     const SETTLE_MS = 120; // the camera hasn't zoomed for this long: time to draw what was stretched again
 
@@ -3932,7 +3938,8 @@
             return { x, y, scale: camera.scale };
         }
 
-        const isFar = () => camera.scale < SCALE_FAR; // see "Far out"
+        let isMapping = false; // the map of the crops is drawn now, which is always as from far out (see drawMap())
+        const isFar = () => isMapping || camera.scale < SCALE_FAR; // see "Far out"
         let isMarking = false; // the player marks tiles in the frame being drawn: the drone plan, or the drawing of a greenhouse
         let sight = [-Infinity, -Infinity, Infinity, Infinity]; // the world in the picture this frame (draw()): left, top, right, bottom
 
@@ -4037,12 +4044,12 @@
             goTo({ x, y, scale }, isGliding ? GLIDE_MS : 0);
         }
 
+        /** How far out it zooms. A small patch doesn't get tiny, and a big one can be seen whole, also when that's further out than SCALE_MIN (a 60x60 farm on a small screen). */
+        const leastScale = () => Math.max(Math.min(SCALE_MIN, whole), Math.min(SCALE_FAR * 0.8, whole * 0.5));
+
         function zoom(factor, x = null, y = null, isGliding = false) {
             const from = target ?? camera; // so a few turns of the wheel add up
-            // A small patch doesn't get tiny, and a big one can be seen whole, also when that's further
-            // out than SCALE_MIN (a 60x60 farm on a small screen)
-            const least = Math.max(Math.min(SCALE_MIN, whole), Math.min(SCALE_FAR * 0.8, whole * 0.5));
-            const scale = Math.min(SCALE_MAX, Math.max(least, from.scale * factor));
+            const scale = Math.min(SCALE_MAX, Math.max(leastScale(), from.scale * factor));
             const to = { x: from.x, y: from.y, scale };
             if (x !== null) { // what's under the mouse in the picture now is still there when the zoom is over
                 const [worldX, worldY] = toWorld(x, y);
@@ -4143,11 +4150,16 @@
         let pictureScale = 0; // device pixels for a world pixel, the size they should have
         let lens = [1, 0, 0]; // the canvas' own, in this frame
         let redraws = 0; // how many can still be drawn again in this frame
+        let mustBeSharp = false; // now they're for a picture that's kept, so there's no later frame to draw them again for
+        let isBlurry = false; // something in this frame is still stretched, or not drawn yet
 
         /** The picture with that name, which covers box (in world pixels around the tile's middle). paint(brush) draws it. */
         function pictureOf(name, box, paint) {
             const kept = pictures.get(name);
-            if (kept && (kept.scale === pictureScale || redraws-- <= 0)) return kept;
+            if (kept && (kept.scale === pictureScale || (!mustBeSharp && redraws-- <= 0))) {
+                if (kept.scale !== pictureScale) isBlurry = true;
+                return kept;
+            }
             const picture = { canvas: document.createElement('canvas'), scale: pictureScale };
             picture.canvas.width = Math.ceil(box.width * pictureScale);
             picture.canvas.height = Math.ceil(box.height * pictureScale);
@@ -4170,11 +4182,45 @@
             brush.setTransform(scale, 0, 0, scale, right, down);
         }
 
+        /** The part of the world in that part of a picture with that lens: [left, top, right, bottom] both. */
+        const worldIn = ([left, top, right, bottom], [scale, aside, down]) => [(left - aside) / scale, (top - down) / scale, (right - aside) / scale, (bottom - down) / scale];
+
+        /**
+         * Keeps a picture that's bigger than the canvas (the ground's or the field's) around where the camera is, as long as it has the camera's scale: what's
+         * in it is moved, by whole pixels, and only the strips that are new in it are drawn, with paint([left, top, right, bottom]). So a frame costs what the camera moved in
+         * it, and none has to draw it all. one: {canvas, brush, lens}. Its lens is moved along.
+         */
+        function moveAlong(one, paint) {
+            const { canvas: picture, brush } = one;
+            const { width, height } = picture;
+            const [aside, down] = [[width, canvas.width], [height, canvas.height]].map(([size, seen], n) => {
+                const room = (size - seen) / 2;
+                const far = Math.round(lens[n + 1] - one.lens[n + 1] + room);
+                return Math.abs(far) > room * 0.7 ? far : 0; // a wide strip now and then costs less than thin ones all the time, as moving the picture takes a while without a graphics card
+            });
+            if (!aside && !down) return;
+            one.lens = [one.lens[0], one.lens[1] + aside, one.lens[2] + down];
+            if (Math.abs(aside) >= width || Math.abs(down) >= height) {
+                paint([0, 0, width, height]);
+                return;
+            }
+            brush.save();
+            brush.setTransform(1, 0, 0, 1, 0, 0);
+            brush.globalCompositeOperation = 'copy';
+            brush.drawImage(picture, aside, down);
+            brush.restore();
+            if (down) paint(down > 0 ? [0, 0, width, down] : [0, height + down, width, height]);
+            const [top, bottom] = [Math.max(0, down), height + Math.min(0, down)];
+            if (aside) paint(aside > 0 ? [0, top, aside, bottom] : [width + aside, top, width, bottom]);
+        }
+
         // ----- Far out. Zoomed out (isFar()) it's the same farm, but with thousands of tiles in the picture instead of a few hundred, so
         // it takes shortcuts with what can't be seen from there:
         // - What stands on the tiles is a picture of its own (field), a bit bigger than the canvas, that's moved and stretched along with the camera
         //   as the ground is. A new one is always being drawn, some rows of tiles in each frame (FIELD_PARTS), and takes over when it's done, a few
-        //   times a second. A tile the player or a drone changes is drawn again at once (mendField())
+        //   times a second. A tile the player or a drone changes is drawn again at once (mendField()), and so is what comes into it when the
+        //   camera moves (moveAlong()). Where there's nothing of it yet, as when zooming out, the map is shown until there is: a small picture of all the tiles
+        //   (MAP_SCALE), that's always being drawn too, but slowly, also up close (drawMap())
         // - Around the android, Niels, a crow, a mole, a golden crop and the roots there's a hole in that picture, where the tiles are drawn
         //   in every frame as they are up close, so those still stand between the crops. Sprinklers' arms and turbines' blades turn on top of it
         // - Tiles that are only small pictures are copied after each other without moving the pen to the world and back for each (goFlat())
@@ -4185,6 +4231,10 @@
 
         const FIELD_PARTS = 16; // a new picture of the field is drawn over this many frames,
         const FIELD_MS = 1000; // or fewer when they're slow, so it takes at most about this long
+        const FIELD_FIRST = 10; // and over this many when the one that's shown is blurry, or doesn't have all there is to see
+        const MAP_SCALE = 0.5; // pixels for a world pixel in the map, at every sharpness
+        const MAP_FIRST = 60; // the first map is drawn over this many frames,
+        const MAP_PARTS = 600; // and each of the next ones over this many
         const FIELD_MARGIN = 0.15; // as MARGIN
         const FIELD_UP = 270; // world pixels: nothing on a tile is higher (that's the heart), and nothing goes
         const FIELD_DOWN = 90; // further down than this
@@ -4192,76 +4242,127 @@
         let field = null; // the picture that's shown: {canvas, brush, pen, lens, sees, key, row, later, ...LISTS}, see startField()
         let next = null; // and the one that's being drawn
         let fieldDrawn = 0; // when it was worked on last
+        let map = null; // the map that's shown when it's needed, as field,
+        let nextMap = null; // and the one that's being drawn
         let watched = new Map(); // the tiles the player and the drones are at => how they were in the last frame
 
         /** An empty picture of the field for where the camera is now. sees: the part of the world in it. row: the row across the farm (column + row) to go on from. turning: [RIG, SPRINKLER or TURBINE, x, y, tile] of what turns on top. */
         function startField(ratio, key) {
             const picture = field?.canvas === fields[0] ? fields[1] : fields[0];
             Object.assign(picture, { width: Math.ceil(view.width * (1 + 2 * FIELD_MARGIN) * ratio), height: Math.ceil(view.height * (1 + 2 * FIELD_MARGIN) * ratio) }); // which also clears it
+            return emptyField(picture, wholeLens(lensOf(centred(), ratio, picture)), key);
+        }
+
+        /** The same for a map, which has all the tiles. */
+        function startMap(key) {
+            const picture = map?.canvas === maps[0] ? maps[1] : maps[0];
+            const [left, top, right, bottom] = [edge[0] - TILE_W, edge[1] - FIELD_UP, edge[2] + TILE_W, edge[3] + FIELD_DOWN];
+            Object.assign(picture, { width: Math.ceil((right - left) * MAP_SCALE), height: Math.ceil((bottom - top) * MAP_SCALE) });
+            return emptyField(picture, wholeLens([MAP_SCALE, -left * MAP_SCALE, -top * MAP_SCALE]), key);
+        }
+
+        function emptyField(picture, own, key) {
             const brush = picture.getContext('2d');
-            const own = wholeLens(lensOf(centred(), ratio, picture));
-            const [scale, right, down] = own;
-            const sees = [-right / scale, -down / scale, (picture.width - right) / scale, (picture.height - down) / scale];
+            const sees = worldIn([0, 0, picture.width, picture.height], own);
             Object.assign(brush, { lineCap: 'round', lineJoin: 'round' });
-            return { canvas: picture, brush, pen: pen(brush), lens: own, sees, key, row: rowsIn(sees)[0], later: new Map(), stars: [], glows: [], embers: [], titans: new Set(), turning: [] };
+            return { canvas: picture, brush, pen: pen(brush), lens: own, sees, key, row: rowsIn(sees)[0], later: new Map(), stars: [], glows: [], embers: [], titans: new Set(), turning: [], isBlurry: false };
         }
 
         const fields = [document.createElement('canvas'), document.createElement('canvas')]; // the one that's shown and the one that's being drawn
+        const maps = [document.createElement('canvas'), document.createElement('canvas')]; // the same for the map
 
         /** The first and the last row across the farm with something in that part of the world. */
         const rowsIn = ([, top, , bottom]) => [Math.max(0, Math.floor((top - FIELD_DOWN) / TILE_H * 2)), Math.min(patch[0] + patch[1] - 2, Math.ceil((bottom + FIELD_UP) / TILE_H * 2))];
 
-        /** Does that with everything that's drawn going to that picture of the field, where only what's in the part sees of the world is needed. */
+        /**
+         * Does that with everything that's drawn going to that picture of the field, where only what's in the part sees of the world is needed.
+         * one.isBlurry: some of the small pictures in it are stretched, as they weren't drawn again yet after a zoom.
+         */
         function onField(one, sees, paint) {
+            const wasBlurry = isBlurry;
+            isBlurry = false;
             const screen = [ctx, p, lens, sight, stars, glows, embers, titans];
             [ctx, p, lens, sight, stars, glows, embers, titans] = [one.brush, one.pen, one.lens, sees, one.stars, one.glows, one.embers, one.titans];
             lookThrough(ctx, lens);
             paint();
             [ctx, p, lens, sight, stars, glows, embers, titans] = screen;
+            one.isBlurry ||= isBlurry;
+            isBlurry = wasBlurry;
         }
 
         /** Draws that part (up to 1) of the field's picture, from where it was, and gives back whether it's done. drawTiles: draw()'s. */
         function paintField(one, part, drawTiles) {
             const [first, last] = rowsIn(one.sees);
-            const across = (one.sees[2] - one.sees[0]) / TILE_W + 1;
-            const tilesIn = (row) => Math.max(1, Math.min(across, row + 1, patch[0] + patch[1] - 1 - row));
-            let all = 0;
-            for (let row = first; row <= last; row++) all += tilesIn(row);
-            const from = one.row;
-            for (let left = all * part; one.row <= last && left > 0; one.row++) left -= tilesIn(one.row);
-            const isDone = one.row > last;
-            onField(one, one.sees, () => {
-                drawTiles([], { from, to: one.row - 1, later: one.later, turning: one.turning, isField: true });
-                if (isDone) drawStars();
-            });
-            return isDone;
+            if (one.row <= last) {
+                const across = (one.sees[2] - one.sees[0]) / TILE_W + 1;
+                const tilesIn = (row) => Math.max(1, Math.min(across, row + 1, patch[0] + patch[1] - 1 - row));
+                let all = 0;
+                for (let row = first; row <= last; row++) all += tilesIn(row);
+                const from = one.row;
+                for (let left = all * part; one.row <= last && left > 0; one.row++) left -= tilesIn(one.row);
+                onField(one, one.sees, () => drawTiles([], { from, to: one.row - 1, later: one.later, turning: one.turning, isField: true }));
+                one.sparkles = one.stars.length;
+                if (part < 1) return false;
+            }
+            // Then the sparkles, on top of it all: there can be thousands, so not all in one frame either, but in half as many as the tiles
+            const some = one.stars.splice(0, part < 1 ? Math.ceil(one.sparkles * part * 2) : Infinity);
+            onField({ ...one, stars: some }, one.sees, drawStars);
+            if (one.stars.length) return false;
+            one.row = Infinity; // also for what comes into it later
+            return true;
         }
 
-        /** Tile i has changed: draws what's around it again in the picture of the field that's shown, and in the next one as far as that has come. */
+        /** Draws that part of the field's picture again, [left, top, right, bottom] in its own pixels: only as far as it has come, when it isn't done. Gives back what turns there, as in startField(). */
+        function fillField(one, [left, top, right, bottom], drawTiles) {
+            const sees = worldIn([left, top, right, bottom], one.lens);
+            const [from, to] = rowsIn(sees);
+            const part = { ...one, stars: [], glows: [], embers: [], turning: [] };
+            onField(part, sees, () => {
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.beginPath();
+                ctx.rect(left, top, right - left, bottom - top);
+                ctx.clip();
+                ctx.clearRect(left, top, right - left, bottom - top);
+                lookThrough(ctx, lens);
+                drawTiles([], { from, to: Math.min(to, one.row - 1), turning: part.turning, isField: true });
+                drawStars();
+                ctx.restore();
+            });
+            return part;
+        }
+
+        /** Tile i has changed: draws what's around it again in the pictures of the field and the maps, as far as they have come. */
         function mendField(i, drawTiles) {
             const [x, y] = placeOf(i);
-            for (const one of [field, next]) {
+            for (const one of [field, next, map, nextMap]) {
                 if (!one) continue;
+                isMapping = one === map || one === nextMap;
                 const [scale, right, down] = one.lens;
                 const [left, top] = [Math.floor((x - 60) * scale + right), Math.floor((y - 120) * scale + down)];
-                const [width, height] = [Math.ceil(120 * scale) + 1, Math.ceil(160 * scale) + 1];
-                const sees = [(left - right) / scale, (top - down) / scale, (left + width - right) / scale, (top + height - down) / scale];
-                const [from, to] = rowsIn(sees);
-                const turning = [];
-                onField({ ...one, stars: [], glows: [], embers: [] }, sees, () => {
-                    ctx.save();
-                    ctx.setTransform(1, 0, 0, 1, 0, 0);
-                    ctx.beginPath();
-                    ctx.rect(left, top, width, height);
-                    ctx.clip();
-                    ctx.clearRect(left, top, width, height);
-                    lookThrough(ctx, lens);
-                    drawTiles([], { from, to: one === next ? Math.min(to, next.row - 1) : to, turning, isField: true });
-                    drawStars();
-                    ctx.restore();
-                });
-                one.turning = [...one.turning.filter(([, , , tile]) => tile !== i), ...turning.filter(([, , , tile]) => tile === i && (one !== next || i % STRIDE + Math.floor(i / STRIDE) < next.row))];
+                const { turning } = fillField(one, [left, top, left + Math.ceil(120 * scale) + 1, top + Math.ceil(160 * scale) + 1], drawTiles);
+                one.turning = [...one.turning.filter(([, , , tile]) => tile !== i), ...turning.filter(([, , , tile]) => tile === i && i % STRIDE + Math.floor(i / STRIDE) < one.row)];
             }
+            isMapping = false;
+        }
+
+        /** The ones in more that aren't in all yet, by where they are: [x, y, ...] each. */
+        function newOnes(all, more) {
+            const had = new Set(all.map(([x, y]) => `${x} ${y}`));
+            return more.filter(([x, y]) => !had.has(`${x} ${y}`));
+        }
+
+        /** Moves the field's picture along with the camera (moveAlong()), with what glows and turns in the strips that are new. */
+        function moveField(drawTiles) {
+            moveAlong(field, (part) => {
+                const { glows: glowing, embers: glimmering, turning, isBlurry: isStretched } = fillField(field, part, drawTiles);
+                field.isBlurry ||= isStretched;
+                field.glows = [...field.glows, ...newOnes(field.glows, glowing)];
+                field.embers = [...field.embers, ...newOnes(field.embers, glimmering)];
+                const had = new Set(field.turning.map(([, , , tile]) => tile));
+                field.turning = [...field.turning, ...turning.filter(([, , , tile]) => !had.has(tile))];
+            });
+            field.sees = worldIn([0, 0, field.canvas.width, field.canvas.height], field.lens);
         }
 
         /**
@@ -4287,37 +4388,69 @@
             return holes;
         }
 
-        /** What's on the tiles, far out. live: see holesFor(). near: the tiles that are watched for changes. */
-        function drawField(s, now, still, ratio, { bars, live, near, walkers, drawTiles }) {
-            const key = [...patch, bars, ratio, isPlain(), view.width, view.height].join();
-            const [left, top, right, bottom] = [Math.max(sight[0], edge[0] - TILE_W), Math.max(sight[1], edge[1] - FIELD_UP), Math.min(sight[2], edge[2] + TILE_W), Math.min(sight[3], edge[3] + FIELD_DOWN)];
-            const isGood = field?.key === key && (left >= right || top >= bottom || (field.sees[0] <= left && field.sees[1] <= top && field.sees[2] >= right && field.sees[3] >= bottom));
+        /** Draws the tiles that have changed since the last frame again, of the ones that are watched for it. near: those. */
+        function watchTiles(s, near, drawTiles) {
             const isNow = new Map([...near].map((i) => [i, JSON.stringify(s.tiles[i])]));
-            if (isGood) {
-                for (const [i, tile] of isNow) if (watched.has(i) && watched.get(i) !== tile) mendField(i, drawTiles);
-                if (next?.key !== key || next.lens[0] !== lens[0]) next = null;
-                if (lens[0] === pictureScale) next ??= startField(ratio, key); // and not in the middle of a zoom
-                if (next && paintField(next, Math.min(1, Math.max(1 / FIELD_PARTS, (now - fieldDrawn) / FIELD_MS)), drawTiles)) [field, next] = [next, null];
-            } else { // there's none yet, or the camera went past its edges
+            for (const [i, tile] of isNow) if (watched.has(i) && watched.get(i) !== tile) mendField(i, drawTiles);
+            watched = isNow;
+        }
+
+        /** Draws a bit more of the next map, so there's always one that isn't old when the player zooms out. */
+        function drawMap(bars, drawTiles) {
+            const key = [...patch, bars, isPlain()].join();
+            if (map?.key !== key) map = null;
+            if (nextMap?.key !== key) nextMap = startMap(key);
+            isMapping = true;
+            if (paintField(nextMap, 1 / (map ? MAP_PARTS : MAP_FIRST), drawTiles)) [map, nextMap] = [nextMap, null];
+            isMapping = false;
+        }
+
+        /** What's on the tiles, far out. live: see holesFor(). */
+        function drawField(s, now, still, ratio, { bars, live, walkers, drawTiles }) {
+            const key = [...patch, bars, ratio, isPlain(), view.width, view.height].join();
+            if (field && field.key !== key) field = null;
+            if (next && (next.key !== key || next.lens[0] !== lens[0])) next = null;
+            if (lens[0] === pictureScale) next ??= startField(ratio, key); // and not in the middle of a zoom
+            if (field?.lens[0] === lens[0]) moveField(drawTiles);
+            const [left, top, right, bottom] = [Math.max(sight[0], edge[0] - TILE_W), Math.max(sight[1], edge[1] - FIELD_UP), Math.min(sight[2], edge[2] + TILE_W), Math.min(sight[3], edge[3] + FIELD_DOWN)];
+            const isAll = () => field && (left >= right || top >= bottom || (field.sees[0] <= left && field.sees[1] <= top && field.sees[2] >= right && field.sees[3] >= bottom));
+            if (next && paintField(next, Math.min(1, Math.max(1 / (isAll() && !field.isBlurry ? FIELD_PARTS : FIELD_FIRST), (now - fieldDrawn) / FIELD_MS)), drawTiles)) {
+                [field, next] = [next, null];
+                moveField(drawTiles); // the camera may have moved while it was drawn
+            }
+            if (!isAll() && !map) { // the farm was only just opened
                 next = null;
                 field = startField(ratio, key);
                 paintField(field, 1, drawTiles);
             }
-            watched = isNow;
             fieldDrawn = now;
+            if (field?.lens[0] !== lens[0] || field.isBlurry) isBlurry = true;
 
             const holes = holesFor(live);
-            ctx.save();
-            ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.beginPath();
-            ctx.rect(0, 0, canvas.width, canvas.height);
-            for (const [from, high, to, low] of holes) ctx.rect(from, high, to - from, low - high);
-            ctx.clip('evenodd');
-            const stretch = lens[0] / field.lens[0];
-            const [x, y] = [1, 2].map((way) => lens[way] - field.lens[way] * stretch);
-            if (stretch === 1) ctx.drawImage(field.canvas, Math.round(x), Math.round(y));
-            else ctx.drawImage(field.canvas, x, y, field.canvas.width * stretch, field.canvas.height * stretch);
-            ctx.restore();
+            /** Copies that picture of the tiles to that part of the canvas, and with isAround to all but that. */
+            const copy = (one, [fromX, fromY, toX, toY], isAround) => {
+                ctx.save();
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                for (const [isOut, boxes] of [[isAround, [[fromX, fromY, toX, toY]]], [true, holes]]) {
+                    ctx.beginPath();
+                    if (isOut) ctx.rect(0, 0, canvas.width, canvas.height);
+                    for (const [x, y, farX, farY] of boxes) ctx.rect(x, y, farX - x, farY - y);
+                    ctx.clip('evenodd');
+                }
+                const [x, y, stretch] = spotOn(one);
+                if (stretch === 1) ctx.drawImage(one.canvas, Math.round(x), Math.round(y));
+                else ctx.drawImage(one.canvas, x, y, one.canvas.width * stretch, one.canvas.height * stretch);
+                ctx.restore();
+            };
+            const hasAll = isAll();
+            let part = [0, 0, canvas.width, canvas.height]; // the part of the canvas that field covers
+            if (!hasAll) {
+                const [x, y, stretch] = field ? spotOn(field) : [0, 0, 0];
+                if (field) part = [Math.max(0, Math.ceil(x)), Math.max(0, Math.ceil(y)), Math.min(canvas.width, Math.floor(x + field.canvas.width * stretch)), Math.min(canvas.height, Math.floor(y + field.canvas.height * stretch))];
+                if (!field || part[0] >= part[2] || part[1] >= part[3]) part = [0, 0, 0, 0];
+                copy(map, part, true);
+            }
+            if (part[2]) copy(field, part, false);
             const whole = sight;
             for (const [from, high, to, low] of holes) {
                 ctx.save();
@@ -4326,7 +4459,7 @@
                 ctx.rect(from, high, to - from, low - high);
                 ctx.clip();
                 lookThrough(ctx, lens);
-                sight = [(from - lens[1]) / lens[0], (high - lens[2]) / lens[0], (to - lens[1]) / lens[0], (low - lens[2]) / lens[0]];
+                sight = worldIn([from, high, to, low], lens);
                 const [first, last] = rowsIn(sight);
                 const left = [...walkers];
                 drawTiles(left, { from: first, to: last });
@@ -4335,8 +4468,9 @@
                 ctx.restore();
             }
             sight = whole;
-            [glows, embers, titans] = [field.glows, [...field.embers], field.titans];
-            const turning = field.turning.filter(([rig, , , i]) => { const tile = s.tiles[i].vine?.under ?? s.tiles[i]; return rig === SPRINKLER ? tile.sprinkler : rig === RIG ? tile.giantSprinkler === 2 : tile.turbine === 2; });
+            const full = hasAll ? field : map; // the one with all there is to see now
+            [glows, embers, titans] = [full.glows, [...full.embers], full.titans];
+            const turning = full.turning.filter(([rig, x, y, i]) => { const tile = s.tiles[i].vine?.under ?? s.tiles[i]; return isBigSeen(x, y) && (rig === SPRINKLER ? tile.sprinkler : rig === RIG ? tile.giantSprinkler === 2 : tile.turbine === 2); });
             for (const [rig, atX, atY, i] of turning) {
                 if (rig !== TURBINE) drawArms(rig, atX, atY, whenOn(i, now), still);
                 else drawBlades(atX, atY);
@@ -4375,22 +4509,41 @@
             lookThrough(brush, lens);
         }
 
-        // ----- The ground: the meadow, what stands on it, and the patch with its soil, on a canvas of its own (under) that
-        // every frame starts with. Where the camera has moved since, it's moved and stretched the same way. It's drawn again
-        // when the canvas would show past its edges, when the patch grows, and when a zoom is over. Soil that changes is
-        // only drawn over
+        // ----- The ground: the meadow, what stands on it, and the patch with its soil, on a canvas of its own (land) that
+        // every frame starts with. It's a bit bigger than the canvas (MARGIN), and what comes into it when the camera moves is drawn then (moveAlong()).
+        // While zooming it's stretched, and when the zoom is over a new one is drawn, a part in each frame (LAND_PARTS), that takes over when it's
+        // done. Drawing it all in one frame takes long enough to see. That's only done for the first one, and when something is built or the patch grows.
+        // Soil that changes is only drawn over.
+        // Zooming out shows more than there is in it. There, all the ground the camera can get to is in a small picture (wide), which is stretched: that's
+        // blurry, but it's only for the moment until the sharp one is there
 
-        const under = document.createElement('canvas');
-        const ground = under.getContext('2d', { alpha: false });
-        const g = pen(ground);
-        let groundAt = null; // {x, y, scale, lens, key, soil}: the camera it was drawn for (centred()), what it depends on, and each tile's soil
+        let land = null; // the one that's shown, see startLand()
+        let nextLand = null; // the one that's being drawn after a zoom
+        let wide = null; // the one of all of it
+        let ground = null; // the pen of the one that's drawn on now (onLand()),
+        let g = null; // its small shapes
+        let groundAt = null; // and that one itself
+
+        /** An empty picture of the ground: {canvas, brush, pen, lens, key: what it depends on, soil: each tile's, row: how far down it's drawn}. */
+        function startLand(width, height, own, key, soil) {
+            const picture = Object.assign(document.createElement('canvas'), { width, height });
+            const brush = picture.getContext('2d', { alpha: false });
+            Object.assign(brush, { lineCap: 'round', lineJoin: 'round' });
+            return { canvas: picture, brush, pen: pen(brush), lens: wholeLens(own), key, soil, row: 0 };
+        }
+
+        /** Does that with everything that's drawn on the ground going to that picture of it. */
+        function onLand(one, paint) {
+            [ground, g, groundAt] = [one.brush, one.pen, one];
+            lookThrough(ground, one.lens);
+            paint();
+        }
 
         /** A whole number from 0 to 999 that's always the same for that spot, so the meadow looks the same every time. */
         const spotLuck = (x, y, salt) => Math.floor(R.random(x * 7919 + y, salt, 77) * 1000);
 
-        function drawMeadow(cols, rows, bare) {
-            const [left, top] = toWorld(-view.width * MARGIN, -view.height * MARGIN);
-            const [right, bottom] = toWorld(view.width * (1 + MARGIN), view.height * (1 + MARGIN));
+        /** The meadow in that part of the world. */
+        function drawMeadow(cols, rows, bare, [left, top, right, bottom]) {
             // Big soft patches of light and dark grass, and tufts, flowers and stones
             for (const [step, least] of [[240, 300], [58, 450]]) {
                 for (let row = Math.floor(top * 2 / step) - 1; row * step / 2 < bottom + step / 2; row++) {
@@ -5198,71 +5351,139 @@
             copyPicture(ground, groundAt.lens, picture, SOIL_BOX, x, y);
         }
 
-        /** Whether the ground's picture still does for where the camera is now. */
-        function isGroundGood(key, isSettled) {
-            if (groundAt?.key !== key) return false;
-            const stretch = camera.scale / groundAt.scale;
-            if (stretch !== 1 && (isSettled || stretch > 1.4 || stretch < 0.7)) return false;
-            const at = centred();
-            const room = (size) => size * (0.5 + MARGIN) / groundAt.scale - size * 0.5 / camera.scale;
-            return Math.abs(at.x - groundAt.x) <= room(view.width) && Math.abs(at.y - groundAt.y) <= room(view.height);
+        let ways = { key: '', roads: null, bare: null }; // the roads and where nothing grows (bareSpots()), which take a moment to work out, for the ground with that key
+
+        /** Draws that part of the ground's picture, [left, top, right, bottom] in its own pixels, with the soil as it is in one.soil. */
+        function paintLand(one, s, [left, top, right, bottom]) {
+            const [cols, rows] = patch;
+            if (ways.key !== one.key) {
+                const roads = roadsOf(s);
+                ways = { key: one.key, roads, bare: isPlain() ? null : bareSpots(s, roads) };
+            }
+            const { roads, bare } = ways;
+            const sees = worldIn([left, top, right, bottom], one.lens);
+            mustBeSharp = one !== wide;
+            onLand(one, () => {
+                ground.save();
+                ground.setTransform(1, 0, 0, 1, 0, 0);
+                ground.beginPath();
+                ground.rect(left, top, right - left, bottom - top);
+                ground.clip();
+                ground.fillStyle = COLOURS.meadow;
+                ground.fillRect(left, top, right - left, bottom - top);
+                lookThrough(ground, one.lens);
+                if (!isPlain()) drawMeadow(cols, rows, bare, sees);
+                drawRoads(s, roads);
+                if (guest) drawSurroundings(cols, rows);
+                if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the street comes there with the mill
+                drawTree(0.3, -3, 1.15);
+                if (!roads.back) drawTree(-1.9, -1.8, 0.9); // where the road goes
+                drawLab(s);
+                drawMachineHouses(s);
+                drawTown(s);
+                drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
+                drawTree(-3.9, rows + 2.1, 1.1); // out of the way of the charging stations
+                drawBarn(s);
+                chargerPlaces(s).forEach((at, n) => drawDeck(s.chargers[n], at));
+                drawPowerHouse(s);
+                drawRoad(s);
+                for (const way of [roads.back, roads.front]) if (way) drawMouth(cols + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1]);
+                drawHome(s);
+                silosOf(s).map((silo, n) => [silo, n === 0 ? siloStage(s) : undefined]).reverse().forEach((one) => drawSilo(...one)); // the newest is furthest back
+                drawStationBack(s);
+                drawSiloPipes(s);
+                drawFence(cols, rows);
+                drawSides(cols, rows);
+                if (s.vines.won > 0) drawPicnic(cols);
+                one.soil.forEach((kind, i) => {
+                    if (!kind) return;
+                    const [x, y] = placeOf(i);
+                    if (x > sees[0] - TILE_W && x < sees[2] + TILE_W && y > sees[1] - TILE_H && y < sees[3] + TILE_H) drawSoil(i, kind);
+                });
+                ground.restore();
+            });
+            mustBeSharp = false;
         }
 
-        function drawGround(s, now, ratio, isSettled) {
+        /** Draws the next part of that picture from the top down, 0 to 1 of it, and gives back whether it's done. */
+        function paintLandOn(one, s, part) {
+            const { width, height } = one.canvas;
+            const to = Math.min(height, one.row + Math.ceil(height * part));
+            paintLand(one, s, [0, one.row, width, to]);
+            one.row = to;
+            return to === height;
+        }
+
+        /** The soil is like that now: draws the tiles where it wasn't, at most that many. */
+        function mendLand(one, soil, most = Infinity) {
+            onLand(one, () => {
+                for (let i = 0; i < soil.length && most > 0; i++) {
+                    if (soil[i] === one.soil[i]) continue;
+                    one.soil[i] = soil[i];
+                    drawSoil(i, soil[i]);
+                    most--;
+                }
+            });
+        }
+
+        /** Where that picture is on the canvas now: [left, top, how much it's stretched]. */
+        function spotOn(one) {
+            const stretch = lens[0] / one.lens[0];
+            return [lens[1] - one.lens[1] * stretch, lens[2] - one.lens[2] * stretch, stretch];
+        }
+
+        /** Whether that picture is all over the canvas. */
+        function isAllOver(one) {
+            const [x, y, stretch] = spotOn(one);
+            return x <= 0 && y <= 0 && x + one.canvas.width * stretch >= canvas.width && y + one.canvas.height * stretch >= canvas.height;
+        }
+
+        /** An empty picture for all the ground the camera can get to, in this game and with this size of the canvas. */
+        function startWide(key, soil) {
+            const [aside, down] = [view.width, view.height].map((size, n) => (size / 2 + Math.abs(size / 2 - middle[n])) / leastScale());
+            const [left, top] = [edge[0] - aside, edge[1] - down];
+            return startLand(Math.ceil((edge[2] + aside - left) * WIDE_SCALE), Math.ceil((edge[3] + down - top) * WIDE_SCALE), [WIDE_SCALE, -left * WIDE_SCALE, -top * WIDE_SCALE], key, [...soil]);
+        }
+
+        /** Keeps the ground's pictures up to date. isSettled: the camera isn't zooming, so land gets sharp. since: ms since the last frame. */
+        function drawGround(s, now, ratio, isSettled, since) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
             const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s)].join();
-            if (isGroundGood(key, isSettled)) {
-                soil.forEach((kind, i) => { if (kind !== groundAt.soil[i]) drawSoil(i, kind); });
-                groundAt.soil = soil;
-                return;
+            const start = () => {
+                const [width, height] = [view.width, view.height].map((size) => Math.ceil(size * (1 + 2 * MARGIN) * ratio));
+                return startLand(width, height, lensOf(centred(), ratio, { width, height }), key, [...soil]);
+            };
+            const isWideDone = () => wide?.key === key && wide.row === wide.canvas.height;
+            if (land?.key !== key || (lens[0] !== land.lens[0] && !isAllOver(land) && !(isWideDone() && isAllOver(wide)))) {
+                [land, nextLand] = [start(), null];
+                paintLandOn(land, s, 1);
+            } else {
+                mendLand(land, soil);
+                if (nextLand && (nextLand.lens[0] !== lens[0] || land.lens[0] === lens[0])) nextLand = null;
+                if (land.lens[0] !== lens[0] && isSettled) {
+                    nextLand ??= start();
+                    nextLand.soil = [...soil];
+                    if (paintLandOn(nextLand, s, Math.max(1 / LAND_PARTS, since / LAND_MS))) [land, nextLand] = [nextLand, null];
+                }
+                if (land.lens[0] === lens[0]) moveAlong(land, (part) => paintLand(land, s, part));
+                else isBlurry = true;
             }
-            const width = Math.ceil(view.width * (1 + 2 * MARGIN) * ratio);
-            const height = Math.ceil(view.height * (1 + 2 * MARGIN) * ratio);
-            if (under.width !== width || under.height !== height) Object.assign(under, { width, height });
-            groundAt = { ...centred(), lens: wholeLens(lensOf(centred(), ratio, under)), key, soil };
-
-            ground.setTransform(1, 0, 0, 1, 0, 0);
-            ground.fillStyle = COLOURS.meadow;
-            ground.fillRect(0, 0, width, height);
-            lookThrough(ground, groundAt.lens);
-            ground.lineCap = 'round';
-            ground.lineJoin = 'round';
-            const roads = roadsOf(s);
-            if (!isPlain()) drawMeadow(cols, rows, bareSpots(s, roads));
-            drawRoads(s, roads);
-            if (guest) drawSurroundings(cols, rows);
-            if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the street comes there with the mill
-            drawTree(0.3, -3, 1.15);
-            if (!roads.back) drawTree(-1.9, -1.8, 0.9); // where the road goes
-            drawLab(s);
-            drawMachineHouses(s);
-            drawTown(s);
-            drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
-            drawTree(-3.9, rows + 2.1, 1.1); // out of the way of the charging stations
-            drawBarn(s);
-            chargerPlaces(s).forEach((at, n) => drawDeck(s.chargers[n], at));
-            drawPowerHouse(s);
-            drawRoad(s);
-            for (const way of [roads.back, roads.front]) if (way) drawMouth(cols + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1]);
-            drawHome(s);
-            silosOf(s).map((silo, n) => [silo, n === 0 ? siloStage(s) : undefined]).reverse().forEach((one) => drawSilo(...one)); // the newest is furthest back
-            drawStationBack(s);
-            drawSiloPipes(s);
-            drawFence(cols, rows);
-            drawSides(cols, rows);
-            if (s.vines.won > 0) drawPicnic(cols);
-            soil.forEach((kind, i) => { if (kind) drawSoil(i, kind); });
+            if (nextLand || guest?.robot) return; // that one is behind the start screen, where nobody zooms
+            if (wide?.key !== key) wide = startWide(key, soil);
+            else if (!isWideDone()) paintLandOn(wide, s, 1 / WIDE_PARTS);
+            mendLand(wide, soil, WIDE_SOIL);
         }
 
         /** Puts the ground's picture on the canvas, where it belongs for the camera now. */
         function copyGround() {
-            const stretch = camera.scale / groundAt.scale;
-            const [x, y] = [1, 2].map((way) => lens[way] - groundAt.lens[way] * stretch);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
-            // On whole pixels when it isn't stretched, which is faster and as sharp as it was drawn
-            if (stretch === 1) ctx.drawImage(under, Math.round(x), Math.round(y));
-            else ctx.drawImage(under, x, y, under.width * stretch, under.height * stretch);
+            for (const one of isAllOver(land) ? [land] : [wide, land]) {
+                const [x, y, stretch] = spotOn(one);
+                // On whole pixels when it isn't stretched, which is faster and as sharp as it was drawn
+                if (stretch === 1) ctx.drawImage(one.canvas, Math.round(x), Math.round(y));
+                else ctx.drawImage(one.canvas, x, y, one.canvas.width * stretch, one.canvas.height * stretch);
+            }
         }
 
         // ----- What's on the tiles
@@ -6908,7 +7129,7 @@
         }
 
         const isWalking = () => android.goX !== 0 || android.goY !== 0;
-        const isMoving = () => isWalking() || target !== null;
+        const isMoving = () => isWalking() || target !== null || (isStill && isBlurry); // without the gliding a frame is only drawn when something moves, so it has to until the picture is sharp
 
         /**
          * Walks on from the last frame. It stays on the patch, and slides along the edge of it. While the player marks tiles
@@ -8470,6 +8691,7 @@
             isRaining = weather === 'rain';
             isSunny = weather === 'sun' || weather === 'drought';
             if (isRaining) rained += now - drawn;
+            const since = now - drawn;
             drawn = now;
             if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
             const isSettled = still || now - zoomed.at > SETTLE_MS;
@@ -8478,7 +8700,8 @@
             if (zoomed.at !== now) lens = wholeLens(lens); // not in the middle of a zoom, which would shake
             if (isSettled || !pictureScale) pictureScale = lens[0];
             redraws = isFar() ? 4 * REDRAWS : REDRAWS; // they're small then, and there are many
-            drawGround(s, now, ratio, isSettled);
+            isBlurry = false;
+            drawGround(s, now, ratio, isSettled, since);
             copyGround();
             lookThrough(ctx, lens);
             ctx.lineCap = 'round';
@@ -8665,6 +8888,12 @@
                 drawAllSoiled();
                 ctx.globalCompositeOperation = 'source-over';
             };
+            const near = new Set(s.drones.map(({ tile }) => tile)); // where a tile can change
+            const [col, row] = spotOf(android).map(Math.round);
+            for (let n = 0; n < 49; n++) near.add(R.beside(s, row * STRIDE + col, n % 7 - 3, Math.floor(n / 7) - 3));
+            near.delete(-1);
+            watchTiles(s, near, drawTiles);
+            if (!guest?.robot && !heartFall) drawMap(bars, drawTiles);
             let turning = [];
             if (hasField) {
                 const around = (x, y, aside, up, down) => [x - aside, y - up, x + aside, y + down];
@@ -8678,14 +8907,10 @@
                     const [x, y] = placeOf(r);
                     live.push(s.tiles[r].vine.kind === 'heart' ? around(x, y + TILE_H / 2, 130, 268, 72) : around(x, y, 66, 112, 36));
                 }
-                const near = new Set(s.drones.map(({ tile }) => tile));
-                const [col, row] = spotOf(android).map(Math.round);
-                for (let n = 0; n < 49; n++) near.add(R.beside(s, row * STRIDE + col, n % 7 - 3, Math.floor(n / 7) - 3));
-                near.delete(-1);
-                turning = drawField(s, now, still, ratio, { bars, live, near, walkers, drawTiles });
+                turning = drawField(s, now, still, ratio, { bars, live, walkers, drawTiles });
                 walkers.length = 0;
             } else {
-                [field, next] = [null, null];
+                [field, next, fieldDrawn] = [null, null, now];
                 drawTiles(walkers, { turning });
             }
             drawTricks(s, now, still);
@@ -8728,7 +8953,7 @@
             if (owner.is === 'leaving') owner.is = 'gone';
             else if (owner.is === 'coming' && !owner.isNew) Object.assign(owner, { x: owner.to[0], y: owner.to[1], by: [] });
             [crowWaits, crowsGone, molesGone] = [null, [], []];
-            field = null;
+            [field, next, map, nextMap] = [null, null, null, null];
             const sits = s.crow && R.hasCrow(s, s.crow.tile, now);
             crowShown = sits ? { crows: s.crows, tile: s.crow.tile, landed: 0, scared: s.scared } : { crows: -1, tile: -1, landed: 0, scared: 0 };
             const digs = s.mole && R.hasMole(s, s.mole.tile, now);
