@@ -382,20 +382,28 @@ a.profile-status:focus-visible {
   overflow-wrap: anywhere;
 }
 
-/* Addresses in the bio (hbHubProfileBioHtml() in profile.php), like the links in a chat message */
-.profile-bio a {
+/* Addresses in the bio and the status (hbHubProfileTextHtml() in profile.php), like the links in a chat message */
+.profile-bio a,
+.profile-status-text a {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
-.profile-bio a:hover {
+.profile-bio a:hover,
+.profile-status-text a:hover {
   text-decoration-thickness: 2px;
 }
 
-.profile-bio a:focus-visible {
+.profile-bio a:focus-visible,
+.profile-status-text a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: var(--space-0-5);
+}
+
+/* The status cuts off what doesn't fit, outlines too, so this one goes inside the link */
+.profile-status-text a:focus-visible {
+  outline-offset: calc(-1 * var(--space-0-5));
 }
 
 .profile-bio.is-empty {

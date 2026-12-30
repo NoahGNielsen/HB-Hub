@@ -67,8 +67,8 @@ const HBHUB_PROFILE_EDUCATIONS = [
     'beauty' => ['✂️', 'Hair and beauty', 'Frisør'],
 ];
 
-// The rel of every link to something a user made on their profile (the links in their bio, their pictures): search
-// engines are told it's user-generated content (ugc) that HB Hub doesn't vouch for (nofollow), about the person whose
+// The rel of every link to something a user made on their profile (the links in their bio and status, their pictures):
+// search engines are told it's user-generated content (ugc) that HB Hub doesn't vouch for (nofollow), about the person whose
 // profile it is (me), and the page it opens can't reach this one (noopener).
 const HBHUB_PROFILE_LINK_REL = 'noopener nofollow ugc me';
 
@@ -96,28 +96,28 @@ function hbHubProfileTimeSpan(int $seconds, bool $danish = false): string
 }
 
 /**
- * A bio as HTML: escaped, with the http(s):// addresses in it as links (HBHUB_PROFILE_LINK_REL) that open in a new tab.
- * The whole address is always what's shown, so a link can't pretend to go somewhere else. A bio from before the URL
- * blacklist with a blacklisted address in it gets no links at all.
+ * A bio or a status text as HTML: escaped, with the http(s):// addresses in it as links (HBHUB_PROFILE_LINK_REL) that
+ * open in a new tab. The whole address is always the link's text, so it can't pretend to go somewhere else. A text from
+ * before the URL blacklist with a blacklisted address in it gets no links at all.
  */
-function hbHubProfileBioHtml(string $bio): string
+function hbHubProfileTextHtml(string $text): string
 {
     $html = '';
     $offset = 0;
-    while (preg_match('%(?<![\w/])https?://[^\s<>"]+%iu', $bio, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
-        if ($offset === 0 && hbHubUrlBlacklisted($bio)) {
-            return htmlspecialchars($bio);
+    while (preg_match('%(?<![\w/])https?://[^\s<>"]+%iu', $text, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+        if ($offset === 0 && hbHubUrlBlacklisted($text)) {
+            return htmlspecialchars($text);
         }
         [$found, $start] = $match[0];
         // Punctuation at the end belongs to the sentence, not the address, like in the chat (chatFormat.php)
         $url = preg_replace('%[.,!?;:\'")\]*_~]+$%u', '', $found);
-        $html .= htmlspecialchars(substr($bio, $offset, $start - $offset))
+        $html .= htmlspecialchars(substr($text, $offset, $start - $offset))
             . (preg_match('~^https?://[^/?#]~i', $url) === 1
                 ? '<a href="' . htmlspecialchars($url) . '" target="_blank" rel="' . HBHUB_PROFILE_LINK_REL . '">' . htmlspecialchars($url) . '</a>'
                 : htmlspecialchars($url)); // just "https://" with no address after it
         $offset = $start + strlen($url);
     }
-    return $html . htmlspecialchars(substr($bio, $offset));
+    return $html . htmlspecialchars(substr($text, $offset));
 }
 
 /**

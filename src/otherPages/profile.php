@@ -275,13 +275,14 @@ if ($profileIsVisitor) {
                             <?php endif; ?>
                         </a>
                     <?php elseif ($profileHasStatus): ?>
-                        <!-- Their status, in a bubble pointing at the picture -->
+                        <!-- Their status, in a bubble pointing at the picture. Addresses in it are links, like in the bio; not in
+                             your own, as that whole bubble is a link already. -->
                         <p class="profile-status">
                             <?php if ($profileStatus['emoji'] !== ''): ?>
                                 <span class="profile-status-emoji"><?= htmlspecialchars($profileStatus['emoji']) ?></span>
                             <?php endif; ?>
                             <?php if ($profileStatus['text'] !== ''): ?>
-                                <span class="profile-status-text"><?= htmlspecialchars($profileStatus['text']) ?></span>
+                                <span class="profile-status-text"><?= hbHubProfileTextHtml($profileStatus['text']) ?></span>
                             <?php endif; ?>
                         </p>
                     <?php endif; ?>
@@ -346,7 +347,7 @@ if ($profileIsVisitor) {
                 <section class="profile-section" aria-labelledby="profile-bio-heading">
                     <h2 id="profile-bio-heading">Bio</h2>
                     <?php if ($profile['userDescription'] !== null && trim($profile['userDescription']) !== ''): ?>
-                        <p class="profile-bio"><?= hbHubProfileBioHtml($profile['userDescription']) ?></p>
+                        <p class="profile-bio"><?= hbHubProfileTextHtml($profile['userDescription']) ?></p>
                     <?php else: ?>
                         <p class="profile-bio is-empty"><?= $profileIsOwn ? 'You haven\'t written a bio yet. Add one in settings.' : profileText('No bio yet.', 'Ingen bio endnu.') ?></p>
                     <?php endif; ?>
