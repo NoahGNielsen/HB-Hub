@@ -1634,7 +1634,7 @@
         return [
             times && { icon: 'markAgain', says: `${times + 1} harvests (${duration(regrow)} apart)`, count: times + 1 },
             count[1] > 1 && { icon: 'markMany', says: `${count.join('-')} from each harvest` },
-            noWater && { icon: 'markDry', says: 'needs no water' },
+            noWater && !glass && { icon: 'markDry', says: 'needs no water' }, // a greenhouse waters what grows in it anyway
             night && { icon: 'markNight', says: 'only grows at night' },
             giant && { icon: 'markGiant', says: '3×3 of them make a giant' },
             glass && { icon: 'markGlass', says: 'only in a greenhouse with power' },
