@@ -1,0 +1,29 @@
+<!-- The wall of the silo in the Silo popup in Growth out of hand (.farm-gauge in farm.css), lit from the left: one of its plates, over and over from
+     the ground up. It's always shown in its own proportions -->
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="96" viewBox="0 0 240 96">
+<linearGradient id="round"><stop stop-color="#8d98a4"/><stop offset=".12" stop-color="#b3bdc7"/><stop offset=".34" stop-color="#dfe5ea"/><stop offset=".62" stop-color="#b9c3cc"/><stop offset="1" stop-color="#75818e"/></linearGradient>
+<rect x="0" y="0" width="240" height="96" fill="url(#round)"/>
+<path d="M0 13H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 15.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 25H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 27.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 37H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 39.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 49H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 51.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 61H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 63.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 73H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 75.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 85H240" stroke="#1b2530" stroke-opacity=".13" stroke-width="2.4"/>
+<path d="M0 87.4H240" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
+<path d="M0 0H240V9H0Z" fill="#1b2530" fill-opacity=".2"/>
+<path d="M0 0H240V2H0Z" fill="#fff" fill-opacity=".35"/>
+<path d="M0 9H240V11H0Z" fill="#1b2530" fill-opacity=".28"/>
+<circle cx="10" cy="5" r="1.7" fill="#5b6673"/>
+<circle cx="54" cy="5" r="1.7" fill="#5b6673"/>
+<circle cx="98" cy="5" r="1.7" fill="#5b6673"/>
+<circle cx="142" cy="5" r="1.7" fill="#5b6673"/>
+<circle cx="186" cy="5" r="1.7" fill="#5b6673"/>
+<circle cx="230" cy="5" r="1.7" fill="#5b6673"/>
+</svg>

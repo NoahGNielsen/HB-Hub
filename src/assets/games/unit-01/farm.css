@@ -4140,58 +4140,37 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* The Silo: the inside of one. A domed steel roof over a corrugated wall, a window up the side with the crops in layers, and the pipe
-   at the bottom that takes them out. What's on the wall is dark steel, but for the Auto Trader, which is a machine of its own */
+/* The Silo: one stands at the left, from the ground to over the popup's top, with the crops in layers in the window up its side. Beside it is a
+   dark steel wall with the crops on it, and the pipe at the bottom takes them out. The silo is as wide as --farm-tower, and its pictures follow
+   that in their own proportions, so they're never stretched. On a phone it stands inside the popup, under the title */
 .farm-silo {
-  --farm-dome: var(--farm-awning-height, 96px);
+  --farm-tower: 232px;
+  --farm-dome: calc(var(--farm-tower) * 112 / 240); /* as high as siloRoof.svg is on a wall that wide */
+  --farm-eave: calc(var(--farm-dome) * 0.88); /* how far down the roof its ring is, where the wall starts */
+  --farm-rise: calc(var(--farm-eave) - 5px); /* how much of the roof is over the popup's top. The rest is in front of the wall beside it */
   --farm-dark: #1b2530; /* the window, as on the silos on the farm */
   --farm-key: linear-gradient(#e9eef2, #b9c4ce);
   --text: #f4f7fa;
-  --secondary: #46525f;
+  --secondary: #38434f;
   --background: #1b2530;
   min-height: var(--farm-window-most); /* so the window is as high whatever is in it */
 }
 
-.farm-dome {
-  height: var(--farm-dome);
-  margin: 0 calc(-1 * var(--farm-awning-out));
-  position: relative;
-  z-index: 1;
-  flex: none;
-  background: url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
-}
-
-/* The hatch at the top, and the ring the roof stands on */
-.farm-dome::before {
-  content: "";
-  width: 112px;
-  height: 18px;
-  position: absolute;
-  top: -8px;
-  left: calc(50% - 56px);
-  border-radius: 9px 9px 3px 3px;
-  background: linear-gradient(90deg, #8794a4, #e3e8ee 35%, #7a8695);
-  box-shadow: 0 4px 0 rgba(27, 37, 48, 0.35);
-}
-
-.farm-dome::after {
-  content: "";
-  height: 14px;
-  position: absolute;
-  inset: auto 0 -7px;
-  border-radius: 7px;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.35), transparent 45%, rgba(0, 0, 0, 0.3)),
-    linear-gradient(90deg, #7a8695, #d3dae1 35%, #6e7a88);
-}
-
-/* The wall's waves go round it. It's lit from the left, as the roof is */
 .farm-silo .farm-window-body {
+  margin-top: var(--farm-rise);
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / calc(var(--farm-tower) + 28px) minmax(0, 1fr);
+  overflow: visible; /* the roof */
+  border-radius: var(--radius);
   background:
+    linear-gradient(#c3ccd6, #8794a4) 0 0 / 100% 8px no-repeat,
     linear-gradient(rgba(16, 24, 32, 0.45), transparent 70px),
-    linear-gradient(90deg, rgba(16, 24, 32, 0.38), transparent 34%, rgba(16, 24, 32, 0.42)),
-    repeating-linear-gradient(rgba(255, 255, 255, 0.07) 0 3px, transparent 8px 14px, rgba(0, 0, 0, 0.16) 20px 22px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 2px, rgba(255, 255, 255, 0.05) 2px 4px, transparent 4px 44px),
     var(--secondary);
+}
+
+.farm-silo .farm-window-head {
+  grid-area: 1 / 2;
 }
 
 .farm-window-head .farm-silo-count {
@@ -4201,25 +4180,40 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-silo-room {
-  min-height: 0;
-  flex: 1;
-  padding-left: 24px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px;
+  display: contents;
 }
 
 .farm-silo-room .farm-window-scroll {
+  grid-area: 2 / 2;
   padding-top: 4px;
   border-top: none;
 }
 
-/* The window, with what there's room for up its side */
+/* The silo, and in it the window, with what there's room for up its side */
 .farm-gauge {
-  padding: 4px 0 20px;
+  --farm-wall: url("/assets/games/unit-01/siloWall.svg") 0 100% / 100% auto repeat-y;
+  width: var(--farm-tower);
+  min-height: 0;
+  margin: calc(var(--farm-eave) - var(--farm-rise)) 0 0 20px;
+  padding: 91px 20px 18px 10px;
+  box-sizing: border-box;
+  position: relative;
+  grid-area: 1 / 1 / 3 / 2;
   display: grid;
-  grid-template-columns: auto 150px;
+  grid-template-columns: minmax(0, 1fr) 128px;
   gap: 8px;
+  background: linear-gradient(rgba(16, 24, 32, 0.5), transparent 34px), var(--farm-wall);
+  box-shadow: 8px 0 14px rgba(0, 0, 0, 0.3);
+  color: var(--farm-dark);
+}
+
+.farm-dome {
+  height: var(--farm-dome);
+  position: absolute;
+  top: calc(-1 * var(--farm-eave));
+  right: -5%; /* of the wall, as siloRoof.svg is 264 wide on a wall of 240 */
+  left: -5%;
+  background: url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% auto no-repeat;
 }
 
 .farm-gauge-marks {
@@ -4307,6 +4301,43 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 @container (min-height: 58px) {
   .farm-layer .farm-icon {
     display: block;
+  }
+}
+
+/* Narrower, so there's room beside it */
+@media (max-width: 800px) {
+  .farm-silo {
+    --farm-tower: 150px;
+  }
+
+  .farm-silo .farm-gauge {
+    padding: 64px 12px 14px 4px;
+    grid-template-columns: minmax(0, 1fr) 80px;
+    gap: 4px;
+  }
+
+  .farm-gauge-marks {
+    font-size: 0.7rem;
+  }
+
+  .farm-gauge-marks li::after {
+    display: none;
+  }
+}
+
+/* What's in it and the coins on a line of their own, as there can be millions */
+@media (min-width: 601px) and (max-width: 800px) and (min-height: 521px) {
+  .farm-silo .farm-window-head {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .farm-silo .farm-window-head h2 {
+    flex: 1 0 calc(100% - 60px);
+  }
+
+  .farm-silo .farm-window-head p {
+    order: 1;
   }
 }
 
@@ -4563,6 +4594,9 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 /* The pipe out, from side to side with a ring by each end, and the button on the middle of it */
 .farm-silo .farm-window-foot {
   --pipe: linear-gradient(#6e7a88, #dfe5ea 28%, #8794a4 62%, #55606c);
+  grid-column: 1 / -1;
+  position: relative; /* over the silo's shadow */
+  border-radius: 0 0 var(--radius) var(--radius);
   padding-block: 14px;
   justify-items: center;
   border-top: none;
@@ -4603,28 +4637,17 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 /* As long as the silo on the farm is broken, the popup is too: data-stage is siloStage() in farmScene.js, set by farm.js. 0 has rust and holes in the
    roof and the wall, and 1 new plates over them. There's nothing here for 2, when it's finished. The colours are the scene's */
 .farm-silo[data-stage="0"] .farm-dome {
-  background: url("/assets/games/unit-01/siloRoofBroken.svg") 0 0 / 100% 100%, url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
-}
-
-.farm-silo[data-stage="0"] .farm-dome::before {
-  background: linear-gradient(90deg, #8a5a40 14%, transparent 34% 72%, #8a5a40 90%), linear-gradient(90deg, #7b7672, #c3bfba 35%, #6b6662);
-}
-
-.farm-silo[data-stage="0"] .farm-dome::after {
   background:
-    linear-gradient(rgba(255, 255, 255, 0.25), transparent 45%, rgba(0, 0, 0, 0.3)),
-    linear-gradient(90deg, #8a5a40 4%, transparent 9% 17%, #a06d4c 22% 29%, transparent 36% 56%, #8a5a40 61% 66%, transparent 74% 84%, #623d2c 93%),
-    linear-gradient(90deg, #7a8695, #d3dae1 35%, #6e7a88);
+    url("/assets/games/unit-01/siloRoofBroken.svg") 0 0 / 100% auto no-repeat,
+    url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% auto no-repeat;
 }
 
-.farm-silo[data-stage="0"] .farm-window-head {
-  background: url("/assets/games/unit-01/siloWallBroken.svg") 36% 14px no-repeat;
-}
-
-.farm-silo[data-stage="0"] .farm-silo-room {
+.farm-silo[data-stage="0"] .farm-gauge {
   background:
-    url("/assets/games/unit-01/siloRust.svg") 0 0 repeat-x,
-    url("/assets/games/unit-01/siloRustFoot.svg") 0 100% repeat-x;
+    url("/assets/games/unit-01/siloWallBroken.svg") 50% 27px / 55% auto no-repeat,
+    url("/assets/games/unit-01/siloRust.svg") 0 6px / 100% auto no-repeat,
+    url("/assets/games/unit-01/siloRustFoot.svg") 0 100% / auto 30px repeat-x,
+    var(--farm-wall);
 }
 
 /* The rings on the pipe */
@@ -4639,19 +4662,12 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-silo[data-stage="1"] .farm-dome {
   background:
-    url("/assets/games/unit-01/siloRoofPatched.svg") 0 0 / 100% 100%,
-    url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% 100%;
+    url("/assets/games/unit-01/siloRoofPatched.svg") 0 0 / 100% auto no-repeat,
+    url("/assets/games/unit-01/siloRoof.svg") 0 0 / 100% auto no-repeat;
 }
 
-.farm-silo[data-stage="1"] .farm-window-head {
-  background: url("/assets/games/unit-01/siloWallPatched.svg") 36% 14px no-repeat;
-}
-
-@media (max-width: 600px) {
-  .farm-silo:is([data-stage="0"], [data-stage="1"]) .farm-window-head {
-    background-position-y: 11px;
-    background-size: 108px auto; /* over the line with the coins */
-  }
+.farm-silo[data-stage="1"] .farm-gauge {
+  background: url("/assets/games/unit-01/siloWallPatched.svg") 50% 27px / 55% auto no-repeat, var(--farm-wall);
 }
 
 /* The Barn: its red front, with the roof and the hay loft on top, and the door open. The beam over the door shows how full it is, and in there
@@ -8110,13 +8126,40 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     --size: 44px;
   }
 
-  .farm-dome::before,
   .farm-gable::after {
     display: none;
   }
 
-  .farm-gauge {
-    padding-bottom: 8px;
+  /* Narrower, so its roof is lower, and most of that is in front of the wall beside it */
+  .farm-silo {
+    --farm-tower: 150px;
+    --farm-rise: 30px;
+  }
+
+  .farm-silo .farm-gauge {
+    padding: 14px 12px 8px 4px;
+    grid-template-columns: minmax(0, 1fr) 80px;
+    gap: 4px;
+  }
+
+  .farm-gauge-marks {
+    font-size: 0.7rem;
+  }
+
+  .farm-gauge-marks li::after {
+    display: none;
+  }
+
+  /* There's no wall over the window for a hole */
+  .farm-silo[data-stage="0"] .farm-gauge {
+    background:
+      url("/assets/games/unit-01/siloRust.svg") 0 4px / 100% auto no-repeat,
+      url("/assets/games/unit-01/siloRustFoot.svg") 0 100% / auto 14px repeat-x,
+      var(--farm-wall);
+  }
+
+  .farm-silo[data-stage="1"] .farm-gauge {
+    background: var(--farm-wall);
   }
 
   .farm-silo .farm-window-foot {
@@ -8426,13 +8469,37 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     grid-area: 2 / 2;
   }
 
-  /* Only the window, and narrow */
-  .farm-silo-room {
-    padding-left: 10px;
+  /* Inside the popup, under the title, and narrow, with only the window */
+  .farm-silo {
+    --farm-tower: 60px;
+    --farm-rise: 0px;
   }
 
-  .farm-gauge {
-    grid-template-columns: 40px;
+  .farm-silo .farm-window-body {
+    grid-template-columns: calc(var(--farm-tower) + 10px) minmax(0, 1fr);
+  }
+
+  .farm-silo .farm-window-head {
+    padding-top: 22px;
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .farm-silo .farm-gauge {
+    margin-left: 8px;
+    padding: 12px 8px 10px;
+    grid-area: 2 / 1;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-silo[data-stage="0"] .farm-gauge {
+    background:
+      url("/assets/games/unit-01/siloRust.svg") 0 2px / 100% auto no-repeat,
+      url("/assets/games/unit-01/siloRustFoot.svg") 0 100% / auto 14px repeat-x,
+      var(--farm-wall);
+  }
+
+  .farm-silo[data-stage="1"] .farm-gauge {
+    background: var(--farm-wall);
   }
 
   .farm-gauge-marks {

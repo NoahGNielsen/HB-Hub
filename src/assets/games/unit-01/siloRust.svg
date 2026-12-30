@@ -1,25 +1,13 @@
-<!-- Rust that runs down the wall of the Silo popup in Growth out of hand (.farm-silo in farm.css) in chapter 1 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="66" viewBox="0 0 1000 66">
-<path d="M55 0 65 0 61.2 34 58.8 34Z" fill="#8a5a40"/>
-<path d="M57.2 0 62.8 0 60 20.4Z" fill="#623d2c"/>
-<path d="M146 0 154 0 151 16 149 16Z" fill="#8a5a40"/>
-<path d="M147.8 0 152.2 0 150 9.6Z" fill="#623d2c"/>
-<path d="M226 0 238 0 233.4 58 230.6 58Z" fill="#8a5a40"/>
-<path d="M228.6 0 235.4 0 232 34.8Z" fill="#623d2c"/>
-<path d="M258 0 266 0 263 26 261 26Z" fill="#8a5a40"/>
-<path d="M259.8 0 264.2 0 262 15.6Z" fill="#623d2c"/>
-<path d="M395.5 0 404.5 0 401.1 22 398.9 22Z" fill="#8a5a40"/>
-<path d="M397.5 0 402.5 0 400 13.2Z" fill="#623d2c"/>
-<path d="M499.5 0 510.5 0 506.3 46 503.7 46Z" fill="#8a5a40"/>
-<path d="M501.9 0 508.1 0 505 27.6Z" fill="#623d2c"/>
-<path d="M636 0 644 0 641 18 639 18Z" fill="#8a5a40"/>
-<path d="M637.8 0 642.2 0 640 10.8Z" fill="#623d2c"/>
-<path d="M694 0 706 0 701.4 64 698.6 64Z" fill="#8a5a40"/>
-<path d="M696.6 0 703.4 0 700 38.4Z" fill="#623d2c"/>
-<path d="M731 0 739 0 736 30 734 30Z" fill="#8a5a40"/>
-<path d="M732.8 0 737.2 0 735 18Z" fill="#623d2c"/>
-<path d="M855 0 865 0 861.2 40 858.8 40Z" fill="#8a5a40"/>
-<path d="M857.2 0 862.8 0 860 24Z" fill="#623d2c"/>
-<path d="M946 0 954 0 951 20 949 20Z" fill="#8a5a40"/>
-<path d="M947.8 0 952.2 0 950 12Z" fill="#623d2c"/>
+<!-- Rust that runs down the wall from under the roof of the silo in the Silo popup in Growth out of hand (.farm-gauge in farm.css) in chapter 1 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="76" viewBox="0 0 240 76">
+<path d="M7.5 0 16.5 0 13.1 60 10.9 60Z" fill="#a06d4c"/>
+<path d="M9.5 0 14.5 0 12 36Z" fill="#8a5a40"/>
+<path d="M22.5 0 29.5 0 26.8 28 25.2 28Z" fill="#a06d4c"/>
+<path d="M24 0 28 0 26 16.8Z" fill="#8a5a40"/>
+<path d="M209 0 219 0 215.2 74 212.8 74Z" fill="#a06d4c"/>
+<path d="M211.2 0 216.8 0 214 44.4Z" fill="#8a5a40"/>
+<path d="M225 0 233 0 230 36 228 36Z" fill="#a06d4c"/>
+<path d="M226.8 0 231.2 0 229 21.6Z" fill="#8a5a40"/>
+<path d="M194 0 200 0 197.7 22 196.3 22Z" fill="#a06d4c"/>
+<path d="M195.3 0 198.7 0 197 13.2Z" fill="#8a5a40"/>
 </svg>

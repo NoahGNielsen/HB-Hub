@@ -589,7 +589,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         <!-- What's in the silo, as layers in its window (data-farm-silo-layers) and a plate for each crop with a button that sells it. With
              the Shop's kind of look: see "The Silo" in farm.css -->
         <dialog class="farm-window farm-silo" data-farm-popup="silo" aria-labelledby="farm-silo-title">
-            <div class="farm-dome" aria-hidden="true"></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-silo-title">Silo</h2>
@@ -601,6 +600,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-silo-room">
                     <div class="farm-gauge" aria-hidden="true">
+                        <div class="farm-dome"></div>
                         <ul class="farm-gauge-marks" data-farm-silo-marks></ul>
                         <div class="farm-gauge-glass" data-farm-silo-layers></div>
                     </div>
