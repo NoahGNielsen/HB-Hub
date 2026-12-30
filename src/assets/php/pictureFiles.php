@@ -181,7 +181,7 @@ function hbHubPictureDelete(PDO $db, int $attachmentId): void
  * Sends a picture and stops, for the scripts that have already checked that the asker may see it and that its file
  * is there: $path is that file (hbHubPictureFilePath()).
  *
- * The cache rules are here, the same for all of them: "private" as they're never for everyone, and kept for good
+ * The cache rules are here, the same for all of them: "private" as who gets them depends on who's asking, and kept for good
  * ("immutable"), as the page links them with &v=<id>, so a new picture is a new address. $etag is that id's name
  * ('"user-avatar-12"'), and a browser that sends it back gets a 304 without the file being opened.
  * The headers are only set here, after the checks, so a 404 never goes out saying it can be kept for a year.

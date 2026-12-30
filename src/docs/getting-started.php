@@ -16,7 +16,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <li><strong>Vælg et brugernavn.</strong> Det navn, folk ser i chatten og på ranglisterne, og det, du logger ind med. Det kan være dit navn, et kælenavn eller hvad som helst andet.</li>
                             <li><strong>Hvilken klasse går du i?</strong> 1., 2. eller 3. år på HTX, og så din studieretning (X, U, T, Y eller Z), eller Ikke HTX. Det bliver vist på din profil, og på HTX kommer du med det samme med i din <a href="/docs/chat/groups#class">klassechat</a>.</li>
                             <li><strong>Et billede af dig selv.</strong> Dit profilbillede. Du kan springe det over og tilføje et senere.</li>
-                            <li><strong>Beskriv dig selv.</strong> En kort bio til din profil.</li>
+                            <li><strong>Beskriv dig selv.</strong> En kort bio til din profil, som også kan ses uden en konto, medmindre du <a href="/docs/account#visibility">vælger andet</a>.</li>
                             <li><strong>Din adgangskode.</strong> Formularen fortæller dig, mens du skriver, hvis den er for svag, eller hvis den bliver brugt så tit, at den er nem at gætte.</li>
                         </ol>
                         <p>

@@ -1,6 +1,14 @@
 <?php
 // Profile page: /profile?user=id shows that user, without ?user= it shows the logged in user.
 // Banned users don't have a profile (the same as in the chat's user search).
+// Open to everyone, so search engines can find it, unless the user's Profile visibility says otherwise
+// (hbHubProfileVisibility() in assets/php/userSettings.php): "Blocked from search engines" adds a noindex, and "Require
+// login" sends visitors straight to the login page. Visitors who aren't logged in ($profileIsVisitor) get it in Danish,
+// like every public page, under the frontpage's top bar (homeNav.php), and never see the class, the Discord username or
+// whether they're online. Deleted accounts have nothing to show, so for visitors they're a 404.
+// Search engines are told that what's on it is made by the user: the ProfilePage structured data says whose name, bio and
+// picture it is, and every link to something they made has rel="noopener nofollow ugc me" (HBHUB_PROFILE_LINK_REL).
+// The public ones are listed in /sitemap-profiles.xml (otherPages/sitemapProfiles.php).
 // A card with the banner along the top (a picture, a GIF, or the colors they picked: assets/php/profile.php), the profile
 // picture over its bottom edge with a dot for online (hover it for how long they've been offline), their status next to
 // it, and on the right a Message button (someone else) or the settings cog (your own). Under it the name, badges
@@ -12,6 +20,7 @@
 // status), which saves only the status and comes back with a toast. Without JS the status links to settings instead.
 // profile.js paints the banner's colors, as the content security policy doesn't allow style attributes, and opens the
 // popup; statusForm.js adds its emoji row. Clicking the profile picture or the banner picture shows it big in a popup. jxlImages.js draws a banner picture for browsers that can't show JPEG XL.
+$hbHubSessionOptional = true;
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userSettings.php';
@@ -19,8 +28,24 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/schoolClass.php'; // "2.X"
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/profile.php'; // banner, status, and the education and Game tester badges
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/miner.php'; // the Engine badges and weekly medals (engine.php)
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/discord.php'; // the Discord badge
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php'; // only for hbHubLegalDanishDate()
 
 const PROFILE_ROLE_ADMIN = 2; // userRole in HBHub-Users
+const PROFILE_SITE = 'https://hbhub.noahgajnielsen.dk'; // the structured data needs whole addresses
+
+// Your own profile and saving your status need a login
+$profileIsVisitor = $hbHubUser === null;
+if ($profileIsVisitor && ($_SERVER['REQUEST_METHOD'] === 'POST' || !isset($_GET['user']))) {
+    hbHubSendToLogin();
+}
+
+/**
+ * The text in the page's language: Danish for visitors, English for everyone logged in.
+ */
+function profileText(string $english, string $danish): string
+{
+    return $GLOBALS['profileIsVisitor'] ? $danish : $english;
+}
 
 // Saving your status from the popup. A wrong one shows your profile again with the popup open and the error in it.
 $profileStatusError = null;
@@ -54,39 +79,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // Only your own profile can be POSTed to, so a status error always shows yours
 $profileUserId = $profileStatusError === null ? ($_GET['user'] ?? (string) $hbHubUser['userId']) : (string) $hbHubUser['userId'];
-if (!is_string($profileUserId) || !ctype_digit($profileUserId)) {
+if (!is_string($profileUserId) || !ctype_digit($profileUserId) || strlen($profileUserId) > 10) {
     require $_SERVER['DOCUMENT_ROOT'] . '/assets/php/statusCodesPages/404.php';
     exit;
 }
 
 // The elapsed times are worked out by the database, so PHP's time zone doesn't matter
 $statement = hbHubDatabase()->prepare('SELECT u.userId, u.userName, u.userDescription, u.userSettings, u.userAvatarAttachmentId,
-        u.userRole, u.userStatus, u.userCreatedTimestamp, u.userDiscordName, ' .hbHubProfileBannerIdSql('u') . ' AS bannerId,
+        u.userRole, u.userStatus, u.userCreatedTimestamp, u.userProfileChangedTimestamp, u.userDiscordName, ' . hbHubProfileBannerIdSql('u') . ' AS bannerId,
         GREATEST(TIMESTAMPDIFF(SECOND, u.userCreatedTimestamp, NOW()), 0) AS memberSeconds,
         GREATEST(TIMESTAMPDIFF(SECOND, u.userLastSeenTimestamp, NOW()), 0) AS lastSeenSeconds
     FROM `HBHub-Users` u WHERE u.userId = ? AND (u.userStatus IS NULL OR u.userStatus <> ?)');
 $statement->execute([(int) $profileUserId, HBHUB_SESSION_STATUS_BANNED]);
 $profile = $statement->fetch();
-if ($profile === false) {
+if ($profile === false || ($profileIsVisitor && $profile['userStatus'] === null)) {
     require $_SERVER['DOCUMENT_ROOT'] . '/assets/php/statusCodesPages/404.php';
     exit;
 }
 
-$profileIsOwn = (int) $profile['userId'] === (int) $hbHubUser['userId'];
+// Same shape as database/defaultUserSettings.json
+$profileSettings = hbHubUserSettings($profile['userSettings']);
+$profileVisibility = hbHubProfileVisibility($profileSettings);
+if ($profileIsVisitor && $profileVisibility === 'login') {
+    hbHubSendToLogin();
+}
+
+$profileIsOwn = !$profileIsVisitor && (int) $profile['userId'] === (int) $hbHubUser['userId'];
 $profileIsAdmin = (int) $profile['userRole'] === PROFILE_ROLE_ADMIN;
 $profileIsOnline = (int) $profile['lastSeenSeconds'] <= HBHUB_SESSION_ONLINE_SECONDS;
 // The online dot's tooltip
 $profilePresence = $profileIsOnline ? 'Online' : 'Offline for ' . hbHubProfileTimeSpan((int) $profile['lastSeenSeconds']);
 // A deleted account (userStatus NULL) and the system account that makes class chats can't be messaged
-$profileCanMessage = !$profileIsOwn && $profile['userStatus'] !== null && (int) $profile['userId'] !== HBHUB_SYSTEM_USER_ID;
+$profileCanMessage = !$profileIsVisitor && !$profileIsOwn && $profile['userStatus'] !== null && (int) $profile['userId'] !== HBHUB_SYSTEM_USER_ID;
 
-// Same shape as database/defaultUserSettings.json
-$profileSettings = hbHubUserSettings($profile['userSettings']);
-$profileClass = hbHubClassOf($profileSettings);
+$profileClass = !$profileIsVisitor ? hbHubClassOf($profileSettings) : null;
 $profileEducation = hbHubProfileEducation($profileSettings);
 $profileIsGameTester = hbHubProfileIsGameTester($profileSettings); // given in the admin panel (admin/user.php)
-// Their linked Discord account's username, null when none is linked or they hid it in settings
-$profileDiscord = $profile['userDiscordName'] !== null && hbHubDiscordShowsOnProfile($profileSettings) ? $profile['userDiscordName'] : null;
+// Their linked Discord account's username, null when none is linked or they hid it in settings, and for visitors
+$profileDiscord = !$profileIsVisitor && $profile['userDiscordName'] !== null && hbHubDiscordShowsOnProfile($profileSettings) ? $profile['userDiscordName'] : null;
 $profileStatus = hbHubProfileStatus($profileSettings);
 $profileHasStatus = hbHubProfileHasStatus($profileStatus);
 // The popup's fields: what was typed in after an error, otherwise the status you have now
@@ -98,20 +128,55 @@ $profileGradient = hbHubProfileBannerGradient($profileSettings);
 $profileEngineBadges = hbHubMinerEngineBadges(hbHubDatabase(), (int) $profile['userId']);
 $profileMedals = hbHubMinerWeeklyMedals(hbHubDatabase(), (int) $profile['userId']);
 $profileAnomalyLevel = hbHubMinerAnomalyTopLevel(hbHubDatabase(), (int) $profile['userId']);
-const PROFILE_MEDALS = [1 => ['Gold', '1st'], 2 => ['Silver', '2nd'], 3 => ['Bronze', '3rd']];
+// Place => [name, place in the tooltip, name in Danish]
+const PROFILE_MEDALS = [1 => ['Gold', '1st', 'Guld'], 2 => ['Silver', '2nd', 'Sølv'], 3 => ['Bronze', '3rd', 'Bronze']];
 
 $profileAvatarSrc = hbHubAvatarUrl((int) $profile['userId'], $profile['userAvatarAttachmentId'] !== null ? (int) $profile['userAvatarAttachmentId'] : null);
 $profileBannerSrc = $profile['bannerId'] !== null ? hbHubProfileBannerUrl((int) $profile['userId'], (int) $profile['bannerId']) : null;
 // A GIF banner, straight from Giphy (only when there's no banner picture, which wins)
 $profileBannerGif = $profileBannerSrc === null ? hbHubProfileBannerGif($profileSettings) : null;
 $profileJxlWorker = '/assets/js/chatJxlWorker.js?v=' . filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/chatJxlWorker.js');
-// Opened from a leaderboard (?from=, see hbHubProfileUrl()): a link back to it over the card
-$profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
+// Opened from a leaderboard (?from=, see hbHubProfileUrl()): a link back to it over the card. Visitors can't open those.
+$profileBack = !$profileIsVisitor ? hbHubProfileBackLink($_GET['from'] ?? null) : null;
+
+// What search engines and link previews get
+$profileBio = trim($profile['userDescription'] ?? '');
+$profileDescription = $profileBio !== ''
+    ? $profile['userName'] . profileText(' on HB Hub: ', ' på HB Hub: ') . preg_replace('/\s+/u', ' ', $profileBio)
+    : profileText('The profile of ' . $profile['userName'] . ' on HB Hub.', 'Se profilen for ' . $profile['userName']
+        . ' på HB Hub, chat- og spilsiden lavet af og for elever på HANSENBERG Tekniske Gymnasium (HTX) i Kolding.');
+$profileCanonicalUrl = PROFILE_SITE . hbHubProfileUrl((int) $profile['userId']);
+// https://developers.google.com/search/docs/appearance/structured-data/profile-page
+$profileStructuredData = json_encode([
+    '@context' => 'https://schema.org',
+    '@type' => 'ProfilePage',
+    'url' => $profileCanonicalUrl,
+    'dateCreated' => date('Y-m-d', strtotime($profile['userCreatedTimestamp'])),
+    'dateModified' => date('Y-m-d', strtotime($profile['userProfileChangedTimestamp'] ?? $profile['userCreatedTimestamp'])),
+    'mainEntity' => [
+        '@type' => 'Person',
+        'name' => $profile['userName'],
+        'identifier' => (string) (int) $profile['userId'],
+        'url' => $profileCanonicalUrl,
+    ] + ($profileBio !== '' ? ['description' => $profileBio] : [])
+        + ($profileAvatarSrc !== null ? ['image' => PROFILE_SITE . $profileAvatarSrc] : []),
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+
+// For header.php: the address without ?from=, and Danish under the frontpage's top bar for visitors
+$headerCanonicalQuery = 'user=' . (int) $profile['userId'];
+$headerOgType = 'profile';
+if ($profileIsVisitor) {
+    $headerHomeNav = true;
+    $headerLocale = 'da_DK';
+}
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= profileText('en', 'da') ?>"<?= $profileIsVisitor ? ' class="home"' : '' ?>>
 <head>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php'; ?>
+    <?php if ($profileIsVisitor): ?>
+        <link rel="stylesheet" href="/assets/css/homepage.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/homepage.css') ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="/assets/css/profile.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/profile.css') ?>">
     <script src="/assets/js/profile.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/profile.js') ?>" defer></script>
     <?php if ($profileIsOwn): ?>
@@ -120,12 +185,26 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
     <?php if ($profileBannerSrc !== null): ?>
         <script src="/assets/js/jxlImages.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/jxlImages.js') ?>" defer></script>
     <?php endif; ?>
-    <title><?= htmlspecialchars($profile['userName']) ?> - HB Hub</title>
-    <meta name="description" content="Profile page for the HB Hub">
+    <title><?= htmlspecialchars($profile['userName']) ?><?= profileText('', ' - profil') ?> - HB Hub</title>
+    <meta name="description" content="<?= htmlspecialchars(mb_strimwidth($profileDescription, 0, 160, '…', 'UTF-8')) ?>">
+    <?php if ($profileVisibility !== 'public' || $profile['userStatus'] === null): ?>
+        <!-- Blocked from search engines, or only for logged in users -->
+        <meta name="robots" content="noindex">
+    <?php else: ?>
+        <!-- A data block, which browsers never run, so the CSP's ban on inline scripts doesn't touch it -->
+        <script type="application/ld+json"><?= $profileStructuredData ?></script>
+    <?php endif; ?>
 </head>
-<body>
-    <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
-    <main class="profile">
+<body<?= $profileIsVisitor ? ' class="home-body"' : '' ?>>
+    <?php
+    if ($profileIsVisitor) {
+        $homeNavSectionBase = '/';
+        include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php';
+    } else {
+        include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php';
+    }
+    ?>
+    <main class="profile" id="main-content" tabindex="-1">
         <?php if ($profileBack !== null): ?>
             <a class="profile-back" href="<?= htmlspecialchars($profileBack[0]) ?>"><?= hbHubIcon('arrow-left') ?> Back to <?= htmlspecialchars($profileBack[1]) ?></a>
         <?php endif; ?>
@@ -138,7 +217,8 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                 <?php endif; ?>
                 <?php if ($profileBannerSrc !== null): ?>
                     <!-- Clicking it shows it big in the picture viewer (profile.js); without JS the link opens the file -->
-                    <a class="profile-view-link profile-banner-link" href="<?= htmlspecialchars($profileBannerSrc) ?>" aria-label="View <?= htmlspecialchars($profile['userName']) ?>'s banner" data-profile-view>
+                    <a class="profile-view-link profile-banner-link" href="<?= htmlspecialchars($profileBannerSrc) ?>" rel="<?= HBHUB_PROFILE_LINK_REL ?>"
+                       aria-label="<?= htmlspecialchars(profileText('View ' . $profile['userName'] . '\'s banner', 'Vis banneret for ' . $profile['userName'])) ?>" data-profile-view>
                         <img class="profile-banner-picture" src="<?= htmlspecialchars($profileBannerSrc) ?>" alt="" data-jxl data-jxl-worker="<?= htmlspecialchars($profileJxlWorker) ?>">
                     </a>
                 <?php endif; ?>
@@ -149,15 +229,18 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                     <div class="profile-avatar-wrap">
                         <?php if ($profileAvatarSrc !== null): ?>
                             <!-- Like the banner: clicking it shows it big -->
-                            <a class="profile-view-link profile-avatar-link" href="<?= htmlspecialchars($profileAvatarSrc) ?>" aria-label="View <?= htmlspecialchars($profile['userName']) ?>'s profile picture" data-profile-view>
-                                <img class="profile-avatar" src="<?= htmlspecialchars($profileAvatarSrc) ?>" alt="Profile picture of <?= htmlspecialchars($profile['userName']) ?>">
+                            <a class="profile-view-link profile-avatar-link" href="<?= htmlspecialchars($profileAvatarSrc) ?>" rel="<?= HBHUB_PROFILE_LINK_REL ?>"
+                               aria-label="<?= htmlspecialchars(profileText('View ' . $profile['userName'] . '\'s profile picture', 'Vis profilbilledet af ' . $profile['userName'])) ?>" data-profile-view>
+                                <img class="profile-avatar" src="<?= htmlspecialchars($profileAvatarSrc) ?>" alt="<?= profileText('Profile picture of', 'Profilbillede af') ?> <?= htmlspecialchars($profile['userName']) ?>">
                             </a>
                         <?php else: ?>
                             <span class="profile-avatar profile-avatar-initial" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($profile['userName'], 0, 1))) ?></span>
                         <?php endif; ?>
-                        <!-- Hovering (or tapping, as it can take focus) shows "Online" or "Offline for 5 hours" over it,
-                             from data-tooltip in profile.css -->
-                        <span class="profile-status-dot<?= $profileIsOnline ? ' is-online' : '' ?>" tabindex="0" role="img" aria-label="<?= $profilePresence ?>" data-tooltip="<?= $profilePresence ?>"></span>
+                        <?php if (!$profileIsVisitor): ?>
+                            <!-- Hovering (or tapping, as it can take focus) shows "Online" or "Offline for 5 hours" over it,
+                                 from data-tooltip in profile.css -->
+                            <span class="profile-status-dot<?= $profileIsOnline ? ' is-online' : '' ?>" tabindex="0" role="img" aria-label="<?= $profilePresence ?>" data-tooltip="<?= $profilePresence ?>"></span>
+                        <?php endif; ?>
                     </div>
 
                     <?php if ($profileIsOwn): ?>
@@ -189,7 +272,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                     <?php endif; ?>
 
                     <div class="profile-actions">
-                        <?php if ((int) $hbHubUser['userRole'] === PROFILE_ROLE_ADMIN && !$profileIsOwn): ?>
+                        <?php if (!$profileIsVisitor && (int) $hbHubUser['userRole'] === PROFILE_ROLE_ADMIN && !$profileIsOwn): ?>
                             <a class="btn btn-pill btn-secondary" href="/admin/user?user=<?= (int) $profile['userId'] ?>">Admin panel</a>
                         <?php endif; ?>
                         <?php if ($profileCanMessage): ?>
@@ -215,27 +298,29 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                 <h1 class="profile-name" id="profile-name"><?= htmlspecialchars($profile['userName']) ?></h1>
 
                 <?php if ($profileIsAdmin || $profileIsGameTester || $profileClass !== null || $profileEducation !== null || $profileEngineBadges !== [] || $profileMedals !== [] || $profileAnomalyLevel > 1 || $profileDiscord !== null): ?>
-                    <ul class="profile-badges" aria-label="Badges">
+                    <ul class="profile-badges" aria-label="<?= profileText('Badges', 'Mærker') ?>">
                         <?php if ($profileIsAdmin): ?>
                             <li class="profile-badge is-admin"><img src="/assets/images/icons/admin.svg" alt="">Site admin</li>
                         <?php endif; ?>
                         <?php if ($profileIsGameTester): ?>
-                            <li class="profile-badge" title="Helps test the games on HB Hub"><span aria-hidden="true">🐛</span>Game tester</li>
+                            <li class="profile-badge" title="<?= profileText('Helps test the games on HB Hub', 'Hjælper med at teste spillene på HB Hub') ?>"><span aria-hidden="true">🐛</span>Game tester</li>
                         <?php endif; ?>
                         <?php if ($profileClass !== null): ?>
                             <li class="profile-badge" title="Class"><span aria-hidden="true">📖</span><?= htmlspecialchars($profileClass['label']) ?></li>
                         <?php endif; ?>
                         <?php if ($profileEducation !== null): ?>
-                            <li class="profile-badge" title="Education"><span aria-hidden="true"><?= $profileEducation[1] ?></span><?= htmlspecialchars($profileEducation[2]) ?></li>
+                            <li class="profile-badge" title="<?= profileText('Education', 'Uddannelse') ?>"><span aria-hidden="true"><?= $profileEducation[1] ?></span><?= htmlspecialchars($profileEducation[2]) ?></li>
                         <?php endif; ?>
                         <?php foreach ($profileEngineBadges as [$badgeIcon, $badgeName, $badgeTitle]): ?>
                             <li class="profile-badge" title="<?= htmlspecialchars($badgeTitle) ?>"><span aria-hidden="true"><?= $badgeIcon ?></span><?= htmlspecialchars($badgeName) ?></li>
                         <?php endforeach; ?>
                         <?php foreach ($profileMedals as $place => $times): ?>
-                            <li class="profile-badge" title="<?= $times ?> <?= $times === 1 ? 'week' : 'weeks' ?> the <?= PROFILE_MEDALS[$place][1] ?> at Ore Mining Inc.'s weekly Anomaly"><?= hbHubIcon('medal', 'profile-medal-' . $place) ?><?= PROFILE_MEDALS[$place][0] ?><?= $times > 1 ? ' ×' . $times : '' ?></li>
+                            <li class="profile-badge" title="<?= htmlspecialchars(profileText(
+                                $times . ($times === 1 ? ' week' : ' weeks') . ' the ' . PROFILE_MEDALS[$place][1] . ' at Ore Mining Inc.\'s weekly Anomaly',
+                                $times . ($times === 1 ? ' uge' : ' uger') . ' som nr. ' . $place . ' i Ore Mining Inc.\'s ugentlige Anomaly')) ?>"><?= hbHubIcon('medal', 'profile-medal-' . $place) ?><?= profileText(PROFILE_MEDALS[$place][0], PROFILE_MEDALS[$place][2]) ?><?= $times > 1 ? ' ×' . $times : '' ?></li>
                         <?php endforeach; ?>
                         <?php if ($profileAnomalyLevel > 1): ?>
-                            <li class="profile-badge" title="The highest Anomaly level finished in Ore Mining Inc."><?= hbHubIcon('anomaly') ?>Anomaly level <?= $profileAnomalyLevel ?></li>
+                            <li class="profile-badge" title="<?= profileText('The highest Anomaly level finished in Ore Mining Inc.', 'Det højeste Anomaly-niveau, der er gennemført i Ore Mining Inc.') ?>"><?= hbHubIcon('anomaly') ?><?= profileText('Anomaly level', 'Anomaly-niveau') ?> <?= $profileAnomalyLevel ?></li>
                         <?php endif; ?>
                         <?php if ($profileDiscord !== null): ?>
                             <li class="profile-badge is-discord" title="Discord"><?= hbHubDiscordLogo() ?><span class="profile-visually-hidden">Discord: </span><?= htmlspecialchars($profileDiscord) ?></li>
@@ -246,15 +331,16 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
                 <section class="profile-section" aria-labelledby="profile-bio-heading">
                     <h2 id="profile-bio-heading">Bio</h2>
                     <?php if ($profile['userDescription'] !== null && trim($profile['userDescription']) !== ''): ?>
-                        <p class="profile-bio"><?= htmlspecialchars($profile['userDescription']) ?></p>
+                        <p class="profile-bio"><?= hbHubProfileBioHtml($profile['userDescription']) ?></p>
                     <?php else: ?>
-                        <p class="profile-bio is-empty"><?= $profileIsOwn ? 'You haven\'t written a bio yet. Add one in settings.' : 'No bio yet.' ?></p>
+                        <p class="profile-bio is-empty"><?= $profileIsOwn ? 'You haven\'t written a bio yet. Add one in settings.' : profileText('No bio yet.', 'Ingen bio endnu.') ?></p>
                     <?php endif; ?>
                 </section>
 
                 <p class="profile-joined">
-                    Joined <?= date('j F Y', strtotime($profile['userCreatedTimestamp'])) ?>
-                    &middot; a member for <?= hbHubProfileTimeSpan((int) $profile['memberSeconds']) ?>
+                    <?php $profileJoined = date('j F Y', strtotime($profile['userCreatedTimestamp'])); ?>
+                    <?= profileText('Joined ' . $profileJoined, 'Kom med ' . hbHubLegalDanishDate($profileJoined)) ?>
+                    &middot; <?= profileText('a member for', 'medlem i') ?> <?= hbHubProfileTimeSpan((int) $profile['memberSeconds'], $profileIsVisitor) ?>
                 </p>
             </div>
         </article>
@@ -262,7 +348,7 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
         <?php if ($profileAvatarSrc !== null || $profileBannerSrc !== null): ?>
             <!-- The picture viewer: profile.js puts a copy of the clicked picture in it. A click anywhere or Escape closes it. -->
             <dialog class="profile-viewer" data-profile-viewer>
-                <button type="button" class="profile-viewer-close" aria-label="Close"><?= hbHubIcon('close') ?></button>
+                <button type="button" class="profile-viewer-close" aria-label="<?= profileText('Close', 'Luk') ?>"><?= hbHubIcon('close') ?></button>
                 <div class="profile-viewer-picture" data-profile-viewer-picture></div>
             </dialog>
         <?php endif; ?>
@@ -312,6 +398,6 @@ $profileBack = hbHubProfileBackLink($_GET['from'] ?? null);
             </dialog>
         <?php endif; ?>
     </main>
-    <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
+    <?php $hbHubShowSiteFooter = $profileIsVisitor; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>
 </body>
 </html>

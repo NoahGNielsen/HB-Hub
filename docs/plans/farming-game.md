@@ -279,7 +279,7 @@ Jump.
 
 **When it's built, these need updating** (CLAUDE.md rules): `schema.sql` + a migration, `privacy.php` (the new save
 table: what's kept and for how long), `terms.php` (the game in the games list), a help page in `src/docs/` (Danish,
-plus `pages.php`, `sitemap.xml`, `llms.txt`), the games home tile, `docs/features/games.md`, and maybe the casino's
+plus `pages.php`, `sitemap-pages.xml`, `llms.txt`), the games home tile, `docs/features/games.md`, and maybe the casino's
 3-hour tasks ("harvest 300 crops").
 
 ## 11. Build order

@@ -228,6 +228,8 @@
             const status = `${statusEmoji.value} ${statusText.value.replace(/\n/g, ' ')}`.trim();
             setSummary('status', status);
             setSummary('statusRow', status, 'None');
+        } else if (action === 'visibility') {
+            setSummary('visibility', form.querySelector('input[name="profileVisibility"]:checked')?.closest('label').querySelector('[data-choice-label]').textContent);
         } else if (action === 'notifications') {
             const on = form.elements.notifications.checked;
             const sound = form.elements.notificationSound.checked;

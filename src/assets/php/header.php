@@ -10,11 +10,15 @@
 //
 // The canonical URL is the page's clean path without the query string, so /login?return=%2Fchat (where
 // session.php sends visitors who aren't logged in) counts as /login, and /index as /. Error pages (anything
-// that isn't a 200) are noindex, so they get none. That same path is counted as a page view for the admin panel's
+// that isn't a 200) are noindex, so they get none. A page that's a different page for each query sets
+// $headerCanonicalQuery to the part of it that counts first, like 'user=5' on a profile (otherPages/profile.php), and
+// gets it back on the end. The path without it is counted as a page view for the admin panel's
 // Overview (hbHubPageViewCount() in pageViews.php, which decides whether the request counts), except for a logged-in
 // user who has turned "Anonymous usage statistics" off (hbHubUsageStatsOn() in userSettings.php).
 //
 // Public pages (in Danish) set $headerLocale = 'da_DK' first for og:locale; the app behind the login is en_GB.
+//
+// A page can set $headerOgType for og:type ("website" otherwise).
 //
 // Pages under the frontpage's top bar (homeNav.php) instead of the app's nav panel set $headerHomeNav = true before
 // including this, so they don't wait for navPanel.css, which they don't use.
@@ -61,7 +65,7 @@ if (http_response_code() === 200) {
     $headerPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
     $headerPath = is_string($headerPath) && str_starts_with($headerPath, '/') ? $headerPath : '/';
     $headerPath = preg_replace('~(^|/)index$~', '$1', $headerPath);
-    $headerCanonical = 'https://hbhub.noahgajnielsen.dk' . $headerPath;
+    $headerCanonical = 'https://hbhub.noahgajnielsen.dk' . $headerPath . (isset($headerCanonicalQuery) ? '?' . $headerCanonicalQuery : '');
     // One more view of this page for the admin panel's Overview (only a count per page and day, see pageViews.php),
     // unless a logged-in user has turned "Anonymous usage statistics" off
     if ($headerUsageStatsOn) {
@@ -126,7 +130,7 @@ $headerKeywords = array_unique([
 <?php endif; ?>
 <meta name="keywords" content="<?= htmlspecialchars(implode(', ', $headerKeywords)) ?>">
 <meta property="og:site_name" content="HB Hub">
-<meta property="og:type" content="website">
+<meta property="og:type" content="<?= htmlspecialchars($headerOgType ?? 'website') ?>">
 <meta property="og:locale" content="<?= htmlspecialchars($headerLocale ?? 'en_GB') ?>">
 <meta property="og:image" content="https://hbhub.noahgajnielsen.dk/assets/images/shareImage.png?v=<?= filemtime(__DIR__ . '/../images/shareImage.png') ?>">
 <meta property="og:image:width" content="1200">

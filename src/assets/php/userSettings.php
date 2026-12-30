@@ -131,6 +131,62 @@ function hbHubEffectsSetting(array $settings): string
 }
 
 /**
+ * Who can open the user's profile (profileVisibility, Profile visibility in the settings and on the admin panel's user
+ * page), value => what it's called:
+ * - public: everyone, also without an account. It's in the sitemap of profiles (otherPages/sitemapProfiles.php).
+ * - noindex: everyone too, but search engines are told to leave it out (noindex) and it isn't in the sitemap.
+ * - login: only people who are logged in. Visitors are sent to the login page, and don't get the pictures either.
+ * What visitors see of a profile is less than what logged in users do (otherPages/profile.php).
+ */
+const HBHUB_PROFILE_VISIBILITIES = [
+    'public' => 'Public',
+    'noindex' => 'Blocked from search engines',
+    'login' => 'Require login',
+];
+// For everyone who hasn't chosen, so accounts from before the setting too. The legal pages and the help docs say it's public.
+const HBHUB_PROFILE_VISIBILITY_DEFAULT = 'public';
+
+/**
+ * The user's Profile visibility, a key of HBHUB_PROFILE_VISIBILITIES.
+ */
+function hbHubProfileVisibility(array $settings): string
+{
+    $visibility = $settings['profileVisibility'] ?? null;
+    return is_string($visibility) && isset(HBHUB_PROFILE_VISIBILITIES[$visibility]) ? $visibility : HBHUB_PROFILE_VISIBILITY_DEFAULT;
+}
+
+/**
+ * Whether hbHubProfileVisibility() is "public", in SQL, for a WHERE in a query that has HBHub-Users' userSettings
+ * column ($column, like "u.userSettings").
+ */
+function hbHubProfileIsPublicSql(string $column = 'userSettings'): string
+{
+    return '(COALESCE(' . $column . '->>\'$.profileVisibility\', \'' . HBHUB_PROFILE_VISIBILITY_DEFAULT . '\') = \'public\')';
+}
+
+/**
+ * Saves the user's Profile visibility, a key of HBHUB_PROFILE_VISIBILITIES (from the settings or the admin panel).
+ */
+function hbHubProfileSetVisibility(PDO $db, int $userId, string $visibility): void
+{
+    hbHubChangeUserSettings($db, $userId, function (array $settings) use ($visibility): array {
+        $settings['profileVisibility'] = $visibility;
+        return $settings;
+    });
+    hbHubProfileChanged($db, $userId);
+}
+
+/**
+ * Notes that the user's profile looks different from now on (userProfileChangedTimestamp), which is its lastmod in the
+ * sitemap of profiles. Whatever changes something visitors see on a profile calls this, or sets the column in its own
+ * UPDATE. Not for things that change by themselves, like a status clearing.
+ */
+function hbHubProfileChanged(PDO $db, int $userId): void
+{
+    $db->prepare('UPDATE `HBHub-Users` SET userProfileChangedTimestamp = NOW() WHERE userId = ?')->execute([$userId]);
+}
+
+/**
  * Whether the user muted the chat right now, so it doesn't send them notifications (chatMuted in their settings,
  * keyed by chatId). A mute with a Unix time in chatMutedUntil ends then, one without lasts until they unmute it.
  */

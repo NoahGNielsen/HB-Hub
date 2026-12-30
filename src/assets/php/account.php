@@ -88,7 +88,7 @@ function hbHubRemoveAvatar(PDO $db, int $userId): void
     $statement->execute([$userId]);
     $avatarId = $statement->fetchColumn() ?: null;
 
-    $db->prepare('UPDATE `HBHub-Users` SET userAvatarAttachmentId = NULL WHERE userId = ?')->execute([$userId]);
+    $db->prepare('UPDATE `HBHub-Users` SET userAvatarAttachmentId = NULL, userProfileChangedTimestamp = NOW() WHERE userId = ?')->execute([$userId]);
     if ($avatarId !== null) {
         hbHubPictureDelete($db, (int) $avatarId); // its file is deleted once this is committed
     }
@@ -120,7 +120,7 @@ function hbHubDeleteAccount(PDO $db, int $userId): void
                 userTotpSecret = NULL, userTotpLastStep = NULL, userDiscordId = NULL, userDiscordName = NULL,
                 userFailedLoginCount = NULL, userStatus = NULL,
                 userRole = NULL, userAccountLockedTimestamp = NULL, userBannedTimestamp = NULL, userBannedReason = NULL,
-                userGhostBannedTimestamp = NULL, userAttachmentTicketsExtra = 0
+                userGhostBannedTimestamp = NULL, userAttachmentTicketsExtra = 0, userProfileChangedTimestamp = NULL
             WHERE userId = ?')
             ->execute([HBHUB_DELETED_USER_NAME, $userId]);
         $db->prepare('DELETE FROM `HBHub-Sessions` WHERE userId = ?')->execute([$userId]);

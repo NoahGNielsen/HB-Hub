@@ -6,6 +6,7 @@
   --profile-danger: var(--alert-red); /* the same red as settings.css */
   --profile-avatar: 128px;
   --profile-pad: var(--space-8);
+  width: 100%; /* visitors' version has the site footer, whose flex column would shrink it to its content */
   max-width: 680px;
   margin: var(--space-12) auto;
   padding: 0 var(--space-4);
@@ -379,6 +380,22 @@ a.profile-status:focus-visible {
   line-height: 1.5;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+
+/* Addresses in the bio (hbHubProfileBioHtml() in profile.php), like the links in a chat message */
+.profile-bio a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.profile-bio a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.profile-bio a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--space-0-5);
 }
 
 .profile-bio.is-empty {

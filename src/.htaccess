@@ -108,8 +108,8 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
         Header set Cache-Control "max-age=7776000, public"
     </FilesMatch>
 
-    # Dynamic Pages (HTML/PHP), robots.txt, llms.txt and the sitemap: Force browser to revalidate with 304 checks every time
-    <FilesMatch "^(?!(avatar|banner|icon|bannedPicture)\.php$)(.*\.(html|htm|php)|robots\.txt|llms\.txt|sitemap\.xml)$">
+    # Dynamic Pages (HTML/PHP), robots.txt, llms.txt and the sitemaps: Force browser to revalidate with 304 checks every time
+    <FilesMatch "^(?!(avatar|banner|icon|bannedPicture)\.php$)(.*\.(html|htm|php)|robots\.txt|llms\.txt|sitemap(-pages)?\.xml)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
 </IfModule>
@@ -205,6 +205,8 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     RewriteRule ^nav-updates$ otherPages/navUpdates.php [L]
     RewriteRule ^watchdog$ otherPages/watchdog.php [L]
     RewriteRule ^device-check$ otherPages/deviceCheck.php [L]
+    # The sitemap of everyone's public profile, made from the database (sitemap.xml points at it)
+    RewriteRule ^sitemap-profiles\.xml$ otherPages/sitemapProfiles.php [L]
     RewriteRule ^(login|onboarding|discord)$ userMgmt/$1.php [L]
 
     # Without the slash Apache would add it itself, to the folder's real name, so it's added here first.

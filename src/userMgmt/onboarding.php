@@ -435,6 +435,7 @@ foreach ($onboardingSteps as $index => $step) {
                 <?php if (isset($onboardingErrors['password'])): ?>
                     <p class="onboarding-error" role="alert"><?= htmlspecialchars($onboardingErrors['password']) ?></p>
                 <?php endif; ?>
+                <p class="onboarding-hint">Dit navn, billede og din bio kan ses af alle, også uden en konto og via søgemaskiner. Du kan ændre det under Profile visibility i indstillingerne, når du er logget ind.</p>
                 <p class="onboarding-hint">Ved at oprette en konto accepterer du <a href="/legal/terms" target="_blank">vilkårene</a> og <a href="/legal/privacy" target="_blank">privatlivspolitikken</a>.</p>
             </section>
 

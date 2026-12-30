@@ -15,6 +15,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/admin.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/block.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userAvatar.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/userSettings.php'; // the names of the Profile visibility choices
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/progress.php'; // the names of the games that were reset
 
 const ADMIN_LOG_SHOWN = 50; // per page
@@ -109,6 +110,8 @@ function adminLogText(array $entry): string
         'user.export' => !empty($data['adminLog']) ? 'Downloaded all of {user}\'s data, with the admin log (anonymised)' : null,
         'user.bio' => !empty($data['removed']) ? 'Removed {user}\'s bio' : null,
         'user.status' => !empty($data['removed']) ? 'Removed {user}\'s status' : null,
+        'user.visibility' => is_string($data['visibility'] ?? null) && isset(HBHUB_PROFILE_VISIBILITIES[$data['visibility']])
+            ? 'Set {user}\'s profile visibility to "' . HBHUB_PROFILE_VISIBILITIES[$data['visibility']] . '"' : null,
         'user.block' => is_string($data['mode'] ?? null) && isset(HBHUB_BLOCK_MODES[$data['mode']])
             ? 'Set {user}\'s gambling block to "' . HBHUB_BLOCK_MODES[$data['mode']] . '"' : null,
         'user.chips' => $amount > 0 ? 'Gave {user} ' . number_format($amount) . ' chips'

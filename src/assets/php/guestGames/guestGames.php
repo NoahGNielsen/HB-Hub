@@ -45,7 +45,7 @@ const HBHUB_GUEST_SITE = 'https://hbhub.noahgajnielsen.dk';
 // everyone), and its texts for search engines: the <title>, the meta description, the text under the game, its genre
 // for the structured data, its keywords (English and Danish searches, added to the site's own in header.php) and what
 // the sign-up popup says ({startChips} is what a new account starts with, HBHUB_CASINO_START_CHIPS). A new one also
-// needs a line in sitemap.xml and llms.txt. The texts are in Danish, like every public page (the games themselves are
+// needs a line in sitemap-pages.xml and llms.txt. The texts are in Danish, like every public page (the games themselves are
 // the members' own pages, in English, which 'languages' is about).
 const HBHUB_GUEST_GAMES = [
     'wordle' => [

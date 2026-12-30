@@ -81,7 +81,7 @@ src/                     web root (everything here is uploaded)
   chat/, casino/, games/, admin/, userMgmt/, otherPages/   the pages and their JSON endpoints
   legal/                 terms, privacy, code-of-conduct, do-not-sell, credits (must match the code - see Rules)
   docs/                  public help docs (/docs/), a page per feature/game; list in assets/php/docs/pages.php +
-                         sitemap.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
+                         sitemap-pages.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
   assets/php/            all shared PHP (libraries, not pages); game logic in casino/<game>/ and games/<game>/
   assets/js/, assets/css/  one file per page/feature
   assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope)
@@ -106,6 +106,12 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   headers (`private, max-age=31536000, immutable` + ETag, only after the access check and once the file is found),
   so a new link to one must carry `&v=<id>`. A new script that sends pictures goes in both `FilesMatch` exclusion
   lists in `src/.htaccess`.
+- **Sitemaps**: `sitemap.xml` is only the index. The pages (and their lastmod) are in `sitemap-pages.xml`, kept by hand;
+  `/sitemap-profiles.xml` is made from the database (`otherPages/sitemapProfiles.php`). Anything that changes what
+  visitors see on a profile sets `userProfileChangedTimestamp` (`hbHubProfileChanged()`), which is its lastmod there.
+- **Profiles are open to visitors** (`otherPages/profile.php`, `avatar.php`, `banner.php`) unless the user's
+  `profileVisibility` says otherwise (`hbHubProfileVisibility()`). Something new on a profile that says who or where
+  someone is should stay behind `!$profileIsVisitor`, like the class, Discord username and online dot.
 - **Ghost bans** (top of `chat.php`): any new query that shows chat content to users must filter them
   (`chatGhostVisibleSql()`, `cm.memberIsGhost = 0`).
 - **Game state** for Matador/Blackjack/Baccarat/UNO is JSON in `roomState` and holds hidden info (card order, the hole
@@ -177,7 +183,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   data; functions have short docblocks. The codebase is heavily commented in a conversational tone - match it.
 - **UI text**: public pages (the ones you can see without logging in) are in **Danish**: the frontpage, login and
   onboarding, `legal/`, the help docs (`docs/`), the free games' wrapper at `/play` (`assets/php/guestGames/`, the
-  guest Sudoku), the error pages, the nav bar/footer/cookie notice, and the games' `rules.php` files (shown in the docs,
+  guest Sudoku), a profile when a visitor opens it (`profileText()`), the error pages, the nav bar/footer/cookie notice, and the games' `rules.php` files (shown in the docs,
   so in the games too). They set `lang="da"` and `$headerLocale = 'da_DK'` before `header.php`, and write numbers the
   Danish way (`number_format($n, 0, ',', '.')`). Everything behind the login (the app, the games' own UI) is
   **English** (except Matador's Danish game terms), so docs refer to its buttons by their English names, in bold.

@@ -320,10 +320,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !hbHubIsSameOriginRequest()) {
     exit;
 }
 
+/**
+ * Sends a visitor who isn't logged in to the login page, which sends them back to this page afterwards. Done below for
+ * every page that needs a login; a page open to visitors calls it itself for the parts that aren't (a profile set to
+ * "Require login", otherPages/profile.php).
+ */
+function hbHubSendToLogin(): never
+{
+    header('Location: /login?return=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '/'), true, 302);
+    exit;
+}
+
 $hbHubUser = hbHubSessionUser();
 
 if ($hbHubUser === null && empty($hbHubSessionOptional)) {
-    // Remember the page, so login can send them back to it
-    header('Location: /login?return=' . rawurlencode($_SERVER['REQUEST_URI'] ?? '/'), true, 302);
-    exit;
+    hbHubSendToLogin();
 }

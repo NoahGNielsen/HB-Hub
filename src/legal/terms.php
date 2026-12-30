@@ -102,6 +102,13 @@ function termsNumber(int $number): string
                                 sider (se afsnit 3), et navn må ikke være en e-mailadresse, og et brugernavn skal være på mindst 3 tegn.
                             </li>
                             <li>
+                                <strong>Din profil er offentlig som standard.</strong> Den kan ses uden en konto og findes via
+                                søgemaskiner, men uden din klasse, dit Discord-brugernavn, og hvornår du sidst var online. Du kan
+                                skjule den for søgemaskiner eller kræve login under <strong>Profile visibility</strong> i dine
+                                <a href="/settings#visibility">indstillinger</a>, og det kan side-admins også gøre for dig. Se
+                                <a href="/legal/privacy#public-profile">privatlivspolitikken</a>.
+                            </li>
+                            <li>
                                 <strong>Sikkerhed.</strong> Du er ansvarlig for alt, der sker på din konto. Del ikke din adgangskode,
                                 og lad ikke andre bruge kontoen. Vi anbefaler, at du slår totrinslogin til under
                                 <a href="/settings">indstillinger</a>. Har du mistanke om, at andre har adgang til din konto, skal du
@@ -140,7 +147,7 @@ function termsNumber(int $number): string
                         <p>
                             Du bevarer rettighederne til det, du lægger op: beskeder, reaktioner, vedhæftede filer, profil- og
                             bannerbilleder, gruppeikoner og baggrunde. Du giver HB Hub ret til at opbevare og vise indholdet for de
-                            modtagere, det er tiltænkt, og til at komprimere eller konvertere det, så det fylder mindre og kan
+                            modtagere, det er tiltænkt (for din profil alle på internettet, medmindre du har valgt andet), og til at komprimere eller konvertere det, så det fylder mindre og kan
                             vises i chatten (fx billeder til JPEG XL, videoer til WebM og andre filer til zip).
                         </p>
                         <ul>

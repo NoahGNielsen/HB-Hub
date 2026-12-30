@@ -14,7 +14,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
 ?>
                     <section id="profile" aria-labelledby="docs-profile">
                         <h2 id="docs-profile">Din profil</h2>
-                        <p>Din profil er sådan, alle andre ser dig. Gruppen <strong>Profile</strong> under indstillinger ændrer den, i <strong>Picture and banner</strong>, <strong>Name, class and bio</strong> og <strong>Status</strong>:</p>
+                        <p>Din profil er sådan, alle andre ser dig. Gruppen <strong>Profile</strong> under indstillinger ændrer den, i <strong>Picture and banner</strong>, <strong>Name, class and bio</strong> og <strong>Status</strong>, og <strong>Profile visibility</strong> bestemmer, <a href="#visibility">hvem der kan se den</a>:</p>
                         <ul>
                             <li><strong>Picture</strong>: en PNG, JPEG, GIF eller WebP. Den bliver vist ved dine beskeder, i chatlisten og på ranglisterne.</li>
                             <li><strong>Name</strong>: det, alle ser dig som, og det, du logger ind med.</li>
@@ -22,16 +22,34 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                             <li><strong>Banner</strong>: den brede stribe øverst på din profil. Tryk på <strong>Change banner</strong>, og vælg <strong>Upload image</strong> (et billede), <strong>Choose GIF</strong> (en GIF fra Giphy) eller <strong>Choose gradient</strong> (to farver, og hvilken vej de går, ligesom en <a href="/docs/chat/groups#look">chatbaggrund</a>; tryk <strong>Use gradient</strong> for at bruge dem). Et billede bliver gjort mindre og lavet om til JPEG XL på din enhed, og tager en af dine <a href="/docs/chat/attachments#tickets">billetter til vedhæftede filer</a>, så længe det er dit banner (det udløber aldrig). Skifter du til farver eller en GIF, får du billetten tilbage.</li>
                             <li><strong>Education</strong>: et mærke for den slags uddannelse, du tager, som 💻 IT and media eller 🍳 Food and service.</li>
                             <li><strong>Status</strong>: en emoji og op til 45 tegn på op til to linjer, vist ved dit profilbillede. Ligesom bioen tager den kun det latinske alfabet, tal, tegnsætning og emoji. Vælg, hvornår den rydder sig selv: efter 30 minutter, 1 time, 8 timer, 24 timer (standard) eller 7 dage, eller aldrig. Du kan også klikke på din status på din egen profil for at ændre eller rydde den dér, eller klikke på "Click here to add a status!" (kun du ser det), når du ikke har en.</li>
-                            <li><strong>Bio</strong>: et par ord om dig selv.</li>
+                            <li><strong>Bio</strong>: et par ord om dig selv. Adresser, der starter med https://, bliver til links.</li>
                         </ul>
                         <p>
-                            Alle, der er logget ind, kan åbne din profil, fra chatten, en rangliste eller et spil, og skrive til dig
+                            Alle, der er logget ind, kan åbne din profil fra chatten, en rangliste eller et spil og skrive til dig
                             derfra. Klikker man på et profilbillede eller bannerbillede dér, bliver det vist stort. Ved din klasse og
                             uddannelse viser den et <strong>Site admin</strong>-mærke for side-admins, et <strong>Game tester</strong>-mærke for
                             dem, der hjælper med at teste spillene (det gives af en side-admin), og om du er online. Billeder skal følge
                             <a href="/legal/code-of-conduct">adfærdskodekset</a> ligesom alt andet: et profilbillede eller
                             bannerbillede, der får en konto udelukket, bliver også bandlyst, på alle konti, både som profilbillede og
                             som banner. Side-admins kan også fjerne en status, et bannerbillede eller et GIF-banner, der bryder reglerne.
+                        </p>
+                    </section>
+
+                    <section id="visibility" aria-labelledby="docs-visibility">
+                        <h2 id="docs-visibility">Hvem der kan se din profil</h2>
+                        <p>
+                            Din profil er offentlig, medmindre du vælger andet, så den også kan åbnes uden en konto. Uden en konto ser man
+                            aldrig din klasse, dit Discord-brugernavn, eller hvornår du sidst var online. Vælg selv under
+                            <strong>Profile visibility</strong> i gruppen <strong>Profile</strong>:
+                        </p>
+                        <ul>
+                            <li><strong>Public</strong>: alle kan åbne den, og søgemaskiner som Google kan vise den.</li>
+                            <li><strong>Blocked from search engines</strong>: alle kan stadig åbne den, men søgemaskiner får besked på ikke at vise den.</li>
+                            <li><strong>Require login</strong>: kun folk, der er logget ind, kan åbne den. Alle andre bliver sendt til login.</li>
+                        </ul>
+                        <p>
+                            Har en søgemaskine allerede fundet din profil, kan der gå nogle uger, før den er væk derfra. En side-admin
+                            kan også ændre indstillingen for dig.
                         </p>
                     </section>
 

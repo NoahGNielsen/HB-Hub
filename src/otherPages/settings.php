@@ -11,6 +11,8 @@
 //   The banner (colors, or a picture that takes tickets), the status and the education badge are assets/php/profile.php.
 //   settings.js turns a banner picture into JPEG XL before the form is sent, as only that is taken, and adds a small PNG
 //   check copy of it (bannerCheck), so a banner on the banned list (or a similar copy) bans the account too.
+// - Profile visibility (#visibility): whether visitors and search engines can see the profile (profileVisibility, public
+//   by default, HBHUB_PROFILE_VISIBILITIES in assets/php/userSettings.php)
 // Preferences
 // - Notifications (#notifications): a browser notification and/or a sound for new messages while the site is open
 //   (assets/js/notifications.js, assets/js/messageSound.js)
@@ -35,7 +37,7 @@
 // - Delete account (#delete): after entering the password
 // The password and 2FA codes typed in to confirm a change count towards the login lock (assets/php/loginLimit.php).
 //
-// Saving: the forms that are plain settings (profile, notifications, block, leaderboards, effects, improve, keepOriginal, discordProfile) have
+// Saving: the forms that are plain settings (profile, visibility, notifications, block, leaderboards, effects, improve, keepOriginal, discordProfile) have
 // data-autosave, and settings.js sends them by themselves as they're changed, with Accept: application/json. Those get
 // a JSON answer instead of a redirect: {"ok": true, ...} (with what the page needs to show the new state, see
 // settingsRedirect()), 422 {"error": "invalid", "errors": {field: message}} when something on the form isn't right
@@ -165,7 +167,8 @@ function settingsSave(PDO $db, int $userId, array $values, bool $saveDescription
             $avatarId = hbHubPictureAdd($db, $avatar[0], $avatar[1]);
         }
 
-        $db->prepare('UPDATE `HBHub-Users` SET userName = ?, userNameLower = ?, userSettings = ?, userAvatarAttachmentId = ?'
+        $db->prepare('UPDATE `HBHub-Users` SET userName = ?, userNameLower = ?, userSettings = ?, userAvatarAttachmentId = ?,
+                    userProfileChangedTimestamp = NOW()'
                 . ($saveDescription ? ', userDescription = ?' : '') . ' WHERE userId = ?')
             ->execute([
                 $values['name'],
@@ -547,6 +550,16 @@ if ($settingsAction === 'discordProfile') {
     settingsRedirect('settings', 'discord');
 }
 
+if ($settingsAction === 'visibility') {
+    $visibility = $_POST['profileVisibility'] ?? null;
+    if (!is_string($visibility) || !isset(HBHUB_PROFILE_VISIBILITIES[$visibility])) {
+        $settingsErrors['visibility'] = 'Please choose one of the options.';
+    } else {
+        hbHubProfileSetVisibility($db, $userId, $visibility);
+        settingsRedirect('settings', 'visibility');
+    }
+}
+
 if ($settingsAction === 'notifications') {
     $notificationsOn = ($_POST['notifications'] ?? null) === '1';
     $notificationSoundOn = ($_POST['notificationSound'] ?? null) === '1';
@@ -658,6 +671,7 @@ if ($settingsAction !== null && settingsWantsJson()) {
 }
 
 $settingsAvatarSrc = hbHubAvatarUrl($userId, $settingsAvatarId);
+$settingsVisibility = hbHubProfileVisibility($savedSettings);
 $settingsNotificationsOn = ($savedSettings['notifications'] ?? false) === true;
 $settingsNotificationSoundOn = ($savedSettings['notificationSound'] ?? false) === true;
 $settingsErrorReportsOn = hbHubErrorReportsOn($savedSettings);
@@ -728,6 +742,7 @@ function settingsIcon(string $name): string
         'look' => 'image',
         'profile' => 'id-card',
         'status' => 'bubble',
+        'visibility' => 'lock',
         'notifications' => 'bell',
         'block' => 'dice',
         'improve' => 'chart',
@@ -830,6 +845,7 @@ $settingsDeviceCount = count($settingsDevices);
                     <?= settingsRow('look', 'look', 'Picture and banner', ['picture' => 'Picture banner', 'gif' => 'GIF banner'][$settingsValues['bannerType']] ?? 'Color banner', 'look') ?>
                     <?= settingsRow('profile', 'profile', 'Name, class and bio', $settingsClassSummary, 'profile') ?>
                     <?= settingsRow('status', 'status', 'Status', $settingsStatusSummary !== '' ? $settingsStatusSummary : 'None', 'statusRow') ?>
+                    <?= settingsRow('visibility', 'visibility', 'Profile visibility', HBHUB_PROFILE_VISIBILITIES[$settingsVisibility], 'visibility') ?>
                 </ul>
 
                 <h2 class="settings-list-heading">Preferences</h2>
@@ -1199,6 +1215,36 @@ $settingsDeviceCount = count($settingsDevices);
                     <input type="hidden" name="action" value="removeAvatar">
                 </form>
             <?php endif; ?>
+
+            <!-- Profile visibility (hbHubProfileVisibility() in assets/php/userSettings.php): who can open the profile -->
+            <section class="card settings-card settings-panel" id="visibility" aria-labelledby="settings-visibility-heading" data-settings-panel>
+                <?= settingsPanelHead('visibility', 'Profile visibility', 'Who can open your profile.', true) ?>
+                <form action="/settings#visibility" method="post" data-autosave>
+                    <input type="hidden" name="action" value="visibility">
+                    <fieldset class="settings-choices" aria-describedby="settings-visibility-hint">
+                        <legend class="settings-label">Your profile is</legend>
+                        <?php foreach ([
+                            'public' => 'Anyone can open it, also without an account, and search engines like Google can show it.',
+                            'noindex' => 'Anyone can still open it, also without an account, but search engines are told to leave it out.',
+                            'login' => 'Only people who are logged in can open it. Everyone else is sent to the login page.',
+                        ] as $visibility => $description): ?>
+                            <label class="settings-choice">
+                                <input type="radio" name="profileVisibility" value="<?= $visibility ?>"<?= $settingsVisibility === $visibility ? ' checked' : '' ?>>
+                                <span class="settings-choice-text">
+                                    <span data-choice-label><?= htmlspecialchars(HBHUB_PROFILE_VISIBILITIES[$visibility]) ?></span>
+                                    <span class="settings-choice-hint"><?= htmlspecialchars($description) ?></span>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <p class="settings-hint" id="settings-visibility-hint">
+                        People without an account never see your class, your Discord username or when you were last online. If a
+                        search engine has already found your profile, it can take some weeks before it's gone from there.
+                    </p>
+                    <?= settingsErrorSlot($settingsErrors, 'visibility') ?>
+                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
+                </form>
+            </section>
 
             <!-- Notifications -->
             <section class="card settings-card settings-panel" id="notifications" aria-labelledby="settings-notifications-heading" data-settings-panel>

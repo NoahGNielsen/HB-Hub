@@ -43,6 +43,7 @@ const ADMIN_LOG_ACTIONS = [
     'user.bannerBan' => 'Removed and banned {user}\'s banner picture',
     'user.bannerGif' => 'Removed {user}\'s GIF banner',
     'user.status' => 'Changed {user}\'s status',
+    'user.visibility' => 'Changed who can see {user}\'s profile',
     'user.gameTester' => 'Gave {user} the Game tester badge',
     'user.gameTesterRemove' => 'Took the Game tester badge from {user}',
     'user.block' => 'Changed {user}\'s gambling block',

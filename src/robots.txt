@@ -124,7 +124,8 @@ Disallow: /assets/php/
 Disallow: /admin/
 
 # Internet Archive (Wayback Machine): allowed on purpose for the rest of the public pages, but
-# kept out of the legal pages and the help docs. Change to "Disallow: /" to opt out entirely.
+# kept out of the legal pages, the help docs and people's profiles and pictures (a copy there would stay after
+# they've deleted or hidden them). Change to "Disallow: /" to opt out entirely.
 User-agent: archive.org_bot
 User-agent: ia_archiver
 Content-Signal: ai-train=no, search=yes, ai-input=yes
@@ -133,6 +134,9 @@ Disallow: /assets/php/
 Disallow: /admin/
 Disallow: /legal/
 Disallow: /docs/
+Disallow: /profile
+Disallow: /avatar
+Disallow: /banner
 
 # Everyone else, including the search engines people here use (Google, Bing, Apple, DuckDuckGo...)
 User-agent: *

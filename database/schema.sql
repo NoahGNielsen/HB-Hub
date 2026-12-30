@@ -1342,6 +1342,7 @@ CREATE TABLE `HBHub-Users` (
   `userRole` tinyint UNSIGNED DEFAULT '1' COMMENT '1 Normal User\r\n2 Admin\r\nNULL for a deleted account',
   `userCreatedTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `userLastSeenTimestamp` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `userProfileChangedTimestamp` datetime DEFAULT NULL COMMENT 'When something visitors see on their profile last changed, the lastmod in the sitemap of profiles. NULL when it hasn''t since the column was added (the sitemap uses userCreatedTimestamp then) and for a deleted account',
   `userAccountLockedTimestamp` datetime DEFAULT NULL,
   `userPasswordResetUntil` datetime DEFAULT NULL COMMENT 'A site admin reset the password: until then, typing the name on the login page lets them choose a new one (src/assets/php/passwordReset.php). NULL when there''s no reset open',
   `userBannedTimestamp` datetime DEFAULT NULL,
