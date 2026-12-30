@@ -1471,11 +1471,10 @@
         const coins = Math.round(counting.from + (counting.to - counting.from) * (1 - (1 - part) ** 3)); // slower at the end
         if (coins === counting.shown) return;
         counting.shown = coins;
-        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-', 'power-', 'android-', 'buyout-']) {
+        for (const name of ['', 'shop-', 'lab-', 'progress-', 'silo-', 'market-', 'goods-', 'contracts-', 'power-', 'android-', 'buyout-', 'drones-']) {
             put(`${name}coins`, number(coins));
             put(`${name}coins-unit`, coins === 1 ? 'coin' : 'coins');
         }
-        put('drones-coins', plural(coins, 'coin'));
     }
 
     /** A sentence as the end of a line: "Keeps the..." as "keeps the...". */
@@ -3203,19 +3202,6 @@
         return parts.length ? `. ${LIST.format(parts)}` : '';
     }
 
-    /** One row of the other popups, with one button. The upgrades in Your drones have these, and Throw out, Contracts and Farms ones like them. */
-    function makePackRow(picture, onBuy) {
-        const row = make('div', '', 'farm-pack-row');
-        row.append(picture, ...['farm-item-name', 'farm-pack-own', 'farm-item-text'].map((part) => make('span', '', part)));
-        const packs = make('div', '', 'farm-packs');
-        const button = make('button', '', 'casino-btn');
-        button.type = 'button';
-        button.addEventListener('click', onBuy);
-        packs.append(button);
-        row.append(packs);
-        return row;
-    }
-
     // ----- The drone plan (see "The drone plan" in farmRules.js): what the drones plant and fertilize on each tile, and where
     // they don't work. The Drone controller, the last of the tools, shows once there's a drone. While planning, the picture shows the
     // plan (drawPlan() in farmScene.js), and the tools and seeds make way for the three parts of it (data-farm-plan-layer)
@@ -3639,17 +3625,25 @@
     find('draft-build').addEventListener('click', buildDraft);
     find('draft-close').addEventListener('click', () => setDrafting(false));
 
-    // Your drones: its button by the Market shows while there's a drone. Its popup has a card for each drone, and how the
-    // chosen one is doing, with its upgrades, its skins and selling it (the moves "u", "i" and "z", see "One drone" in
-    // farmRules.js). Only written while it's open
+    // Your drones: its button by the Market shows while there's a drone. Its popup is like choosing a character in a game: the chosen one is big in the
+    // middle (hero), with how it's doing, its upgrades and its paint around it, and all of them are squares under it, a group for each kind (the moves
+    // "u", "i" and "z", see "One drone" in farmRules.js). A colour is only tried on until Paint is pressed at the bottom, as it's paid each time and
+    // what's under it is lost, and selling asks there first. Only written while it's open
 
     const UPGRADES = CONFIG.droneUpgrades;
     const SKINS = CONFIG.droneSkins;
     const JOBS = [['h', 'Harvested'], ['t', 'Tilled'], ['p', 'Planted'], ['x', 'Weeded'], ['f', 'Fertilized'], ['w', 'Watered'], ['k', 'Purged'], ['v', 'Vines cut']]; // in the order they're shown
+    // What grows on the tile under the big one, from the first crops, so nothing the player hasn't met yet. The rest of the tile is farm.css', by its kind
+    const UNDER = { drone: ['wheat', 'carrot', 'radish', 'wheat'], harvestDrone: ['wheat', 'wheat', 'wheat', 'wheat'], waterDrone: ['carrot', 'radish', 'carrot', 'radish'], weedDrone: ['wheat', 'carrot', 'wheat', 'carrot'], feedDrone: ['radish', 'carrot', 'radish', 'carrot'] };
     let chosenDrone = null; // the number of the one that's shown
+    let droneAsk = null; // what the bottom asks about: {sell: true}, or {skin} for the one that's tried on (null: its own colour), or null for nothing
+    let droneSaid = ''; // or what was just done, until something else is pressed
 
     const droneName = (drone) => `${DRONES[drone.kind].name} #${drone.no}`;
     const theDrone = () => state.drones.find((drone) => drone.no === chosenDrone);
+    const skinName = (skin) => SKINS[skin]?.name ?? 'Own colour';
+    const isTryingPaint = () => droneAsk !== null && !droneAsk.sell;
+    const dronePopup = find('drones').closest('dialog');
 
     /** 1.5 s: a time that's shorter than duration() can tell apart. */
     const shortTime = (ms) => `${number(Math.round(ms / 10) / 100)} s`;
@@ -3667,20 +3661,20 @@
     }
 
     /**
-     * What a drone is doing: [how full its battery is, 0 to 1, a few words for its card, the line by its picture].
+     * What a drone is doing: [how full its battery is, 0 to 1, a few words for its square, the line by its name, "out", "resting", "charging" or "line"].
      */
     function droneDoing(drone, now) {
         const { plug, chargeFrom, chargedAt } = drone;
         if (plug === -1) {
             const left = drone.charge / R.droneBattery(drone);
             const isResting = state.lastAction + CONFIG.droneShiftMs <= now;
-            return [left, `${Math.round(left * 100)}%`, isResting ? 'Its shift is over. Your next move starts another.' : 'Out working.'];
+            return [left, `${Math.round(left * 100)}% battery`, isResting ? 'Its shift is over. Your next move starts another.' : 'Out working.', isResting ? 'resting' : 'out'];
         }
         const where = plug === 0 ? 'the barn' : plug === CONFIG.backpackPlug ? 'your Battery Backpack' : `a ${CHARGERS[state.chargers[plug - 1]].name}`;
-        if (chargeFrom > now) return [0, 'In line', `In line to charge in ${where}. Its turn is in ${duration(chargeFrom - now)}.`];
-        if (chargedAt <= now) return [1, '100%', 'Fully charged, and out again in a moment or with your next move.'];
+        if (chargeFrom > now) return [0, 'in line to charge', `In line to charge in ${where}. Its turn is in ${duration(chargeFrom - now)}.`, 'line'];
+        if (chargedAt <= now) return [1, 'fully charged', 'Fully charged, and out again in a moment or with your next move.', 'charging'];
         const full = (now - chargeFrom) / (chargedAt - chargeFrom);
-        return [full, `Charging ${Math.floor(full * 100)}%`, `Charging in ${where}. Full in ${duration(chargedAt - now)}.`];
+        return [full, `charging, ${Math.floor(full * 100)}%`, `Charging in ${where}. Full in ${duration(chargedAt - now)}.`, 'charging'];
     }
 
     /** What that level of an upgrade gives the drone. */
@@ -3692,105 +3686,300 @@
 
     function upgradeText(drone, id) {
         const level = drone.upgrades[id];
-        const what = { battery: 'on a full battery', blades: 'of flying for each job', tools: 'of work on each job' }[id];
-        const next = level + 1 < UPGRADES[id].levels.length ? `, ${upgradeGives(drone, id, level + 1)} with the next level` : '. That\'s the best there is';
-        return `${upgradeGives(drone, id, level)} ${what}${next}`;
+        const what = { battery: 'on a full battery', blades: 'to fly there', tools: 'to do the job' }[id];
+        const next = level + 1 < UPGRADES[id].levels.length ? ` → ${upgradeGives(drone, id, level + 1)}` : '';
+        return `${upgradeGives(drone, id, level)}${next} ${what}`;
     }
 
-    function upgradeDrone(id) {
+    /** How fast the drone is, from 0 to 1, where 1 is one of its kind with every upgrade. */
+    function droneSpeed(drone) {
+        const { every } = DRONES[drone.kind];
+        const best = ['blades', 'tools'].reduce((ms, id) => ms + Math.floor(Math.floor(every / 2) * UPGRADES[id].levels.at(-1) / 100), 0);
+        return Math.min(1, best / R.droneEvery(drone));
+    }
+
+    const droneSquare = () => find('drones').querySelector('[aria-pressed="true"]');
+    const paintButton = (skin) => [...find('drone-skins').children].find((item) => item.dataset.key.split(':')[1] === (skin ?? ''))?.firstElementChild;
+
+    /** Shows that drone. What the bottom asked about the one before is forgotten, so it's never answered for this one. */
+    function chooseDrone(no) {
+        chosenDrone = no;
+        droneAsk = null;
+        droneSaid = '';
+        render();
+        droneSquare()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+
+    function upgradeDrone(id, button) {
         const drone = theDrone();
-        if (drone && act('u', drone.no, id)) say(`${droneName(drone)} got: ${UPGRADES[id].name}.`);
+        if (drone && act('u', drone.no, id)) {
+            droneSaid = `${droneName(drone)} got: ${UPGRADES[id].name}.`;
+            say(droneSaid);
+        }
+        render();
+        if (button.hidden || button.disabled) droneSquare()?.focus(); // it can't be pressed again
+    }
+
+    /** Tries that skin on (null: its own colour). The same one again, or the one it already has, takes it off again. */
+    function tryPaint(skin) {
+        const drone = theDrone();
+        if (!drone) return;
+        const isAgain = isTryingPaint() && droneAsk.skin === skin;
+        droneAsk = isAgain || drone.skin === skin ? null : { skin };
+        droneSaid = '';
         render();
     }
 
-    /** skin: null for its own colour. */
-    function paintDrone(skin) {
-        const drone = theDrone();
-        if (drone && drone.skin !== skin && act('i', drone.no, skin)) say(`${droneName(drone)} is painted: ${SKINS[skin]?.name ?? 'its own colour'}.`);
+    /** The bottom's question is answered with no: the focus goes back to where it came from, as its button goes away. */
+    function dropDroneAsk() {
+        const before = droneAsk;
+        droneAsk = null;
         render();
+        (before?.sell ? find('drone-sell') : paintButton(before?.skin ?? null))?.focus();
+    }
+
+    /** And with yes. */
+    function doDroneAsk() {
+        const drone = theDrone();
+        if (!drone || !droneAsk) return;
+        const { sell: isSelling, skin } = droneAsk;
+        const n = state.drones.indexOf(drone);
+        const result = isSelling ? act('z', drone.no) : act('i', drone.no, skin);
+        if (!result) return render();
+        droneAsk = null;
+        droneSaid = isSelling ? `You sold ${droneName(drone)} for ${plural(result.coins, 'coin')}.` : `${droneName(drone)} is painted: ${skin === null ? 'its own colour' : skinName(skin)}.`;
+        say(droneSaid);
+        if (isSelling) chosenDrone = (state.drones[n] ?? state.drones.at(-1))?.no ?? null; // the one after it, so a few can be sold in a row
+        render();
+        (isSelling ? droneSquare() ?? find('drones-shop') : paintButton(skin))?.focus();
     }
 
     find('drone-sell').addEventListener('click', () => {
-        const drone = theDrone();
-        if (!drone || !confirm(`Sell ${droneName(drone)} for ${plural(R.droneValue(state, drone), 'coin')}? Its upgrades and its skin go with it.`)) return;
-        const n = state.drones.indexOf(drone);
-        const result = act('z', drone.no);
-        if (result) {
-            say(`You sold ${droneName(drone)} for ${plural(result.coins, 'coin')}.`);
-            chosenDrone = (state.drones[n] ?? state.drones.at(-1))?.no ?? null; // the one after it, so a few can be sold in a row
-        }
+        droneAsk = { sell: true };
+        droneSaid = '';
         render();
+        find('drone-no').focus(); // Enter once more keeps it
+    });
+    find('drone-no').addEventListener('click', dropDroneAsk);
+    find('drone-yes').addEventListener('click', doDroneAsk);
+    find('drones-shop').addEventListener('click', () => {
+        dronePopup.close();
+        openPopup('shop', 'drones');
+    });
+    dronePopup.addEventListener('close', () => {
+        droneAsk = null;
+        droneSaid = '';
     });
 
-    function renderDrones() {
+    // The arrow keys go from one square to the next, up and down to the closest one in the row over or under it, and show that drone
+    find('drones').addEventListener('keydown', (event) => {
+        const from = event.target.closest('.farm-fleet-one');
+        if (!from) return;
+        const all = [...find('drones').querySelectorAll('.farm-fleet-one')];
+        const n = all.indexOf(from);
+        const way = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+        let to = { ArrowRight: all[n + 1], ArrowLeft: all[n - 1], Home: all[0], End: all.at(-1) }[event.key];
+        if (way) {
+            const at = (one) => one.getBoundingClientRect();
+            const [left, top] = [at(from).left, at(from).top];
+            const far = (one) => Math.abs(at(one).top - top) * 10 + Math.abs(at(one).left - left); // the closest row first
+            to = all.filter((one) => (at(one).top - top) * way > 4).sort((a, b) => far(a) - far(b))[0];
+        } else if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        if (!to) return;
+        chooseDrone(Number(to.dataset.no));
+        droneSquare()?.focus();
+    });
+
+    /** The group of squares for that kind, with its name over it. */
+    function makeTeam(kind) {
+        const team = make('div', '', 'farm-fleet-team');
+        const name = `${DRONES[kind].name}s`;
+        const list = document.createElement('ul');
+        list.setAttribute('aria-label', name);
+        team.append(make('h4', DRONES[kind].name.replace(/ Drone$/, '')), list);
+        team.firstChild.title = name;
+        return team;
+    }
+
+    function makeDroneSquare(drone) {
+        const button = makeButton('farm-fleet-one', droneIcon(drone.kind, drone.skin), ['farm-fleet-no'], () => chooseDrone(drone.no));
+        const bar = make('i', '', 'farm-fleet-charge');
+        bar.append(make('i', ''));
+        button.append(bar);
+        button.dataset.no = drone.no;
+        button.querySelector('.farm-fleet-no').textContent = drone.no;
+        return button;
+    }
+
+    function writeDroneSquare(button, drone, now) {
+        const [battery, words, , how] = droneDoing(drone, now);
+        const isChosen = drone.no === chosenDrone;
+        const label = `${droneName(drone)}, ${words}`;
+        const look = how === 'out' && battery < 0.25 ? 'low' : how;
+        const width = `${Math.round(battery * 100)}%`;
+        if (button.dataset.how !== look) button.dataset.how = look;
+        if (button.title !== label) {
+            button.title = label;
+            button.setAttribute('aria-label', label);
+        }
+        const fill = button.querySelector('.farm-fleet-charge > i');
+        if (fill.style.width !== width) fill.style.width = width;
+        button.setAttribute('aria-pressed', String(isChosen));
+        button.tabIndex = isChosen ? 0 : -1; // the arrow keys go to the others
+    }
+
+    function makeUpgrade(id) {
+        const row = make('div', '', 'farm-fleet-upgrade');
+        const about = document.createElement('div');
+        const levels = make('b', '', 'farm-fleet-levels');
+        levels.setAttribute('role', 'img');
+        levels.append(...UPGRADES[id].costs.map(() => document.createElement('i')));
+        about.append(make('strong', UPGRADES[id].name), ' ', levels, make('p', ''));
+        const button = make('button', '', 'casino-btn');
+        button.type = 'button';
+        button.append(make('b', ''), make('small', 'coins'));
+        button.addEventListener('click', () => upgradeDrone(id, button));
+        row.append(icon(id), about, button, make('span', 'Best there is', 'farm-fleet-best'));
+        return row;
+    }
+
+    function writeUpgrade(row, id, drone) {
+        const [level, price] = [drone.upgrades[id], R.upgradeCost(drone, id)];
+        const levels = row.querySelector('.farm-fleet-levels');
+        levels.setAttribute('aria-label', `Level ${level} of ${UPGRADES[id].costs.length}`);
+        [...levels.children].forEach((dot, n) => dot.classList.toggle('is-had', n < level));
+        const text = upgradeText(drone, id);
+        const line = row.querySelector('p');
+        if (line.textContent !== text) line.textContent = text;
+        const button = row.querySelector('button');
+        button.hidden = price === null;
+        row.querySelector('.farm-fleet-best').hidden = price !== null;
+        if (price === null) return;
+        button.disabled = state.coins < price;
+        button.setAttribute('aria-label', `${plural(price, 'coin')}: buy ${UPGRADES[id].name} for ${droneName(drone)}`);
+        if (button.firstChild.textContent !== number(price)) button.firstChild.textContent = number(price);
+    }
+
+    function makePaint(kind, skin) {
+        const { body = hbHubFarmScene.droneColour(kind), pattern = '', mark = '' } = SKINS[skin] ?? {};
+        const pot = make('i', '', `farm-fleet-colour ${pattern && `is-${pattern}`}`);
+        pot.style.setProperty('--colour', body);
+        if (mark) pot.style.setProperty('--mark', mark);
+        return makeButton('farm-fleet-paint', pot, ['farm-fleet-tag'], () => tryPaint(skin));
+    }
+
+    /** The bottom of the popup: what it asks, or else a hint, or what was just done. */
+    function writeDroneFoot(drone) {
+        const [no, yes, sell] = [find('drone-no'), find('drone-yes'), find('drone-sell')];
+        const name = droneName(drone);
+        no.hidden = yes.hidden = droneAsk === null;
+        sell.hidden = Boolean(droneAsk?.sell);
+        const worth = plural(R.droneValue(state, drone), 'coin');
+        put('drone-sell', `Sell for ${worth}…`);
+        if (!droneAsk) {
+            put('drone-asking', droneSaid);
+            put('drone-ask-text', droneSaid ? '' : `Press a colour to see it on ${name}. It costs nothing until you paint it.`);
+        } else if (droneAsk.sell) {
+            const percent = R.droneWorth(state, drone);
+            const drops = percent > CONFIG.droneValueLeast ? `It drops 1% for every ${duration(CONFIG.droneValueStepMs)} you play, down to ${CONFIG.droneValueLeast}%.` : 'It doesn\'t drop any more.';
+            put('drone-asking', `Sell ${name}?`);
+            put('drone-ask-text', `Its upgrades and its paint go with it. It's worth ${percent}% of the ${plural(drone.paid, 'coin')} you paid for it. ${drops}`);
+            put('drone-no', 'Keep it');
+            put('drone-yes', `Sell it for ${worth}`);
+            yes.disabled = false;
+        } else {
+            const cost = SKINS[droneAsk.skin]?.cost ?? 0;
+            const short = cost - state.coins;
+            put('drone-asking', skinName(droneAsk.skin));
+            put('drone-ask-text', short > 0 ? `You're only trying it on. You need ${plural(short, 'more coin')}.`
+                : `You're only trying it on. It's only for the looks.${drone.skin === null ? '' : ` It covers ${skinName(drone.skin)}, which costs coins to get back.`}`);
+            put('drone-no', 'Put it back');
+            put('drone-yes', cost ? `Paint for ${plural(cost, 'coin')}` : 'Paint it for free');
+            yes.disabled = short > 0;
+        }
+    }
+
+    /** isOpening: it's about to be shown, so the browser only has to work out the page once. */
+    function renderDrones(isOpening = false) {
         find('drones-open').hidden = state.drones.length === 0;
-        const popup = find('drones').closest('dialog');
-        if (!popup.open) return;
-        if (state.drones.length === 0) { // the last one was sold
-            popup.close();
+        if (!dronePopup.open && !isOpening) return;
+        const isEmpty = state.drones.length === 0; // the last one was sold
+        for (const part of ['drone-about', 'drone-kit', 'drones-all', 'drone-foot']) find(part).hidden = isEmpty;
+        find('drones-none').hidden = !isEmpty;
+        const hero = find('drone-hero');
+        if (isEmpty) {
+            Object.assign(hero.dataset, { kind: '', how: 'none' });
+            find('drones').replaceChildren();
+            find('drone-crops').replaceChildren();
+            find('drone-picture').replaceChildren();
+            delete find('drone-crops').dataset.shows; // as fillRows() would think they're still there
+            delete find('drone-picture').dataset.shows;
             return;
         }
         const now = clock();
         const drone = theDrone() ?? state.drones[0];
         const { kind, no } = drone;
         chosenDrone = no;
-        fillList(find('drones'), state.drones.map((one) => `${one.no}:${one.skin}`), (key) => { // painted, it gets a new card with a new picture
-            const one = state.drones.find((other) => other.no === parseInt(key, 10));
-            return makeButton('farm-fertiliser', droneIcon(one.kind, one.skin), ['farm-fertiliser-name', 'farm-fertiliser-count'], () => {
-                chosenDrone = one.no;
-                render();
-            });
-        }, (button, key) => {
-            const one = state.drones.find((other) => other.no === parseInt(key, 10));
-            button.setAttribute('aria-pressed', String(one === drone));
-            write(button, { 'farm-fertiliser-name': droneName(one), 'farm-fertiliser-count': droneDoing(one, now)[1] });
-        });
 
-        const [battery, , doing] = droneDoing(drone, now);
-        fillRows('drone-picture', [[kind, drone.skin]], ([id, skin]) => droneIcon(id, skin));
-        put('drone-name', droneName(drone));
+        const teams = new Map();
+        for (const one of state.drones) teams.set(one.kind, [...(teams.get(one.kind) ?? []), one]);
+        fillList(find('drones'), Object.keys(DRONES).filter((id) => teams.has(id)), makeTeam, (team, id) => {
+            const ones = new Map(teams.get(id).map((one) => [`${one.no}:${one.skin}`, one])); // painted, it gets a new square with a new picture
+            fillList(team.lastChild, [...ones.keys()], (key) => makeDroneSquare(ones.get(key)), (button, key) => writeDroneSquare(button, ones.get(key), now));
+        });
+        const count = (...hows) => state.drones.filter((one) => hows.includes(droneDoing(one, now)[3])).length;
+        put('drones-sum', [[count('out'), 'out working'], [count('resting'), 'resting'], [count('charging'), 'charging'], [count('line'), 'in line']]
+            .filter(([some]) => some).map(([some, what]) => `${number(some)} ${what}`).join(', '));
+
+        const [battery, , doing, how] = droneDoing(drone, now);
+        const skin = isTryingPaint() ? droneAsk.skin : drone.skin;
+        const picture = find('drone-picture');
+        const [shown, looked] = [`${no}`, picture.dataset.shows];
+        Object.assign(hero.dataset, { kind, how });
+        fillRows('drone-picture', [[kind, skin]], ([id, paint]) => droneIcon(id, paint));
+        fillRows('drone-tried', isTryingPaint() ? [[kind, skin]] : [], ([id, paint]) => droneIcon(id, paint)); // on small screens
+        fillRows('drone-crops', UNDER[kind] ?? [], icon);
+        if (picture.dataset.no === shown && looked !== picture.dataset.shows && !isStill() && hbHubEffects.level !== 'maxPerformance') { // a small hop in its new colour
+            picture.animate([{ transform: 'none' }, { transform: 'scale(1.06, 0.92)' }, { transform: 'translateY(-12px) scale(0.98, 1.04)' }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
+        }
+        picture.dataset.no = shown;
+        put('drone-name', DRONES[kind].name);
+        put('drone-number', `#${no}`);
         put('drone-status', doing);
-        find('drone-fill').style.width = `${battery * 100}%`;
-        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job) && (job !== 'k' || R.has(state, 'purgeTank') > 0) && (job !== 'v' || drone.did.v > 0));
         const full = R.droneBattery(drone);
-        const rows = [
+        put('drone-charge', `${number(Math.floor(battery * full))} / ${plural(full, 'job')}`);
+        find('drone-fill').style.width = `${battery * 100}%`;
+        put('drone-speed', `${shortTime(R.droneEvery(drone))} a job`);
+        find('drone-speed-fill').style.width = `${droneSpeed(drone) * 100}%`;
+        const did = JOBS.filter(([job]) => Object.hasOwn(drone.did, job) && (job !== 'k' || R.has(state, 'purgeTank') > 0) && (job !== 'v' || drone.did.v > 0));
+        fillRows('drone-stats', [
             ['Jobs done', number(R.sumOf(drone.did))],
-            ...(did.length > 1 ? did.map(([job, label]) => [label, number(drone.did[job])]) : []),
+            ...(did.length > 1 ? did.map(([job, label]) => [label, number(drone.did[job]), true]) : []),
             ['Last job', drone.job ? `${JOBS.find(([job]) => job === drone.job)[1]} ${duration(now - drone.done)} ago` : 'None yet'],
-            ['Battery', `${number(Math.floor(battery * full))} / ${plural(full, 'job')}`],
-            ['One job takes', shortTime(R.droneEvery(drone))],
             ['Bought', `after ${playingTime(drone.since)}`],
-        ];
-        fillRows('drone-stats', rows.flat(), (text, n) => make(n % 2 ? 'dd' : 'dt', text));
-
-        fillList(find('drone-upgrades'), Object.keys(UPGRADES), (id) => makePackRow(icon(id), () => upgradeDrone(id)), (row, id) => {
-            const price = R.upgradeCost(drone, id);
-            const button = row.querySelector('button');
-            write(row, { 'farm-item-name': UPGRADES[id].name, 'farm-pack-own': `Level ${drone.upgrades[id]} of ${UPGRADES[id].costs.length}`, 'farm-item-text': upgradeText(drone, id) });
-            row.querySelector('.farm-packs').hidden = price === null;
-            if (price === null) return;
-            const label = `Buy for ${plural(price, 'coin')}`;
-            button.disabled = state.coins < price;
-            button.title = plural(price, 'coin');
-            button.setAttribute('aria-label', `${label}: ${UPGRADES[id].name} for ${droneName(drone)}`);
-            if (button.textContent !== label) button.textContent = label;
+        ], ([what, much, isHalf]) => {
+            const row = make('div', '', isHalf ? 'is-half' : '');
+            row.append(make('dt', what), make('dd', much));
+            return row;
         });
 
+        fillList(find('drone-upgrades'), Object.keys(UPGRADES), makeUpgrade, (row, id) => writeUpgrade(row, id, drone));
         const skinOf = (key) => key.split(':')[1] || null;
-        fillList(find('drone-skins'), [null, ...Object.keys(SKINS)].map((skin) => `${kind}:${skin ?? ''}`), (key) => makeButton('farm-fertiliser', droneIcon(kind, skinOf(key)),
-            ['farm-fertiliser-name', 'farm-fertiliser-count'], () => paintDrone(skinOf(key))), (button, key) => {
-            const skin = skinOf(key);
-            const isOn = drone.skin === skin;
-            const cost = SKINS[skin]?.cost ?? 0;
-            button.disabled = !isOn && state.coins < cost;
-            button.setAttribute('aria-pressed', String(isOn));
-            write(button, { 'farm-fertiliser-name': SKINS[skin]?.name ?? 'Own colour', 'farm-fertiliser-count': isOn ? 'On now' : cost ? plural(cost, 'coin') : 'Free' });
+        fillList(find('drone-skins'), [null, ...Object.keys(SKINS)].map((id) => `${kind}:${id ?? ''}`), (key) => makePaint(kind, skinOf(key)), (button, key) => {
+            const id = skinOf(key);
+            const cost = SKINS[id]?.cost ?? 0;
+            const [isOn, isTried] = [drone.skin === id, isTryingPaint() && skin === id];
+            const label = `${skinName(id)}, ${isOn ? 'on now' : cost ? plural(cost, 'coin') : 'free'}`;
+            button.setAttribute('aria-pressed', String(skin === id));
+            button.classList.toggle('is-dear', !isOn && state.coins < cost);
+            if (button.title !== label) {
+                button.title = label;
+                button.setAttribute('aria-label', label);
+            }
+            write(button, { 'farm-fleet-tag': isOn ? 'On now' : isTried ? 'Trying' : cost ? number(cost) : 'Free' });
         });
-
-        const percent = R.droneWorth(state, drone);
-        const drops = percent > CONFIG.droneValueLeast ? `It drops 1% for every ${duration(CONFIG.droneValueStepMs)} you play, down to ${CONFIG.droneValueLeast}%.` : 'It doesn\'t drop any more.';
-        put('drone-worth', `It's worth ${percent}% of the ${plural(drone.paid, 'coin')} you paid for it and its upgrades. ${drops}`);
-        put('drone-sell', `Sell for ${plural(R.droneValue(state, drone), 'coin')}`);
+        writeDroneFoot(drone);
     }
 
     // The android: its button by the Market shows once its paint jobs are unlocked. Its popup is the workshop where it gets dressed: it
@@ -7276,6 +7465,7 @@
     function openPopup(name, tab, ware) {
         if (name === 'stats') renderStats();
         if (name === 'settings') renderSettings();
+        if (name === 'drones') renderDrones(true);
         if (name === 'contracts' && state.outbreak && lookedAt !== state.outbreaks.made) showContractsTab('help'); // the first time it's there
         if (name === 'shop') {
             const wanted = tab || step.press !== 'shop' ? { tab, ware } : step;

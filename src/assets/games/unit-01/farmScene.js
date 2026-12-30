@@ -8983,5 +8983,5 @@
 
         return { draw: guest ? (...how) => dress(guest, () => draw(...how)) : draw, resume, isFalling, resize, tileAt, nearestTile, buildingAt, pointOf, fit, zoom, grab, pan, drop, lookAt, stand, steer, walkTo, isWalking, isMoving, standsOn, middleTile, distance, canReach, face, work, float, burst, cropOn, harvest, tally, GIANT_WAIT: CUT_MS + GIANT_MS, takeContract, earshot, hum, ownerComes, ownerOpens, ownerLeaves, isOwnerHere, isOwnerAround };
     };
-    Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture, siloStage });
+    Object.assign(globalThis.hbHubFarmScene, { androidPicture, hatPicture, paintPicture, ownerPicture, farmerPicture, siloStage, droneColour: (kind) => (DRONE[kind] ?? DRONE.drone)[0] });
 })();

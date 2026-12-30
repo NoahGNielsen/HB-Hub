@@ -1243,24 +1243,6 @@
   border-radius: 12px; /* as the panel cuts off its corners */
 }
 
-.farm-list {
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 8px;
-  list-style: none;
-}
-
-/* Your drones and their skins in the popup, as cards like the fertilizer's */
-.farm-fertilisers {
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
-}
-
 .farm-fertiliser {
   min-height: 44px;
   padding: 4px 12px 4px 8px;
@@ -1404,126 +1386,6 @@
   }
 }
 
-/* The rows in the popups, in Your drones and Farms: a picture, the text, and buttons beside it
-   (under it on small screens) */
-.farm-popup-coins {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-popup-coins span {
-  color: var(--accent);
-}
-
-.farm-pack-row {
-  padding: 8px 12px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 2px 12px;
-  border-radius: 12px;
-  background: var(--background);
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-pack-row .farm-icon {
-  grid-row: 1 / 3;
-}
-
-.farm-pack-own {
-  font-weight: 700;
-}
-
-.farm-pack-row .farm-item-text {
-  grid-column: 2 / 4;
-}
-
-.farm-packs {
-  grid-area: 1 / 4 / 3 / 5;
-  display: flex;
-  gap: 8px;
-}
-
-.farm-packs .casino-btn {
-  padding: 6px 12px;
-  background: color-mix(in srgb, var(--text) 10%, var(--background)); /* the row has the usual one */
-  font-size: 0.9rem;
-}
-
-.farm-packs .casino-btn:hover:enabled {
-  background: color-mix(in srgb, var(--text) 18%, var(--background));
-}
-
-.farm-pack-row.is-locked {
-  opacity: 0.6;
-}
-
-/* Your drones: a card for each, like the fertilizer's, and then the chosen one */
-.farm-drones {
-  max-height: 190px; /* three rows and a bit, and the rest scroll, so the chosen one isn't far down with many drones */
-  padding: 4px; /* room for the ring around a card in focus */
-  margin: 0 -4px 16px;
-  overflow: auto;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--text) 22%, transparent) transparent;
-}
-
-/* Its cards and the skins' are in columns, with the name over the rest */
-.farm-drones,
-.farm-drone-skins {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-}
-
-:is(.farm-drones, .farm-drone-skins) .farm-fertiliser {
-  width: 100%;
-  min-height: 48px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 8px;
-}
-
-:is(.farm-drones, .farm-drone-skins) .farm-icon {
-  width: 32px;
-  height: 32px;
-  grid-row: 1 / 3;
-}
-
-.farm-fertiliser:disabled { /* a skin there aren't coins for */
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.farm-fertiliser:disabled:hover {
-  background: var(--background);
-}
-
-.farm-drone-head {
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.farm-drone-head .farm-icon {
-  width: 56px;
-  height: 56px;
-}
-
-.farm-drone-head :is(h3, p) {
-  margin: 0;
-}
-
-.farm-stats.farm-drone-stats {
-  margin-top: 12px;
-}
-
-.farm-drone-sell {
-  width: 100%;
-  background: color-mix(in srgb, var(--text) 10%, var(--background));
-  font-variant-numeric: tabular-nums;
-}
-
 /* The messages: the site's (mainStyle.css), but at the top of the farm under the weather, so no button is behind them, and a bit
    longer, as they can hold two sentences */
 .farm .toast {
@@ -1543,7 +1405,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, the android, Farms, Stats, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, Your drones, the android, Farms, Stats, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -1967,7 +1829,6 @@
   border-radius: 12px 12px 0 0;
   background: url("/assets/games/unit-01/turf.svg") 50% 0 / auto 100% repeat-x;
 }
-
 
 .farm-turf-plants {
   margin: 0;
@@ -7185,20 +7046,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: var(--accent);
 }
 
-.farm-stats {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px 24px;
-  font-variant-numeric: tabular-nums;
-}
-
-.farm-stats dd {
-  margin: 0;
-  font-weight: 700;
-  text-align: right;
-}
-
 /* The menu: the start screen, and what Escape opens while playing. The game's logo and under it a word for each thing to do, down the left side, where it's dark
    behind them. The one that's pointed at is on an orange plank, which is on Continue until then. At the start it lies over the farm only (dialog.show()), and
    while playing over the whole page like the popups. The farm is beside it where there's room (.farm-clear under here) */
@@ -7876,12 +7723,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   .farm-settings input[type="range"] {
     width: 130px;
   }
-}
-
-/* The parts of Your drones */
-.farm-popup-subtitle {
-  margin: 20px 0 8px;
-  font-size: 1.05rem;
 }
 
 /* On smaller screens the Shop's tabs have their name under the picture too */
@@ -8732,38 +8573,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   .farm-progress-foot [data-farm-thing-about] {
     min-height: 2.8em; /* two lines */
   }
-
-  .farm-pack-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-  }
-
-  .farm-packs {
-    margin-top: 6px;
-    display: grid;
-    grid-area: auto / 1 / auto / -1;
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .farm-packs .casino-btn {
-    padding-inline: 4px;
-    white-space: nowrap;
-  }
-
-  .farm-packs .casino-btn:only-child {
-    grid-column: 1 / -1;
-  }
-
-  .farm-drones {
-    display: flex;
-  }
-
-  .farm-drones li {
-    flex: none;
-  }
-
-  .farm-drone-skins {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* The Shop: a village shop under the awning. The wall is a colour of its own for each tab, what's on sale stands on shelves along it with a price
@@ -9146,6 +8955,720 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-shop-counter .farm-item-keep:not([hidden]) + .farm-item-buy {
     grid-area: 1 / 2;
+  }
+}
+
+/* Your drones: like choosing a character in a game. The chosen one flies over a tile of the farm, with how it's doing on the left and its upgrades and paint on
+   the right, and all of them are squares under it, a group for each kind. It's the farm's own dark green, as the panels on top of the farm */
+.farm-fleet {
+  --farm-dark: #0c1f15;
+  --farm-cream: #fff6dc;
+  --farm-glow: #ff8a3d; /* the chosen one */
+  --farm-low: #ffb14a;
+  --farm-live: #ffd84a; /* charging, as the lamps on the farm */
+  --text: #f3f7ea;
+  --secondary: #143222;
+  --background: var(--farm-dark); /* the bars */
+  --farm-growth: #8fdc6e;
+  min-height: var(--farm-window-most); /* so the squares stay where they are, whichever is chosen */
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-fleet [hidden] {
+  display: none;
+}
+
+.farm-fleet .farm-window-body {
+  border-radius: 16px;
+  background: radial-gradient(420px 300px at 50% 40%, #438a3c, transparent), linear-gradient(#1c4a2e, #0f2a1c);
+}
+
+.farm-fleet .farm-window-head {
+  padding-top: 18px;
+  padding-bottom: 6px;
+}
+
+.farm-fleet .farm-coins-unit {
+  color: inherit;
+}
+
+.farm-window.farm-fleet button:focus-visible {
+  outline: 3px solid var(--farm-cream);
+}
+
+.farm-fleet .farm-window-scroll {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border-top: none;
+}
+
+.farm-fleet :is(h3, h4, p, ul, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.farm-fleet-stage {
+  min-height: 356px;
+  padding: 0 24px;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 270px minmax(0, 1fr) 340px;
+  align-items: center;
+  gap: 12px;
+}
+
+/* How it's doing */
+.farm-fleet-about h3 {
+  color: var(--farm-cream);
+  font-size: 1.95rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  text-shadow: 0 3px 0 var(--farm-dark);
+}
+
+.farm-fleet-about h3 span {
+  display: block;
+}
+
+.farm-fleet-number {
+  color: var(--farm-glow);
+}
+
+.farm-fleet-doing {
+  min-height: 2.6em; /* two lines, so nothing under it moves when it goes to charge */
+  margin: 10px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.farm-fleet-meter {
+  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.farm-fleet-meter .farm-bar {
+  height: 11px;
+  grid-column: 1 / -1;
+}
+
+.farm-fleet-meter.is-speed .farm-bar-fill {
+  background: #8fd3ff;
+}
+
+.farm-fleet-about dl {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 16px;
+  font-size: 0.82rem;
+}
+
+.farm-fleet-about dl div {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.farm-fleet-about dl .is-half {
+  grid-column: auto;
+}
+
+.farm-fleet-about dd {
+  font-weight: 700;
+}
+
+/* The big one, over its tile. The tile is what its kind works on */
+.farm-fleet-hero {
+  height: 330px;
+  position: relative;
+}
+
+.farm-fleet-hero > * {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+}
+
+.farm-fleet-tile {
+  --soil: #7a5236;
+  width: 250px;
+  bottom: 4px;
+}
+
+.farm-fleet-top { fill: var(--soil); }
+.farm-fleet-side { fill: color-mix(in srgb, var(--soil) 62%, #1b0f08); }
+.farm-fleet-shadow { fill: rgba(0, 0, 0, 0.3); }
+
+.farm-fleet-rows {
+  fill: none;
+  stroke: rgba(46, 27, 14, 0.35);
+  stroke-width: 5;
+}
+
+.farm-fleet-weeds,
+.farm-fleet-sprouts,
+.farm-fleet-grains {
+  display: none;
+  fill: none;
+  stroke: #63c04e;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.farm-fleet-grains {
+  stroke: #f1f4f8;
+  stroke-width: 6;
+}
+
+.farm-fleet-hero[data-kind="tillDrone"] .farm-fleet-tile { --soil: #8f6442; }
+.farm-fleet-hero[data-kind="waterDrone"] .farm-fleet-tile { --soil: #523525; }
+.farm-fleet-hero[data-how="none"] .farm-fleet-tile { --soil: #63a550; }
+.farm-fleet-hero[data-how="none"] :is(.farm-fleet-rows, .farm-fleet-shadow) { display: none; }
+.farm-fleet-hero[data-kind="weedDrone"] .farm-fleet-weeds,
+.farm-fleet-hero[data-kind="plantDrone"] .farm-fleet-sprouts,
+.farm-fleet-hero[data-kind="feedDrone"] .farm-fleet-grains { display: inline; }
+
+.farm-fleet-crops {
+  width: 196px;
+  bottom: 68px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.farm-fleet-crops .farm-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.farm-fleet-drone {
+  top: 0;
+  animation: farm-fleet-fly 2.6s ease-in-out infinite alternate;
+}
+
+.farm-fleet-drone .farm-icon {
+  width: 204px;
+  height: 204px;
+  display: block;
+}
+
+@keyframes farm-fleet-fly {
+  from { translate: -50% -4px; }
+  to { translate: -50% 6px; }
+}
+
+/* Charging, in line or resting: it has landed, with a light on when there's power */
+.farm-fleet-hero:is([data-how="charging"], [data-how="line"], [data-how="resting"]) .farm-fleet-drone {
+  top: 42px;
+  animation: none;
+}
+
+.farm-fleet-hero:is([data-how="charging"], [data-how="line"], [data-how="resting"]) .farm-fleet-crops {
+  visibility: hidden;
+}
+
+.farm-fleet-hero[data-how="charging"] .farm-fleet-shadow {
+  fill: var(--farm-live);
+}
+
+/* Its upgrades and paint */
+.farm-fleet-upgrades {
+  display: grid;
+  gap: 6px;
+}
+
+.farm-fleet-upgrade {
+  min-height: 56px;
+  padding: 5px 8px 5px 10px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  background: rgba(12, 31, 21, 0.62);
+}
+
+.farm-fleet-upgrade .farm-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.farm-fleet-upgrade strong {
+  font-size: 0.95rem;
+}
+
+.farm-fleet-upgrade p {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.farm-fleet-levels {
+  margin-left: 4px;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.farm-fleet-levels i {
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 2px solid var(--farm-growth);
+  border-radius: 50%;
+}
+
+.farm-fleet-levels .is-had {
+  background: var(--farm-growth);
+}
+
+.farm-fleet-upgrade .casino-btn {
+  min-width: 78px;
+  min-height: 46px;
+  padding: 2px 10px;
+  display: grid;
+  align-content: center;
+  line-height: 1.15;
+}
+
+.farm-fleet-upgrade .casino-btn small {
+  font-size: 0.72rem;
+}
+
+.farm-fleet-upgrade .casino-btn[hidden] {
+  display: none;
+}
+
+.farm-fleet-best {
+  width: 78px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.farm-fleet .casino-btn:not(.casino-btn-primary) {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--text);
+}
+
+.farm-fleet .casino-btn:not(.casino-btn-primary):hover:enabled {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.farm-fleet-kit h3 {
+  margin: 8px 0 2px;
+  font-size: 0.95rem;
+}
+
+.farm-fleet-paints {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.farm-fleet-paint {
+  width: 100%;
+  min-height: 52px;
+  padding: 4px 0;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: var(--farm-point);
+}
+
+.farm-fleet-paint:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Only flat colours, cut round: gradients and an inset shadow here made the first opening stop for twice as long */
+.farm-fleet-colour {
+  --mark: transparent;
+  position: relative;
+  overflow: hidden;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--colour);
+}
+
+.farm-fleet-colour::after { /* the shade at the bottom */
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.farm-fleet-colour:is(.is-stripes, .is-spots)::before { /* the first stripe or spot, and copies of it */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 5px;
+  width: 4px;
+  height: 100%;
+  background: var(--mark);
+  box-shadow: 9px 0 var(--mark), 18px 0 var(--mark);
+}
+
+.farm-fleet-colour.is-spots::before {
+  top: 2px;
+  left: 2px;
+  height: 4px;
+  border-radius: 50%;
+  box-shadow: 9px 0 var(--mark), 18px 0 var(--mark), 0 9px var(--mark), 9px 9px var(--mark), 18px 9px var(--mark),
+    0 18px var(--mark), 9px 18px var(--mark), 18px 18px var(--mark);
+}
+
+.farm-fleet-paint[aria-pressed="true"] .farm-fleet-colour {
+  outline: 3px solid var(--farm-cream);
+  outline-offset: 2px;
+}
+
+.farm-fleet-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.farm-fleet-paint[aria-pressed="true"] .farm-fleet-tag {
+  background: var(--farm-glow);
+  color: var(--farm-dark);
+}
+
+.farm-fleet-paint.is-dear:not([aria-pressed="true"]) .farm-fleet-tag {
+  color: #ffb3a1;
+}
+
+/* With none left: only the grass, and the way to the Shop */
+.farm-fleet-stage:has(.farm-fleet-none:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.farm-fleet-none h3 {
+  color: var(--farm-cream);
+  font-size: 1.95rem;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+}
+
+.farm-fleet-none p {
+  max-width: 34ch;
+  margin: 6px 0 18px;
+  line-height: 1.5;
+}
+
+/* All of them */
+.farm-fleet-all {
+  padding: 8px 24px 12px;
+  flex: none;
+  background: rgba(12, 31, 21, 0.62);
+}
+
+.farm-fleet-bar {
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.farm-fleet-bar .casino-btn {
+  min-height: 40px;
+  padding-block: 4px;
+}
+
+.farm-fleet-teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.farm-fleet-team h4 {
+  margin-bottom: 2px;
+  font-size: 0.78rem;
+}
+
+.farm-fleet-team ul {
+  display: flex;
+  gap: 3px;
+}
+
+.farm-fleet-one {
+  width: 39px;
+  height: 48px;
+  padding: 0;
+  position: relative;
+  display: block;
+  border: none;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+  font: inherit;
+  cursor: var(--farm-point);
+}
+
+.farm-fleet-one:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.farm-fleet-one .farm-icon {
+  width: 31px;
+  height: 31px;
+  position: absolute;
+  top: 9px;
+  left: calc(50% - 15.5px);
+}
+
+.farm-fleet-no {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  z-index: 1;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 0 3px var(--farm-dark), 0 0 3px var(--farm-dark);
+}
+
+.farm-fleet-charge {
+  height: 5px;
+  position: absolute;
+  inset: auto 4px 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(12, 31, 21, 0.8);
+}
+
+.farm-fleet-charge > i {
+  height: 100%;
+  display: block;
+  background: var(--farm-growth);
+}
+
+.farm-fleet-one[data-how="low"] .farm-fleet-charge > i { background: var(--farm-low); }
+.farm-fleet-one[data-how="charging"] { background: rgba(255, 216, 74, 0.3); }
+.farm-fleet-one[data-how="charging"] .farm-fleet-charge > i { background: var(--farm-live); }
+.farm-fleet-one[data-how="line"] { background: rgba(255, 107, 80, 0.38); }
+
+.farm-fleet-one[aria-pressed="true"] {
+  background-color: rgba(255, 138, 61, 0.4);
+  box-shadow: 0 0 0 3px var(--farm-glow);
+}
+
+/* The bottom: selling it, or what's asked. The buttons that answer are at the other end than Sell, so a second press never sells */
+.farm-fleet .farm-window-foot {
+  min-height: 84px; /* room for three lines, so nothing moves when it asks about selling */
+  box-sizing: border-box;
+  display: flex;
+  gap: 10px;
+  border-top: none;
+  background: var(--farm-dark);
+}
+
+.farm-fleet .farm-window-foot .casino-btn {
+  min-height: 46px;
+  flex: none;
+}
+
+.farm-fleet-ask {
+  flex: 1;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.farm-fleet-tried {
+  display: none;
+}
+
+.farm-fleet-asking {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.farm-fleet-asking:empty {
+  display: none;
+}
+
+.farm-fleet-sell:not([hidden]) ~ .farm-fleet-ask {
+  text-align: right;
+}
+
+:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) .farm-fleet-drone {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-fleet-drone {
+    animation: none;
+  }
+}
+
+/* Too narrow for three beside each other: all of them on top in a strip that scrolls, two rows high, then the big one beside how it's doing */
+@media (max-width: 860px), (max-height: 520px) {
+  .farm-fleet-all {
+    padding: 8px 14px 10px;
+    order: -1;
+  }
+
+  .farm-fleet-teams {
+    padding: 4px 4px 6px;
+    margin: 0 -4px;
+    flex-wrap: nowrap;
+    scroll-padding: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text) 30%, transparent) transparent;
+  }
+
+  .farm-fleet-teams > li {
+    flex: none;
+  }
+
+  .farm-fleet-team ul {
+    display: grid;
+    grid-template-rows: auto auto;
+    grid-auto-flow: column;
+    gap: 6px;
+  }
+
+  .farm-fleet-one {
+    width: 46px;
+  }
+
+  .farm-fleet-stage {
+    padding: 8px 14px 14px;
+    flex: none;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .farm-fleet-hero {
+    order: -1;
+  }
+
+  .farm-fleet-kit {
+    grid-column: 1 / -1;
+  }
+
+  /* The big one may have scrolled away while a colour is tried on, so it's small beside the question too */
+  .farm-fleet-tried:not(:empty) {
+    display: block;
+    flex: none;
+  }
+
+  .farm-fleet-tried .farm-icon {
+    width: 48px;
+    height: 48px;
+    display: block;
+  }
+}
+
+@media (max-height: 520px) {
+  .farm-fleet .farm-window-foot {
+    min-height: 0;
+    padding-block: 6px;
+  }
+}
+
+@media (max-width: 600px) {
+  .farm-fleet-stage,
+  .farm-fleet-stage:has(.farm-fleet-none:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .farm-fleet-hero {
+    height: 226px;
+  }
+
+  .farm-fleet-tile {
+    width: 180px;
+  }
+
+  .farm-fleet-drone .farm-icon {
+    width: 140px;
+    height: 140px;
+  }
+
+  .farm-fleet-crops {
+    width: 142px;
+    bottom: 50px;
+  }
+
+  .farm-fleet-crops .farm-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .farm-fleet-hero:is([data-how="charging"], [data-how="line"], [data-how="resting"]) .farm-fleet-drone {
+    top: 36px;
+  }
+
+  .farm-fleet-about h3 span {
+    display: inline;
+  }
+
+  .farm-fleet-doing {
+    min-height: 0;
+  }
+
+  .farm-fleet-bar .casino-btn {
+    padding-inline: 12px;
+  }
+
+  .farm-fleet .farm-window-foot {
+    padding: 10px 14px;
+    flex-wrap: wrap;
+  }
+
+  .farm-fleet-sell:not([hidden]) ~ [data-farm-drone-no]:not([hidden]) { /* while a colour is tried on there are three */
+    margin-left: auto;
+  }
+
+  .farm-fleet-ask {
+    flex: 1 1 100%;
+    order: -1;
+  }
+
+  .farm-fleet-tried {
+    order: -2;
+  }
+
+  .farm-fleet-tried:not(:empty) ~ .farm-fleet-ask {
+    flex-basis: calc(100% - 58px);
+  }
+
+  .farm-fleet-sell:not([hidden]) ~ .farm-fleet-ask {
+    text-align: left;
+  }
+
+  /* Two columns, so what says yes is never where Sell was, also not for a double tap */
+  .farm-fleet .farm-window-foot .casino-btn {
+    width: calc(50% - 5px);
+    min-height: 48px;
+    padding: 4px 8px;
+    line-height: 1.2;
+  }
+
+  .farm-fleet-sell ~ .casino-btn-primary {
+    margin-left: auto;
   }
 }
 

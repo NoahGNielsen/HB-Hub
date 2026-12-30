@@ -735,7 +735,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- One drone at a time: how it's doing, its upgrades and skins, and selling it (see "One drone" in farmRules.js) -->
         <!-- What the greenhouses run on (see "The greenhouses and their power" in farm.js): the inside of the Power House. The switchboard has what the sun and the
              wind make, the batteries and what's used, and wires that show which way it goes, then come the next hours and a breaker for each greenhouse -->
         <dialog class="farm-window farm-power" data-farm-popup="power" aria-labelledby="farm-power-title">
@@ -822,31 +821,69 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <dialog class="games-dialog farm-popup" data-farm-popup="drones" aria-labelledby="farm-drones-title">
-            <div class="farm-popup-body">
-                <div class="farm-popup-head">
+        <!-- Your drones: the chosen one is big in the middle, over a tile of the farm, with how it's doing on one side and its upgrades and paint on the other. All
+             of them are squares under it, a group for each kind. A colour is only tried on until it's paid for at the bottom, and selling asks there first (see
+             "Your drones" in farm.js and farm.css, and "One drone" in farmRules.js) -->
+        <dialog class="farm-window farm-fleet" data-farm-popup="drones" aria-labelledby="farm-drones-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
                     <h2 id="farm-drones-title">Your drones</h2>
-                    <button type="button" class="farm-popup-close" data-farm-close aria-label="Close">&times;</button>
+                    <p class="farm-coins"><span data-farm-drones-coins>0</span> <span class="farm-coins-unit" data-farm-drones-coins-unit>coins</span></p>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
                 </div>
-                <p class="farm-popup-coins">You have <span data-farm-drones-coins></span></p>
-                <p><button type="button" class="casino-btn" data-farm-drones-plan>Open the Drone controller</button></p>
-                <ul class="farm-fertilisers farm-drones" aria-label="Choose a drone" data-farm-drones></ul>
-                <div class="farm-drone-head">
-                    <div data-farm-drone-picture></div>
-                    <div>
-                        <h3 data-farm-drone-name></h3>
-                        <p data-farm-drone-status></p>
+                <div class="farm-window-scroll" data-farm-drones-scroll>
+                    <div class="farm-fleet-stage">
+                        <div class="farm-fleet-about" data-farm-drone-about>
+                            <h3><span data-farm-drone-name></span> <span class="farm-fleet-number" data-farm-drone-number></span></h3>
+                            <p class="farm-fleet-doing" data-farm-drone-status></p>
+                            <div class="farm-fleet-meter"><span>Battery</span> <b data-farm-drone-charge></b><div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-drone-fill></div></div></div>
+                            <div class="farm-fleet-meter is-speed"><span>Speed</span> <b data-farm-drone-speed></b><div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-drone-speed-fill></div></div></div>
+                            <dl data-farm-drone-stats></dl>
+                        </div>
+                        <div class="farm-fleet-hero" aria-hidden="true" data-farm-drone-hero>
+                            <svg class="farm-fleet-tile" viewBox="0 0 240 136">
+                                <path class="farm-fleet-side" d="M6 63L120 120L234 63V77L120 134L6 77Z"/>
+                                <path class="farm-fleet-top" d="M120 6L234 63L120 120L6 63Z"/>
+                                <path class="farm-fleet-rows" d="M50 55L164 112M85 38L199 95M35 78L149 21M70 95L184 38"/>
+                                <path class="farm-fleet-weeds" d="M60 66q-3-9-9-11M60 66q0-11 2-15M60 66q4-8 9-9M178 60q-3-9-9-11M178 60q0-11 2-15M178 60q4-8 9-9M118 104q-3-9-9-11M118 104q0-11 2-15M118 104q4-8 9-9M124 32q-3-8-8-9M124 32q0-9 2-13M124 32q4-7 8-8"/>
+                                <path class="farm-fleet-sprouts" d="M56 65v-8q-8 1-8-6q8-1 8 6q0-7 8-6q0 7-8 6M100 65v-8q-8 1-8-6q8-1 8 6q0-7 8-6q0 7-8 6M144 65v-8q-8 1-8-6q8-1 8 6q0-7 8-6q0 7-8 6M188 65v-8q-8 1-8-6q8-1 8 6q0-7 8-6q0 7-8 6"/>
+                                <path class="farm-fleet-grains" d="M46 62h.1M66 74h.1M86 84h.1M108 98h.1M134 98h.1M158 86h.1M176 76h.1M196 62h.1M92 32h.1M118 22h.1M150 34h.1"/>
+                                <ellipse class="farm-fleet-shadow" cx="120" cy="66" rx="42" ry="17"/>
+                            </svg>
+                            <div class="farm-fleet-crops" data-farm-drone-crops></div>
+                            <div class="farm-fleet-drone" data-farm-drone-picture></div>
+                        </div>
+                        <div class="farm-fleet-kit" data-farm-drone-kit>
+                            <ul class="farm-fleet-upgrades" aria-label="Upgrades" data-farm-drone-upgrades></ul>
+                            <h3 id="farm-fleet-paint">Paint</h3>
+                            <ul class="farm-fleet-paints" aria-labelledby="farm-fleet-paint" data-farm-drone-skins></ul>
+                        </div>
+                        <div class="farm-fleet-none" data-farm-drones-none hidden>
+                            <h3>No drones left</h3>
+                            <p>You've sold them all. There are new ones in the Shop whenever you want some company out there again.</p>
+                            <button type="button" class="casino-btn casino-btn-primary" data-farm-drones-shop>See the drones in the Shop</button>
+                        </div>
+                    </div>
+                    <div class="farm-fleet-all" data-farm-drones-all>
+                        <div class="farm-fleet-bar">
+                            <p data-farm-drones-sum></p>
+                            <button type="button" class="casino-btn" data-farm-drones-plan>Open the Drone controller</button>
+                        </div>
+                        <ul class="farm-fleet-teams" aria-label="Choose a drone" data-farm-drones></ul>
                     </div>
                 </div>
-                <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-drone-fill></div></div>
-                <dl class="farm-stats farm-drone-stats" data-farm-drone-stats></dl>
-                <h3 class="farm-popup-subtitle">Upgrades</h3>
-                <ul class="farm-list" data-farm-drone-upgrades></ul>
-                <h3 class="farm-popup-subtitle">Skins</h3>
-                <ul class="farm-fertilisers farm-drone-skins" data-farm-drone-skins></ul>
-                <h3 class="farm-popup-subtitle">Sell</h3>
-                <p data-farm-drone-worth></p>
-                <button type="button" class="casino-btn farm-drone-sell" data-farm-drone-sell></button>
+                <div class="farm-window-foot" data-farm-drone-foot>
+                    <button type="button" class="casino-btn farm-fleet-sell" data-farm-drone-sell></button>
+                    <div class="farm-fleet-tried" aria-hidden="true" data-farm-drone-tried></div>
+                    <div class="farm-fleet-ask" aria-live="polite">
+                        <p class="farm-fleet-asking" data-farm-drone-asking></p>
+                        <p data-farm-drone-ask-text></p>
+                    </div>
+                    <button type="button" class="casino-btn" data-farm-drone-no hidden></button>
+                    <button type="button" class="casino-btn casino-btn-primary" data-farm-drone-yes hidden></button>
+                </div>
             </div>
         </dialog>
 
