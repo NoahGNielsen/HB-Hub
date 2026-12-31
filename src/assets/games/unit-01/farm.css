@@ -4264,7 +4264,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --line: #e4dcc4;
   padding-top: 24px;
   border-top-color: var(--line);
-  background: repeating-linear-gradient(var(--paper) 0 25px, var(--line) 25px 26px);
+  background: repeating-linear-gradient(var(--paper) 0 24px, var(--line) 25px, var(--paper) 26px); /* the line fades in and out over a pixel: with hard edges it jumps a pixel at a time when the page is crooked */
   font-family: "Segoe Script", "Noteworthy", "Comic Sans MS", cursive;
   line-height: 26px;
 }
