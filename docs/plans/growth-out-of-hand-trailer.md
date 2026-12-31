@@ -25,7 +25,7 @@ shot is bigger than the one before it, except once, when something gets out of t
 | 0:09-0:14 | Four close-ups: till, plant, water, harvest. The harvest pop is the last one | none | The real sounds, one for each cut |
 | 0:14-0:20 | The same camera spot, and the farm jumps in size: 4×4, 6×6, 9×9, 12×12. The barn, the silo and Niels's house get repaired from jump to jump | **Grow it.** | The music almost stops at 0:18 |
 | 0:20-0:28 | The first drone takes off exactly on the hit. Then 3, then 10, in different paint jobs, harvesting whole rows | **Let the drones do the work.** | **The music kicks in at 0:20** |
-| 0:28-0:35 | Quick ones, about a second each: 3×3 pumpkins become a giant one, it's harvested, a golden crop is caught, a mole is chased off, a truck is filled, a pie comes out of the kitchen | **Sell it. Ship it. Bake it into pie.** | Each action's own sound on the beat |
+| 0:28-0:35 | Quick ones, about a second each: 3×3 pumpkins become a giant one, it's harvested, a golden crop is caught, a mole is chased off at dusk, a truck is filled, a pie comes out of the kitchen | **Sell it. Ship it. Bake it into pie.** | Each action's own sound on the beat |
 | 0:35-0:41 | The DNA Lab: a crop in the scanner, genes chosen, a new strain made. Then a field of it | **Make crops nobody asked for.** | Music at full |
 | 0:41-0:48 | Cut to night. A strange sprout at the edge of the field. It moves. Then vines over the crops | **One of them got out.** | "Balance" is cut off. "Biolumina" creeps in |
 | 0:48-0:52 | Day again. The android cuts vines with the Shears, drones come in from both sides | none | **"Balance" hits again at 0:48** |
@@ -70,6 +70,17 @@ doesn't need that line, since those who see it are already on the page.
   traffic report shows which one worked.
 
 ## Recording
+
+**How it's done:** `tools/farm-trailer/` makes every shot again from the game's own page and code, on made-up farms, with nothing sent to or fetched
+from the site. `record.py` has how to run it, `shots.js` the farms and the shots, and `titles.py` the captions and the logo. The rest of this part is what
+it goes by.
+
+What had to be different from the first idea, as the game doesn't work that way:
+
+- **The mole comes at dusk.** They only come out once the sun has set, so that shot is just after sunset.
+- **The vines spread faster than in the game.** There they grow every 20 seconds. Here the same turns come right after each other.
+- **Popups are a bit lower than in the game**, so the caption fits under them and doesn't cover the genes.
+- **Whoever is at the fence at night, and their footprints, never come.** The game shows them while there are vines, and they're one of the secrets.
 
 Don't record a real save. Make these farms as test saves in the local preview, so no live data is touched:
 
