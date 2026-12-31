@@ -1,7 +1,7 @@
 """Records the shots of the trailer for Growth out of hand (docs/plans/growth-out-of-hand-trailer.md) from the real game, in headless Brave.
 
     python record.py still SHOT [SHOT ...] [--at SECONDS] [--size 1920x1080]    one picture of each, SECONDS into the shot (half way without it)
-    python record.py clip SHOT [SHOT ...] [--size 1920x1080]                    the whole shot, 60 a second, and its sounds as SHOT.json
+    python record.py clip SHOT [SHOT ...] [--size 1920x1080]                    the whole shot, 60 a second, and its sounds as SHOT.json. SHOT:3 is only its first 3 seconds
       --jobs N     that many at once (4)
       --out DIR    where they go (Videos/growth-out-of-hand-trailer/work)
 
@@ -163,12 +163,15 @@ def open_shot(brave, address, shot, size):
 
 def record(shot, args, address, log, profiles):
     began = time.time()
+    shot, _, only = shot.partition(':')
     profile = profiles.get() # one for each that runs at once
     brave = None
     try:
         brave = Brave(profile, args.size)
         open_shot(brave, address, shot, args.size)
         seconds = brave.run('trailer.shot.seconds')
+        if only:
+            seconds = min(seconds, float(only))
         name = f'{shot}-{args.size[0]}x{args.size[1]}'
         log(f'{name}: open after {time.time() - began:.1f} s')
         step = f'trailer.next({1000 / FPS!r})'
@@ -192,7 +195,7 @@ def record(shot, args, address, log, profiles):
             coder.stdin.close()
             if coder.wait():
                 raise RuntimeError('ffmpeg failed')
-            sounds = brave.run('({from: trailer.from, sounds: trailer.sounds})')
+            sounds = brave.run('({from: trailer.from, sounds: trailer.sounds})') | {'seconds': seconds}
             (args.out / f'{name}.json').write_text(json.dumps(sounds), 'utf-8')
         errors = brave.run('trailer.errors')
         log(f'{name}: done in {time.time() - began:.1f} s' + (f', with errors: {errors}' if errors else ''))

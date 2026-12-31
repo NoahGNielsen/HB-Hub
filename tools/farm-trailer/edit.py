@@ -2,6 +2,8 @@
 
     python edit.py CUT [CUT ...]         records what it needs, and makes them. The cuts are in CUTS
       --size 960x540    how big (each cut has its own size without it). A smaller one is for a quick look
+      --no-text         without the captions and the logo, for putting them on in another program
+      --av1             AV1 in .mkv with the sound uncompressed, for editing on, instead of H.264 in .mp4. Needs an NVIDIA card that can make it
       --again           records the shots again, also when they're there already. Needed when shots.js or the game has changed
 
 The videos end up in Videos/growth-out-of-hand-trailer, with the shots in work/ beside them. What it does is written line by line to edit.log there.
@@ -203,7 +205,7 @@ def save_sound(samples, path):
 
 # ----- The picture
 
-def join(cut, size, work, name_of, sound, path):
+def join(cut, size, work, name_of, sound, path, is_av1):
     """All of it in one go: the shots after each other, the captions over them, and the sound."""
     inputs, graph, joined = [], [], ''
     for n, (shot, start, long) in enumerate(cut['shots']):
@@ -219,13 +221,16 @@ def join(cut, size, work, name_of, sound, path):
         graph.append(f'[{count + n}:v]format=rgba,fade=t=in:d={fade}:alpha=1,setpts=PTS-STARTPTS+{begin}/TB[c{n}]')
         graph.append(f"[p{n}][c{n}]overlay=eof_action=pass:enable='between(t,{begin},{end - 0.5 / FPS})'[p{n + 1}]")
     total = count + len(cut['captions'])
-    graph.append(f'[p{total - count}]format=yuv420p[v]')
+    graph.append(f'[p{total - count}]format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709[v]')
     seconds = sum(long for *_, long in cut['shots'])
     rate = 20 * size[0] * size[1] / (1920 * 1080) # Mbps
+    if is_av1: # as good as it gets, as it's made into another video afterwards. A whole picture each half second makes it easy to move around in
+        how = ['-c:v', 'av1_nvenc', '-preset', 'p7', '-tune', 'hq', '-rc', 'vbr', '-cq', 18, '-b:v', 0, '-spatial-aq', 1, '-g', FPS // 2, '-c:a', 'pcm_s24le', '-ar', RATE]
+    else:
+        how = ['-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-b:v', f'{rate}M', '-maxrate', f'{rate * 1.5}M', '-bufsize', f'{rate * 2}M', '-g', FPS,
+               '-c:a', 'aac', '-b:a', '320k', '-ar', RATE, '-movflags', '+faststart']
     run([FFMPEG, '-y', '-v', 'error', *inputs, '-i', sound, '-filter_complex', ';'.join(graph), '-map', '[v]', '-map', f'{total}:a', '-r', FPS, '-t', seconds,
-         '-c:v', 'libx264', '-preset', 'slow', '-profile:v', 'high', '-b:v', f'{rate}M', '-maxrate', f'{rate * 1.5}M', '-bufsize', f'{rate * 2}M', '-g', FPS,
-         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-         '-c:a', 'aac', '-b:a', '320k', '-ar', RATE, '-movflags', '+faststart', path])
+         *how, '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', path])
 
 
 def make(name, args, log):
@@ -236,13 +241,21 @@ def make(name, args, log):
     work = HOME / 'work' / wide
     work.mkdir(parents=True, exist_ok=True)
     name_of = lambda shot: f'{shot}-{wide}'
-    needed = list(dict.fromkeys(shot for shot, *_ in cut['shots']))
-    if not args.again:
-        needed = [shot for shot in needed if not (work / f'{name_of(shot)}.json').exists()] # it's written last, so then the shot is whole
+    if args.no_text:
+        cut = {**cut, 'captions': []}
+    until = {} # how much of each shot is used
+    for shot, start, long in cut['shots']:
+        until[shot] = max(until.get(shot, 0), start + long)
+    needed = []
+    for shot, seconds in until.items():
+        noted = work / f'{name_of(shot)}.json' # it's written last, so when it's there the shot is whole
+        if args.again or not noted.exists() or json.loads(noted.read_text('utf-8')).get('seconds', 0) < seconds - 0.001:
+            needed.append(f'{shot}:{seconds + 0.05:.2f}')
     if needed:
         log(f'{name}: recording {len(needed)} shots, see {work / "record.log"}')
         run([sys.executable, HERE / 'record.py', 'clip', *needed, '--size', wide, '--jobs', args.jobs, '--out', work])
-    run([sys.executable, HERE / 'titles.py', '--size', wide, '--out', work])
+    if cut['captions']:
+        run([sys.executable, HERE / 'titles.py', '--size', wide, '--out', work])
     log(f'{name}: the pictures are there after {time.time() - began:.0f} s')
     events, seconds = events_of(cut, work, name_of)
     parts = {'effects': lift(cut, play_sounds(cut, events, seconds)), 'music': play_music(cut, seconds), 'wind': blow(cut, seconds)}
@@ -260,8 +273,8 @@ def make(name, args, log):
         if abs(off) < 0.15:
             break
         louder += off
-    path = HOME / f'{name}-{wide}.mp4'
-    join(cut, size, work, name_of, ready, path)
+    path = HOME / f"{name}-{wide}{'-no-text' if args.no_text else ''}.{'mkv' if args.av1 else 'mp4'}"
+    join(cut, size, work, name_of, ready, path, args.av1)
     loud, peak = loudness(path)
     log(f'{name}: {path}, {loud} LUFS, peak {peak} dB, {path.stat().st_size / 1e6:.0f} MB, {time.time() - began:.0f} s')
 
@@ -271,6 +284,8 @@ def main():
     parser.add_argument('cuts', nargs='+', choices=list(CUTS))
     parser.add_argument('--size', type=lambda text: tuple(map(int, text.split('x'))))
     parser.add_argument('--again', action='store_true')
+    parser.add_argument('--no-text', action='store_true')
+    parser.add_argument('--av1', action='store_true')
     parser.add_argument('--jobs', default=10, type=int)
     parser.add_argument('--effects', default=-3, type=float, help='how loud the sound effects are, in dB')
     parser.add_argument('--music', default=-3, type=float, help='how loud the music is, in dB')

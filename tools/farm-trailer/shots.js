@@ -154,6 +154,17 @@
         t.camera(mix(from[0], to[0], part), mix(from[1], to[1], part), from[2] * (to[2] / from[2]) ** part);
     }
 
+    // The close-ups are one long zoom, and so is the farm growing: each shot goes on from where the camera was in the one before. This is when each
+    // one's own start is, in seconds into its zoom. It has to fit the 60 seconds in edit.py: when the shot begins there, less where in it that is
+    const CLOSE_ZOOM = { from: [1.15, 1.2, 146], to: [1.3, 1.45, 191], seconds: 5, begins: { till: -0.1, plant: 1.1, water: 2.3, harvest: 3.6 } };
+    const GROW_ZOOM = { from: [5.1, 4.2, 102], to: [5.1, 4.2, 113], seconds: 6, begins: { grow4: 0, grow6: 1.5, grow9: 3, grow12: 4.5 } };
+
+    /** The camera in a shot that's a part of one of those. */
+    function longZoom(t, ms, { from, to, seconds, begins }) {
+        const part = (begins[t.name] + ms / 1000) / seconds;
+        t.camera(mix(from[0], to[0], part), mix(from[1], to[1], part), from[2] * (to[2] / from[2]) ** part);
+    }
+
     const CLOSE = (setup, cues) => ({ // the four close-ups: a 3x3 field, one tile
         at: DAY, seconds: 2.2, still: 0.75, zoom: 3,
         farm(tools) {
@@ -169,17 +180,16 @@
             cues.before?.(t);
         },
         frame(t, ms) {
-            glide(t, ms, [1.35, 1.4, 178], [1.3, 1.45, 191]);
+            longZoom(t, ms, CLOSE_ZOOM);
             t.cues(ms, cues.does(t));
         },
     });
 
     const SPOT = at(1, 2); // the tile that's worked on in the close-ups
-    const JUMPS = [5.1, 4.2, 113]; // the camera while the farm grows: it doesn't move, so only the farm does
     const jump = (size, chapter, crops, options) => ({
         at: DAY, seconds: 2,
         farm: (tools) => smallFarm(tools, size, chapter, crops, options),
-        frame: (t, ms) => t.camera(...JUMPS.slice(0, 2), JUMPS[2] + ms * 0.002),
+        frame: (t, ms) => longZoom(t, ms, GROW_ZOOM),
     });
 
     /** The lab's strain, and the vines are what became of it. */

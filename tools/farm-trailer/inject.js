@@ -229,6 +229,7 @@
 
     trailer.start = (name) => {
         trailer.shot = TRAILER_SHOTS[name];
+        trailer.name = name;
         if (!trailer.shot) throw new Error(`No shot called ${name}`);
         base = RealDate.parse(trailer.shot.at);
         try {

@@ -22,8 +22,8 @@ shot is bigger than the one before it, except once, when something gets out of t
 | 0:00-0:03 | The finished 60×60 farm by day, drones everywhere, the camera gliding over it | **This got a little out of hand.** | Only drones, many of them |
 | 0:03-0:06 | Hard cut to the 3×3 field. The android stands alone beside it, the broken barn behind | **It started with nine tiles.** | A crow, wind. "Balance" fades in, very quiet |
 | 0:06-0:09 | Niels walks up. His box: "Oh, you're here! I'm Niels, and this is my farm." | (his line is the caption) | His mumbling |
-| 0:09-0:14 | Four close-ups: till, plant, water, harvest. The harvest pop is the last one | none | The real sounds, one for each cut |
-| 0:14-0:20 | The same camera spot, and the farm jumps in size: 4×4, 6×6, 9×9, 12×12. The barn, the silo and Niels's house get repaired from jump to jump | **Grow it.** | The music almost stops at 0:18 |
+| 0:09-0:14 | Four close-ups: till, plant, water, harvest. The harvest pop is the last one. The camera is one long zoom through all four | none | The real sounds, one for each cut |
+| 0:14-0:20 | One long, slow zoom at the same spot, and the farm jumps in size: 4×4, 6×6, 9×9, 12×12. The barn, the silo and Niels's house get repaired from jump to jump | **Grow it.** | The music almost stops at 0:18 |
 | 0:20-0:28 | The first drone takes off exactly on the hit. Then 3, then 10, in different paint jobs, harvesting whole rows | **Let the drones do the work.** | **The music kicks in at 0:20** |
 | 0:28-0:35 | Quick ones, about a second each: 3×3 pumpkins become a giant one, it's harvested, a golden crop is caught, a mole is chased off at dusk, a truck is filled, a pie comes out of the kitchen | **Sell it. Ship it. Bake it into pie.** | Each action's own sound on the beat |
 | 0:35-0:41 | The DNA Lab: a crop in the scanner, genes chosen, a new strain made. Then a field of it | **Make crops nobody asked for.** | Music at full |
@@ -72,8 +72,11 @@ doesn't need that line, since those who see it are already on the page.
 ## Recording
 
 **How it's done:** `tools/farm-trailer/` makes every shot again from the game's own page and code, on made-up farms, with nothing sent to or fetched
-from the site. `record.py` has how to run it, `shots.js` the farms and the shots, and `titles.py` the captions and the logo. The rest of this part is what
+from the site. `edit.py` has how to run it, `record.py` records the shots, `shots.js` the farms and the shots, and `titles.py` the captions and the logo. The rest of this part is what
 it goes by.
+
+The 60 seconds are also made in 4K without the captions and the logo (`edit.py trailer-60 --size 3840x2160 --no-text --av1`), as those are put on in a
+video program.
 
 What had to be different from the first idea, as the game doesn't work that way:
 
