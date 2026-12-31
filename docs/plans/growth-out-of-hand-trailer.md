@@ -78,7 +78,7 @@ it goes by.
 What had to be different from the first idea, as the game doesn't work that way:
 
 - **The mole comes at dusk.** They only come out once the sun has set, so that shot is just after sunset.
-- **The vines spread faster than in the game.** There they grow every 20 seconds. Here the same turns come right after each other.
+- **The vines spread faster than in the game.** There they grow every 20 seconds. Here they come one tile after another, in the same order.
 - **Popups are a bit lower than in the game**, so the caption fits under them and doesn't cover the genes.
 - **Whoever is at the fence at night, and their footprints, never come.** The game shows them while there are vines, and they're one of the secrets.
 

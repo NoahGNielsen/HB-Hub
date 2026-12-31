@@ -74,6 +74,7 @@
         return drone;
     }
 
+    const NIELS_MS = 333; // his box opens 833 ms after the farm is ready
     const FIELDS = ['corn', 'pumpkin', 'cabbage', 'tomato', 'wheat', 'chili', 'carrot', 'radish', 'lettuce'];
 
     /** The finished farm: 60x60 with fields of 9x9 between grass paths, greenhouses, turbines, panels and as many drones as there are. */
@@ -87,7 +88,7 @@
             }
             const patch = Math.floor(col / 10) + Math.floor(row / 10) * 6;
             const crop = FIELDS[(patch * 4 + Math.floor(row / 10)) % FIELDS.length];
-            const isRipe = crop === 'pumpkin' || luck(Math.floor(col / 3), Math.floor(row / 3) + patch) < 0.82;
+            const isRipe = crop === 'pumpkin' || (row >= 30 && row < 40 && col >= 20 && col < 40) || luck(Math.floor(col / 3), Math.floor(row / 3) + patch) < 0.82;
             plant(s, R, at(col, row), crop, isRipe ? 1 : 0.6);
         }
         const clear = (col, row, wide) => { for (let y = 0; y < wide; y++) for (let x = 0; x < wide; x++) Object.assign(s.tiles[at(col + x, row + y)], { crop: null, tilled: false }); };
@@ -154,7 +155,7 @@
     }
 
     const CLOSE = (setup, cues) => ({ // the four close-ups: a 3x3 field, one tile
-        at: DAY, seconds: 1.5, zoom: 3,
+        at: DAY, seconds: 2.2, still: 0.75, zoom: 3,
         farm(tools) {
             const s = farmOf(tools, { size: [3, 3], chapter: 1, coins: 12, bought: { land: 0 } });
             s.seeds.wheat = 20;
@@ -214,6 +215,21 @@
         R.advance(s, s.time + 2);
     }
 
+    /** Takes the vines off the field again but for the first ones, so they can come one tile at a time in the shot, in the order they grew. */
+    function takeOff(t, kept) {
+        const { tiles, vines } = t.state;
+        t.grown = vines.on.slice(kept).map((i) => [i, tiles[i]]);
+        for (const [i, tile] of t.grown) tiles[i] = tile.vine.under;
+        vines.on = vines.on.slice(0, kept);
+    }
+
+    /** The cues that bring them back. when(n): how far into the shot the nth comes, in ms. */
+    const putBack = (t, when) => t.grown.map(([i, tile], n) => [when(n), () => {
+        tile.vine.at = t.state.time;
+        t.state.tiles[i] = tile;
+        t.state.vines.on.push(i);
+    }]);
+
     const spotOf = (i) => [i % STRIDE, Math.floor(i / STRIDE)];
 
     // ----- The shots
@@ -236,7 +252,7 @@
             farm({ R, now }) { return R.newState(7, now); }, // a new game
             setup(t) {
                 t.camera(1.4, 1.2, 150);
-                t.pass(9000, () => !document.querySelector('[data-farm-talk]').hidden);
+                t.pass(NIELS_MS); // he's on his way, and his box opens half a second into the shot
             },
             frame: (t) => t.camera(1.4, 1.2, 150),
         },
@@ -309,7 +325,7 @@
             },
             frame(t, ms) {
                 glide(t, ms, [6.7, 6.9, 158], [6.7, 6.7, 178]);
-                t.cues(ms, [[2300, () => t.tap(at(7, 8))]]);
+                t.cues(ms, [[2050, () => t.tap(at(7, 8))]]);
             },
         },
         golden: {
@@ -407,7 +423,7 @@
                     row.querySelector('[data-by="1"]').click();
                 };
                 const { titan, speed } = t.CONFIG.genes;
-                t.cues(ms, [[500, more(titan.name)], [950, more(titan.name)], [1400, more(titan.name)], [1900, more(speed.name)], [2700, () => t.press('[data-farm-lab-make]')]]);
+                t.cues(ms, [[500, more(titan.name)], [1000, more(titan.name)], [1500, more(titan.name)], [2000, more(speed.name)], [3000, () => t.press('[data-farm-lab-make]')]]);
             },
         },
         strain: { // and a field of it
@@ -429,34 +445,27 @@
         sprout: { // 0:41 night, and something comes up at the edge
             at: NIGHT, seconds: 5, still: 2.6, zoom: 2.2,
             farm: (tools) => vineFarm(tools, 18, 1, ['carrot', 'wheat', 'cabbage', 'wheat', 'carrot', 'cabbage']),
-            setup(t) { // the game's first turn is all here at once. It's taken off again, and comes one tile at a time, in the order it grew
-                const { tiles, vines } = t.state;
-                t.grown = vines.on.map((i) => [i, tiles[i]]);
-                for (const [i, tile] of t.grown) tiles[i] = tile.vine.under;
-                vines.on = [];
+            setup(t) {
+                takeOff(t, 0);
                 t.walk(at(t.root[0] + 5, 12));
             },
             frame(t, ms) {
                 const [col, row] = t.root;
                 glide(t, ms, [col + 0.3, row - 0.9, 150], [col + 0.3, row - 1.1, 186]);
-                t.cues(ms, t.grown.map(([i, tile], n) => [n === 0 ? 500 : 1500 + 900 * Math.log2(n), () => { // slow, and then faster and faster
-                    tile.vine.at = t.state.time;
-                    t.state.tiles[i] = tile;
-                    t.state.vines.on.push(i);
-                }]));
+                t.cues(ms, putBack(t, (n) => (n === 0 ? 500 : 1500 + 900 * Math.log2(n)))); // slow, and then faster and faster
             },
         },
         vines: { // and then they're everywhere
-            at: '2027-06-01T20:28:00Z', seconds: 4.5, zoom: 1.6,
-            farm: (tools) => vineFarm(tools, 26, 1, ['cabbage', 'wheat', 'cabbage', 'radish']),
-            setup: (t) => t.walk(at(t.root[0] + 1, t.root[1] - 7)),
-            frame(t, ms) { // 20 seconds between each turn in the game, and a seventh of one here
+            at: '2027-06-01T20:22:00Z', seconds: 4.5, zoom: 1.6,
+            farm: (tools) => vineFarm(tools, 26, 40, ['cabbage', 'wheat', 'cabbage', 'radish']),
+            setup(t) {
+                takeOff(t, 9);
+                t.walk(at(t.root[0] + 2, t.root[1] - 5));
+            },
+            frame(t, ms) { // in the game this takes some minutes, a turn every 20 seconds
                 const [col, row] = t.root;
-                glide(t, ms, [col, row - 4, 118], [col, row - 5, 96]);
-                t.cues(ms, Array.from({ length: 28 }, (_, n) => [n * 140, () => {
-                    spreadNow(t.state, t.R);
-                    t.state.vines.next = t.state.time + 1e9;
-                }]));
+                glide(t, ms, [col + 1, row - 3.2, 158], [col + 0.5, row - 4, 122]);
+                t.cues(ms, putBack(t, (n) => 3300 * (n / t.grown.length) ** 0.62));
             },
         },
         cut: { // 0:48 day again
@@ -483,7 +492,7 @@
             farm: (tools) => bigFarm(tools, { middle: [26, 28] }),
             setup: (t) => { t.walk(at(26, 29)); },
             frame(t, ms) {
-                const part = ease(ms / 5200);
+                const part = ease(ms / 5000);
                 t.camera(mix(26, 30, part), mix(29, 29, part), 190 * (28.5 / 190) ** part);
             },
         },
