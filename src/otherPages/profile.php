@@ -154,13 +154,17 @@ $profileDescription = $profileBio !== ''
     : profileText('The profile of ' . $profile['userName'] . ' on HB Hub.', 'Se profilen for ' . $profile['userName']
         . ' på HB Hub, chat- og spilsiden lavet af og for elever på HANSENBERG Tekniske Gymnasium (HTX) i Kolding.');
 $profileCanonicalUrl = PROFILE_SITE . hbHubProfileUrl((int) $profile['userId']);
+// Google wants a time and a time zone in the structured data's dates, not only the day. Visitors shouldn't see exactly
+// when someone was on the site, so it's always midnight (Danish time) on that day.
+$profileIsoDay = static fn (string $timestamp): string
+    => (new DateTimeImmutable(substr($timestamp, 0, 10), new DateTimeZone('Europe/Copenhagen')))->format(DATE_ATOM);
 // https://developers.google.com/search/docs/appearance/structured-data/profile-page
 $profileStructuredData = json_encode([
     '@context' => 'https://schema.org',
     '@type' => 'ProfilePage',
     'url' => $profileCanonicalUrl,
-    'dateCreated' => date('Y-m-d', strtotime($profile['userCreatedTimestamp'])),
-    'dateModified' => date('Y-m-d', strtotime($profile['userProfileChangedTimestamp'] ?? $profile['userCreatedTimestamp'])),
+    'dateCreated' => $profileIsoDay($profile['userCreatedTimestamp']),
+    'dateModified' => $profileIsoDay($profile['userProfileChangedTimestamp'] ?? $profile['userCreatedTimestamp']),
     'mainEntity' => [
         '@type' => 'Person',
         'name' => $profile['userName'],
