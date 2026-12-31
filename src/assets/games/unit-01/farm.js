@@ -2264,6 +2264,7 @@
 
     const PLANT_BIG = 7.4; // how big the icons, 32 by 32, are in the scanner
     const PLANT_WIDE = { squash: 0.68, vineBerry: 0.8, cabbage: 0.9, carrot: 0.9 }; // and how much of that those are that wouldn't fit in the ring
+    const PLANT_STEMS = ['wheat', 'corn', 'tomato', 'vanilla']; // those that stand on a stem, with the heap of soil in front of its end. The others lie on top of it
 
     /**
      * Draws a crop in that <g>. Its icon is cut off at the edges, which shows when it's this big, so what's in it is put here instead, once the file is here.
@@ -2291,6 +2292,9 @@
         drawPlant(plant, crop);
         const at = `translate(170 324) scale(${(PLANT_BIG * (PLANT_WIDE[crop] ?? 1) * (0.3 + 0.7 * grown)).toFixed(2)}) translate(-16 -27.52)`; // where the plants stand in their icons
         if (plant.getAttribute('transform') !== at) plant.setAttribute('transform', at);
+        const mound = find(`lab-${part}-mound`);
+        const isStem = PLANT_STEMS.includes(crop);
+        if (isStem !== (plant.nextElementSibling === mound)) plant[isStem ? 'after' : 'before'](mound);
         const scanner = find(`lab-${part}-scanner`);
         scanner.classList.toggle('is-planted', crop !== '');
         scanner.classList.toggle('is-working', isWorking);
