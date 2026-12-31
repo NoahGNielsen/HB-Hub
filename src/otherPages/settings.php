@@ -11,8 +11,9 @@
 //   The banner (colors, or a picture that takes tickets), the status and the education badge are assets/php/profile.php.
 //   settings.js turns a banner picture into JPEG XL before the form is sent, as only that is taken, and adds a small PNG
 //   check copy of it (bannerCheck), so a banner on the banned list (or a similar copy) bans the account too.
-// - Profile visibility (#visibility): whether visitors and search engines can see the profile (profileVisibility, public
-//   by default, HBHUB_PROFILE_VISIBILITIES in assets/php/userSettings.php)
+//   Name, class and bio also has Profile visibility (#visibility, a form of its own): whether visitors and search
+//   engines can see the profile (profileVisibility, public by default, HBHUB_PROFILE_VISIBILITIES in
+//   assets/php/userSettings.php)
 // Preferences
 // - Notifications (#notifications): a browser notification and/or a sound for new messages while the site is open
 //   (assets/js/notifications.js, assets/js/messageSound.js)
@@ -742,7 +743,6 @@ function settingsIcon(string $name): string
         'look' => 'image',
         'profile' => 'id-card',
         'status' => 'bubble',
-        'visibility' => 'lock',
         'notifications' => 'bell',
         'block' => 'dice',
         'improve' => 'chart',
@@ -845,7 +845,6 @@ $settingsDeviceCount = count($settingsDevices);
                     <?= settingsRow('look', 'look', 'Picture and banner', ['picture' => 'Picture banner', 'gif' => 'GIF banner'][$settingsValues['bannerType']] ?? 'Color banner', 'look') ?>
                     <?= settingsRow('profile', 'profile', 'Name, class and bio', $settingsClassSummary, 'profile') ?>
                     <?= settingsRow('status', 'status', 'Status', $settingsStatusSummary !== '' ? $settingsStatusSummary : 'None', 'statusRow') ?>
-                    <?= settingsRow('visibility', 'visibility', 'Profile visibility', HBHUB_PROFILE_VISIBILITIES[$settingsVisibility], 'visibility') ?>
                 </ul>
 
                 <h2 class="settings-list-heading">Preferences</h2>
@@ -1100,7 +1099,7 @@ $settingsDeviceCount = count($settingsDevices);
 
                 <!-- Name, class and bio -->
                 <section class="card settings-card settings-panel" id="profile" aria-labelledby="settings-profile-heading" data-settings-panel>
-                    <?= settingsPanelHead('profile', 'Name, class and bio', 'How everyone else sees you on HB Hub.', true) ?>
+                    <?= settingsPanelHead('profile', 'Name, class and bio', 'How everyone else sees you on HB Hub, and who can open your profile.', true) ?>
                     <?= settingsErrorSlot($settingsErrors, 'profile') ?>
 
                     <div class="settings-group">
@@ -1174,6 +1173,33 @@ $settingsDeviceCount = count($settingsDevices);
                     </div>
                     <?php endif; ?>
 
+                    <!-- Profile visibility (hbHubProfileVisibility() in assets/php/userSettings.php): who can open the
+                         profile. Belongs to its own form, #settings-visibility further down. -->
+                    <div class="settings-group" id="visibility">
+                        <fieldset class="settings-choices" form="settings-visibility" aria-describedby="settings-visibility-hint">
+                            <legend class="settings-label">Profile visibility</legend>
+                            <?php foreach ([
+                                'public' => 'Anyone can open it, also without an account, and search engines like Google can show it.',
+                                'noindex' => 'Anyone can still open it, also without an account, but search engines are told to leave it out.',
+                                'login' => 'Only people who are logged in can open it. Everyone else is sent to the login page.',
+                            ] as $visibility => $description): ?>
+                                <label class="settings-choice">
+                                    <input type="radio" name="profileVisibility" value="<?= $visibility ?>" form="settings-visibility"<?= $settingsVisibility === $visibility ? ' checked' : '' ?>>
+                                    <span class="settings-choice-text">
+                                        <span><?= htmlspecialchars(HBHUB_PROFILE_VISIBILITIES[$visibility]) ?></span>
+                                        <span class="settings-choice-hint"><?= htmlspecialchars($description) ?></span>
+                                    </span>
+                                </label>
+                            <?php endforeach; ?>
+                            <?= settingsErrorSlot($settingsErrors, 'visibility') ?>
+                        </fieldset>
+                        <p class="settings-hint" id="settings-visibility-hint">
+                            People without an account never see your class, your Discord username or when you were last online. If a
+                            search engine has already found your profile, it can take some weeks before it's gone from there.
+                        </p>
+                        <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary" form="settings-visibility">Save visibility</button></div></noscript>
+                    </div>
+
                     <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save profile</button></div></noscript>
                 </section>
 
@@ -1216,35 +1242,12 @@ $settingsDeviceCount = count($settingsDevices);
                 </form>
             <?php endif; ?>
 
-            <!-- Profile visibility (hbHubProfileVisibility() in assets/php/userSettings.php): who can open the profile -->
-            <section class="card settings-card settings-panel" id="visibility" aria-labelledby="settings-visibility-heading" data-settings-panel>
-                <?= settingsPanelHead('visibility', 'Profile visibility', 'Who can open your profile.', true) ?>
-                <form action="/settings#visibility" method="post" data-autosave>
-                    <input type="hidden" name="action" value="visibility">
-                    <fieldset class="settings-choices" aria-describedby="settings-visibility-hint">
-                        <legend class="settings-label">Your profile is</legend>
-                        <?php foreach ([
-                            'public' => 'Anyone can open it, also without an account, and search engines like Google can show it.',
-                            'noindex' => 'Anyone can still open it, also without an account, but search engines are told to leave it out.',
-                            'login' => 'Only people who are logged in can open it. Everyone else is sent to the login page.',
-                        ] as $visibility => $description): ?>
-                            <label class="settings-choice">
-                                <input type="radio" name="profileVisibility" value="<?= $visibility ?>"<?= $settingsVisibility === $visibility ? ' checked' : '' ?>>
-                                <span class="settings-choice-text">
-                                    <span data-choice-label><?= htmlspecialchars(HBHUB_PROFILE_VISIBILITIES[$visibility]) ?></span>
-                                    <span class="settings-choice-hint"><?= htmlspecialchars($description) ?></span>
-                                </span>
-                            </label>
-                        <?php endforeach; ?>
-                    </fieldset>
-                    <p class="settings-hint" id="settings-visibility-hint">
-                        People without an account never see your class, your Discord username or when you were last online. If a
-                        search engine has already found your profile, it can take some weeks before it's gone from there.
-                    </p>
-                    <?= settingsErrorSlot($settingsErrors, 'visibility') ?>
-                    <noscript><div class="settings-actions"><button type="submit" class="btn btn-compact btn-primary">Save</button></div></noscript>
-                </form>
-            </section>
+            <!-- Profile visibility's own form. Its fields are in the Name, class and bio panel (form="settings-visibility"),
+                 which is inside the profile form, and a form can't be inside another one. It isn't sent with the profile,
+                 so saving a bio from an old tab can't change who can see the profile. -->
+            <form id="settings-visibility" action="/settings#visibility" method="post" data-autosave hidden>
+                <input type="hidden" name="action" value="visibility">
+            </form>
 
             <!-- Notifications -->
             <section class="card settings-card settings-panel" id="notifications" aria-labelledby="settings-notifications-heading" data-settings-panel>

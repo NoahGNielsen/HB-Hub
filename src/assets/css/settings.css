@@ -1427,7 +1427,11 @@
 
 .settings-panel {
   display: none;
-  /* Clear of the fixed top bar when the address jumps to it */
+}
+
+/* Clear of the fixed top bar when the address jumps to a panel, or to a part of one (#visibility) */
+.settings-panel,
+.settings-group[id] {
   scroll-margin-top: calc(var(--nav-top-h) + var(--space-6));
 }
 

@@ -89,11 +89,10 @@
         // Where the form goes. Not form.action, as every form here has an <input name="action">, which that gives
         // instead (and fetch() would then post to "/[object HTMLInputElement]"). The #card part is dropped by fetch.
         const url = form.getAttribute('action');
-        // The profile form holds its three panels, the others sit in theirs
-        const states = [
-            ...form.querySelectorAll('[data-save-state]'),
-            ...(form.closest('[data-settings-panel]')?.querySelectorAll('[data-save-state]') ?? []),
-        ];
+        // Every panel with one of the form's fields in it: three for the profile form, one for the others. Asked of the
+        // fields, as Profile visibility's are in a panel its form isn't in (form="settings-visibility").
+        const panels = new Set([...form.elements].map((field) => field.closest('[data-settings-panel]')));
+        const states = [...panels].flatMap((panel) => [...(panel?.querySelectorAll('[data-save-state]') ?? [])]);
         let timer = 0;
         let sending = false;
         let again = false; // changed while sending or busy, so it's sent again after
@@ -161,7 +160,9 @@
                 for (const input of form.querySelectorAll('input[type="file"]')) {
                     if (input.files[0] && sentFiles.includes(input.files[0])) input.value = '';
                 }
-                for (const slot of form.querySelectorAll('[data-error-for]')) {
+                // In the form, or in a <fieldset form="..."> of it that's somewhere else
+                const slots = [form, ...form.elements].flatMap((part) => [...part.querySelectorAll('[data-error-for]')]);
+                for (const slot of slots) {
                     const message = answer.errors?.[slot.dataset.errorFor] ?? '';
                     slot.textContent = message;
                     slot.hidden = message === '';
@@ -176,10 +177,13 @@
             if (again) send();
         }
 
-        form.addEventListener('input', (event) => {
+        // Heard on the document and matched by the field's form, as a field can be outside its form or inside another one
+        document.addEventListener('input', (event) => {
+            if (event.target.form !== form) return;
             if (isTyped(event.target) && !event.target.matches('[data-save-on-change]')) schedule(SAVE_DELAY);
         });
-        form.addEventListener('change', (event) => {
+        document.addEventListener('change', (event) => {
+            if (event.target.form !== form) return;
             if (event.target.matches('[data-banner-input], [data-banner-check]')) return; // the banner says when it's ready
             schedule(0);
         });
@@ -228,8 +232,6 @@
             const status = `${statusEmoji.value} ${statusText.value.replace(/\n/g, ' ')}`.trim();
             setSummary('status', status);
             setSummary('statusRow', status, 'None');
-        } else if (action === 'visibility') {
-            setSummary('visibility', form.querySelector('input[name="profileVisibility"]:checked')?.closest('label').querySelector('[data-choice-label]').textContent);
         } else if (action === 'notifications') {
             const on = form.elements.notifications.checked;
             const sound = form.elements.notificationSound.checked;

@@ -14,7 +14,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
 ?>
                     <section id="profile" aria-labelledby="docs-profile">
                         <h2 id="docs-profile">Din profil</h2>
-                        <p>Din profil er sådan, alle andre ser dig. Gruppen <strong>Profile</strong> under indstillinger ændrer den, i <strong>Picture and banner</strong>, <strong>Name, class and bio</strong> og <strong>Status</strong>, og <strong>Profile visibility</strong> bestemmer, <a href="#visibility">hvem der kan se den</a>:</p>
+                        <p>Din profil er sådan, alle andre ser dig. Gruppen <strong>Profile</strong> under indstillinger ændrer den, i <strong>Picture and banner</strong>, <strong>Name, class and bio</strong> og <strong>Status</strong>, og under <strong>Name, class and bio</strong> bestemmer <strong>Profile visibility</strong> også, <a href="#visibility">hvem der kan se den</a>:</p>
                         <ul>
                             <li><strong>Picture</strong>: en PNG, JPEG, GIF eller WebP. Den bliver vist ved dine beskeder, i chatlisten og på ranglisterne.</li>
                             <li><strong>Name</strong>: det, alle ser dig som, og det, du logger ind med.</li>
@@ -40,7 +40,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
                         <p>
                             Din profil er offentlig, medmindre du vælger andet, så den også kan åbnes uden en konto. Uden en konto ser man
                             aldrig din klasse, dit Discord-brugernavn, eller hvornår du sidst var online. Vælg selv under
-                            <strong>Profile visibility</strong> i gruppen <strong>Profile</strong>:
+                            <strong>Profile visibility</strong> nederst i <strong>Name, class and bio</strong>:
                         </p>
                         <ul>
                             <li><strong>Public</strong>: alle kan åbne den, og søgemaskiner som Google kan vise den.</li>
