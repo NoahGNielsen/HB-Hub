@@ -11,7 +11,7 @@
 // - hbHubGamesHomeLive(): for the multiplayer games, how many public games are waiting for players and how many
 //   people sit at a game right now. Only numbers, never who.
 // - hbHubGamesHomeBests(): the user's own best in each game played alone, whether or not it's on a leaderboard, and
-//   their Ore Mining Inc. ore a second.
+//   their Ore Mining Inc. ore a second and which chapter of Growth out of hand they're in.
 // The rooms' state holds hidden things (everyone's hand in UNO, the cards' order in Matador), so only what the user
 // can see in the game anyway comes out of it: whose turn it is, how many play and the round.
 require_once __DIR__ . '/../database.php';
@@ -47,8 +47,8 @@ const HBHUB_GAMES_HOME_GROUPS = [
 // public game goes first, hbHubGamesHomeSection()). The key is the game's skin in games.css (games-skin-<key>)
 // and its drawing in HBHUB_GAMES_HOME_ART. players: the tag on a multiplayer game's tile. short: what it is in a few
 // words, under its name. beta: shows the Beta badge. foot: what the bottom of the tile says instead of "No best yet",
-// for a game that never has a best (Solitaire, Doom and Pengeby keep no scores), or '' for no bottom at all. cover: a picture
-// (under the web root) that fills the tile's cover instead of its drawing, for a game with real art of its own (Doom's
+// for a game that never has a best (Solitaire, Doom and Pengeby keep no scores), or '' for no bottom at all
+// (Growth out of hand, until there's a chapter to show). cover: a picture (under the web root) that fills the tile's cover instead of its drawing, for a game with real art of its own (Doom's
 // box, Pengeby's front page, Growth out of hand's farm); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
     'unit01' => [ // being built. Its cover is a drawn farm with a copy of its logo (growthOutOfHandLogo.svg) in it
@@ -555,24 +555,35 @@ function hbHubGamesHomePuzzle(string $game, ?array $current, array $levels, call
 }
 
 /**
- * The user's farm in Growth out of hand, with the chapter they're in, or that it's in Free play. A save from before there were chapters has none
- * until the game is opened again.
+ * How far the user's farm in Growth out of hand is, or null when they have none: the chapter they're in, and whether it's in
+ * Free play, which has no chapters. The chapter is one more than there are after the last, and 0 in a save from before
+ * there were chapters, until the game is opened again.
+ *
+ * @return array{chapter: int, isFree: bool}|null
  */
-function hbHubGamesHomeFarm(PDO $db, int $userId): array
+function hbHubGamesHomeFarmChapter(PDO $db, int $userId): ?array
 {
     // Only those two, as the whole farm is a lot of JSON
     $statement = $db->prepare('SELECT saveState->>\'$.chapter\', saveState->>\'$.mode\' FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
     $statement->execute([$userId]);
     $row = $statement->fetch(PDO::FETCH_NUM);
-    if (!$row) {
+    return $row ? ['chapter' => (int) $row[0], 'isFree' => $row[1] === 'free'] : null;
+}
+
+/**
+ * The user's farm in Growth out of hand, with the chapter they're in, or that it's in Free play.
+ */
+function hbHubGamesHomeFarm(PDO $db, int $userId): array
+{
+    $farm = hbHubGamesHomeFarmChapter($db, $userId);
+    if ($farm === null) {
         return [];
     }
-    [$chapter, $mode] = $row;
     $detail = match (true) {
-        $mode === 'free' => 'Free play',
-        (int) $chapter < 1 => 'Your farm',
-        (int) $chapter > count(HBHUB_FARM_CHAPTERS) => 'All chapters done', // one more than there are after the last
-        default => 'Chapter ' . (int) $chapter,
+        $farm['isFree'] => 'Free play',
+        $farm['chapter'] < 1 => 'Your farm',
+        $farm['chapter'] > count(HBHUB_FARM_CHAPTERS) => 'All chapters done',
+        default => 'Chapter ' . $farm['chapter'],
     };
     return [hbHubGamesHomePiece('unit01', HBHUB_GAMES_HOME_GAMES['unit01']['href'], $detail, 'Saved game')];
 }
@@ -661,7 +672,8 @@ function hbHubGamesHomeLive(PDO $db): array
 
 /**
  * The user's own best in each game played alone: [key => ['label' => what it is, 'value' => the best]], or null for a
- * game they have no best in yet. Ore Mining Inc.'s is its ore a second. A game that has levels shows the hardest one they've done.
+ * game they have no best in yet. Ore Mining Inc.'s is its ore a second, and Growth out of hand's
+ * the chapter they're in. A game that has levels shows the hardest one they've done.
  *
  * @return array<string, ?array{label: string, value: string}>
  */
@@ -731,6 +743,16 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
     // Ore Mining Inc.: how fast their company mines
     $perSecond = hbHubGamesHomeMiner($db, $userId);
     $bests['miner'] = $perSecond !== null ? ['label' => 'Ore a second', 'value' => $perSecond] : null;
+
+    // Growth out of hand: the chapter they're in
+    $farm = hbHubGamesHomeFarmChapter($db, $userId);
+    $bests['unit01'] = match (true) {
+        $farm === null => null,
+        $farm['isFree'] => ['label' => 'Mode', 'value' => 'Free play'],
+        $farm['chapter'] < 1 => null,
+        $farm['chapter'] > count(HBHUB_FARM_CHAPTERS) => ['label' => 'Chapters', 'value' => 'All done'],
+        default => ['label' => 'Chapter', 'value' => (string) $farm['chapter']],
+    };
 
     return $bests;
 }
