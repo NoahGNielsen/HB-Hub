@@ -1634,6 +1634,7 @@ function hbHubFarmIcon(string $name): string
 /**
  * The scanner in the middle of the DNA Lab, one for each of its tabs ($part: "research", "new" or "strains"): a trough of soil, with an arch over it
  * and a ring around what grows there. Only decoration. farm.js puts the crop (-plant) or the strand (-shoot) in the soil, and lets it work.
+ * The little heap of soil (-mound) is in front of the strand but behind the crop, except for the crops farm.js moves it in front of (PLANT_STEMS).
  */
 function hbHubFarmScanner(string $part): string
 {
@@ -1647,10 +1648,12 @@ function hbHubFarmScanner(string $part): string
             <path d="M82 306Q170 288 258 306M60 318Q170 298 280 318M84 332Q170 312 256 332" fill="none" stroke="#85592f" stroke-width="5" stroke-linecap="round"/>
             <g class="farm-scan-ring"><path d="M34 222A136 24 0 0 1 306 222" fill="none" stroke="#4fae97" stroke-width="7"/></g>
             <ellipse cx="170" cy="324" rx="44" ry="10" fill="#6f4a2c"/>
-            <g data-farm-lab-{$part}-plant></g>
             <g transform="translate(170 308)" data-farm-lab-{$part}-shoot></g>
-            <path d="M128 330Q140 315 156 320Q170 309 185 320Q202 316 212 330Q170 342 128 330Z" fill="#8a5c38"/>
-            <path d="M142 325Q150 319 157 323M178 322Q188 319 196 325" fill="none" stroke="#b98659" stroke-width="4" stroke-linecap="round"/>
+            <g data-farm-lab-{$part}-mound>
+                <path d="M128 330Q140 315 156 320Q170 309 185 320Q202 316 212 330Q170 342 128 330Z" fill="#8a5c38"/>
+                <path d="M142 325Q150 319 157 323M178 322Q188 319 196 325" fill="none" stroke="#b98659" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g data-farm-lab-{$part}-plant></g>
             <path d="M50 318A120 27 0 0 0 290 318V366Q290 392 260 392H80Q50 392 50 366Z" fill="#5b3d28"/>
             <path d="M50 356Q110 344 170 357T290 354V366Q290 392 260 392H80Q50 392 50 366Z" fill="#432c1d"/>
             <g class="farm-scan-roots" fill="none" stroke="#e0c49a" stroke-width="3.500" stroke-linecap="round"><path d="M170 341Q168 356 172 376M168 350Q150 354 142 370M171 354Q190 356 200 371M147 361Q136 360 128 366M194 361Q206 360 212 364"/></g>
