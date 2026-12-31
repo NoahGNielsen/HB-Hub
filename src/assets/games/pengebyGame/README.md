@@ -52,8 +52,9 @@ None of the game's own code. Only:
 - PixiJS draws without a graphics card too: `pengebyFrame.js` sets its `FAIL_IF_MAJOR_PERFORMANCE_CAVEAT` setting to
   false before the game starts. It's true by default, which stopped the game on an empty blue screen in browsers with
   graphics acceleration off. With no WebGL at all the game isn't started, and the page says why.
-- One line of PixiJS (`pixi.js`, in the URL polyfill's `urlFormat()`): every `#` in an address's query is escaped, not just
-  the first, which GitHub's code scanning flagged (`js/incomplete-sanitization`). Do it again if the file is replaced.
+- Two lines of PixiJS (`pixi.js`, in the URL polyfill's `Url.prototype.format()`), which GitHub's code scanning flagged
+  (`js/incomplete-sanitization`): every `#` in an address's query is escaped, and every `%3A` in its `user:password` part
+  is turned back into `:`, not just the first. Do it again if the file is replaced.
 
 ## What's missing
 
