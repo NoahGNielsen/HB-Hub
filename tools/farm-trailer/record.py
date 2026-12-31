@@ -235,7 +235,7 @@ def main():
     for n in range(args.jobs):
         profiles.put(str(n + 1))
     with ThreadPoolExecutor(args.jobs) as pool:
-        went = list(pool.map(lambda shot: record(shot, args, address, log, profiles), args.shots))
+        went = list(pool.map(lambda shot: record(shot, args, address, log, profiles) or record(shot, args, address, log, profiles), args.shots)) # a Brave can get stuck on a busy PC, so each has a second try
     server.shutdown()
     left = sweep(args.jobs)
     log(f'{sum(went)} of {len(went)} went well' + (f', stopped {left} processes that were left' if left else ''))
