@@ -3294,7 +3294,7 @@ var PIXI = (function(exports) {
         pathname = pathname.replace(/[?#]/g, function(match) {
             return encodeURIComponent(match);
         });
-        search = search.replace('#', '%23');
+        search = search.replace(/#/g, '%23');
 
         return protocol + host + pathname + search + hash;
     };

@@ -279,7 +279,7 @@ $creditsDesigners = count(array_unique(array_column(HBHUB_CREDITS_ICONS, 'by')))
                     <p>
                         Af Mat Groves, Chad Engler og bidragydere. 2D-biblioteket, som Pengeby bliver tegnet med, med
                         pixi-sound til lyden, pixi-filters til effekterne og @pixi/unsafe-eval, så det kan køre under HB Hubs
-                        sikkerhedsregler.
+                        sikkerhedsregler. HB Hub har rettet én linje i PixiJS, så alle #-tegn i en adresses søgedel bliver kodet.
                     </p>
                     <p class="credits-license">MIT-licens</p>
                 </div>
