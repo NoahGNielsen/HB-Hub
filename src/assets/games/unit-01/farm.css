@@ -12,7 +12,7 @@
   /* The game's own mouse cursors, with the pixel that points, and the normal ones for a browser that can't show them */
   --farm-arrow: url("/assets/games/unit-01/cursorArrow.svg") 3 2, default;
   --farm-point: url("/assets/games/unit-01/cursorHand.svg") 12 2, pointer;
-  --farm-grab: url("/assets/games/unit-01/cursorGrab.svg") 12 2, grabbing; /* the same pixel as the open hand, or it would jump when it closes */
+  --farm-grab: url("/assets/games/unit-01/cursorGrab.svg?v=2") 12 2, grabbing; /* the same pixel as the open hand, or it would jump when it closes */
   max-width: none;
   height: calc(100dvh - var(--nav-top-h, 0px));
   margin: 0;
