@@ -2641,9 +2641,8 @@
         const { notes } = state.vines;
         if (!notes) return showLabTab('strains'); // the game was reset with them open
         const all = CONFIG.vineNotes;
-        put('lab-notes-found', notes < all.length
-            ? `You have found ${notes} of ${all.length} pages. There is one under the last root of each wave, and one in the heart.`
-            : 'You have found all the pages. The last one is written by hand.');
+        find('lab-notes-found').hidden = notes >= all.length; // there's nothing left to say once they have them all
+        put('lab-notes-found', `You have found ${notes} of ${all.length} pages. There is one under the last root of each wave, and one in the heart.`);
         fillRows('lab-notes', all.map(({ title, text, by }, n) => (n < notes ? { title, text: storyText({ text }), by } : { missing: n + 1 })), ({ title, text, by, missing }) => {
             if (missing) {
                 const gap = make('li', '', 'farm-note-page is-missing');
