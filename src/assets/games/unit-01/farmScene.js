@@ -3478,12 +3478,12 @@
                 p.line(COLOURS.visor, 4, [4 + step * 0.6, -Math.max(0, -step)], [8 + step * 0.6, -Math.max(0, -step)]);
             }
             ctx.translate(0, -bob);
-            drawFarArm(step);
             if (backpack) { // what can be seen of it behind the body
                 p.box(COLOURS.visor, -18, -34, 12, 20, 4);
                 p.box(look.dark, -16.4, -31, 3, 14, 1.5);
                 p.line(COLOURS.metal, 2, [-14.5, -34], [-14.5, -37.5]);
             }
+            drawFarArm(step); // over the backpack, or that hides its hand
             drawBody(-9, 21);
             if (backpack) for (const x of [-6.5, 9.6]) p.line(COLOURS.visor, 2.6, [x, -32], [x, -17]); // its straps
             p.box(COLOURS.visor, -3.5, -28, 11, 8, 2.5);
@@ -3529,8 +3529,11 @@
             p.line(look.dark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
         }
 
+        /** The other arm, which never holds anything. It looks like drawToolArm()'s, but it's behind the body. */
         function drawFarArm(step) {
-            p.line(look.dark, 4.5, [-11, -29], [-14 - step * 0.4, -18 + step * 0.4]);
+            const [x, y] = [-14 - step * 0.4, -18 + step * 0.4];
+            p.line(look.shade, 4.5, [-11, -29], [x, y]);
+            p.blob(x - 0.2, y + 1, 3, 3, look.dark);
         }
 
         /** The body, with the side that's turned to the camera from that x and that wide. The rest of it is in the shade. */
