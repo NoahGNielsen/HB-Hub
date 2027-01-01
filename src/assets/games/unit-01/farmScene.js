@@ -3356,7 +3356,9 @@
      *   hat, hatLook        the hat's id and it in CONFIG.androidHats, or null for its straw hat
      *   light               whether its light in the dark is on. Only the lamp on its antenna shows it here
      *   step, bob           how far the feet are apart and the body is up. held, swing: the tool in its hand and how far it's swung, 0 to 1
+     *   turn                which way the tool points: 0 is down, -Math.PI / 2 to the front and -Math.PI up. Without it, it goes along with the arm
      *   lit                 whether its lamps are on. still, now
+     *   isToolOnly          only the arm with the tool again, over what was drawn in front of it
      */
     function androidPainter(ctx) {
         const p = pen(ctx);
@@ -3399,9 +3401,15 @@
                     p.shape(side < 0 ? COLOURS.metal : COLOURS.metalDark, [side * 2, 6], [-side * 1, 6], [-side * 4.5, 20]);
                 }
                 p.blob(0, 7, 1.8, 1.8, COLOURS.metalDark);
-            } else if (tool === 'hoe') {
-                p.line(COLOURS.woodLight, 3, [0, -10], [0, 20]);
-                p.shape(COLOURS.metal, [-1.5, 17], [10, 20], [10, 24], [-1.5, 22]);
+            } else if (tool === 'hoe') { // a long handle, and a blade on a bent neck that points back at the android, so it can pull with it
+                p.line(COLOURS.woodLight, 3.4, [0, -13], [0, 32]);
+                p.line(COLOURS.wood, 1.2, [1.1, -13], [1.1, 32]);
+                p.line(COLOURS.woodDark, 3.8, [0, -13], [0, -10.5]);
+                p.bend(COLOURS.metalDark, 2.4, [0, 33], [2, 43], [-5, 42]);
+                p.box(COLOURS.metalDark, -2.3, 28, 4.6, 6, 1.2);
+                p.shape(COLOURS.metal, [-7.5, 38], [-1.5, 45.5], [-11.5, 49], [-17, 41]);
+                p.shape(COLOURS.metalDark, [-7.5, 38], [-1.5, 45.5], [-3.6, 46.2], [-9.5, 38.6]);
+                p.shape(COLOURS.sparkle, [-15.4, 40.5], [-9.8, 48.4], [-11.5, 49], [-17, 41]); // its sharp edge
             } else if (tool === 'sickle') { // a short handle and a blade that hooks around the crop
                 p.shape(COLOURS.metal, [-1, 6], [6, 7.5], [10.5, 12], [11, 18], [7, 23.5], [0.5, 25.5], [-7, 23], [0, 22.5], [5, 20], [7, 16.5], [6, 13], [3, 10.5], [-1, 10]);
                 p.line(COLOURS.woodLight, 4, [0, -6], [0, 8]);
@@ -3448,7 +3456,7 @@
         }
 
         /** The legs and the arm behind, then the body, the head and the arm in front with the tool. */
-        function drawFront({ still, now, step, bob, held, swing, lit, light, boots, backpack }) {
+        function drawFront({ still, now, step, bob, held, swing, turn, lit, light, boots, backpack }) {
             drawLegs(step, bob);
             if (boots) {
                 drawBoot(-5 - step * 0.6, -Math.max(0, step), 1);
@@ -3474,7 +3482,7 @@
             const isBlinking = !still && now % 3700 < 130;
             for (const eye of [0, 6.4]) p.box(COLOURS.eye, eye - 1.4, isBlinking ? -44.4 : -46.4, 3, isBlinking ? 1 : 5, 1.4);
             drawHat(lit && light, false);
-            drawToolArm(11.5, step, held, swing);
+            drawToolArm(11.5, step, held, swing, turn);
         }
 
         /**
@@ -3482,7 +3490,7 @@
          * left and a back right too: the back points away from where it's going, and on the other side of it are its side,
          * the edge of the visor and the arm with the tool.
          */
-        function drawBack({ step, bob, held, swing, lit, light, boots, backpack }) {
+        function drawBack({ step, bob, held, swing, turn, lit, light, boots, backpack }) {
             drawLegs(step, bob);
             if (boots) {
                 drawBoot(-5 - step * 0.6, -Math.max(0, step), 0);
@@ -3501,7 +3509,7 @@
             p.box(COLOURS.visor, 7, -48, 4, 8.5, [3, 1, 1, 3]);
             if (!look.pattern) for (const y of [-44.5, -41.5]) p.line(look.dark, 1.4, [-7.5, y], [-0.5, y]); // the vents
             drawHat(lit && light, true);
-            drawToolArm(9.5, step, held, swing, look.body);
+            drawToolArm(9.5, step, held, swing, turn, look.body);
         }
 
         function drawLegs(step, bob) {
@@ -3565,14 +3573,15 @@
         }
 
         /** The arm with the tool, from a shoulder that far to the side. Lighter on the back, where it's in front of the shaded side. */
-        function drawToolArm(shoulder, step, held, swing, colour = look.shade) {
+        function drawToolArm(shoulder, step, held, swing, turn, colour = look.shade) {
+            const arm = swing * -1.5 + (held ? -0.35 : 0) + step * 0.05;
             ctx.save();
             ctx.translate(shoulder, -29);
-            ctx.rotate(swing * -1.5 + (held ? -0.35 : 0) + step * 0.05);
+            ctx.rotate(arm);
             p.line(colour, 4.5, [0, 0], [1.5, 11]);
             ctx.translate(1.5, 12);
             if (held) {
-                ctx.rotate(0.35 + swing * 0.5);
+                ctx.rotate(turn === undefined ? 0.35 + swing * 0.5 : turn - arm);
                 drawTool(held);
             }
             p.blob(0, 0, 3, 3, look.dark);
@@ -3612,7 +3621,11 @@
             hat = HATS[pose.hat] ?? null;
             hatLook = pose.hatLook;
             isLeft = pose.isLeft;
-            if (pose.away) drawBack(pose);
+            if (pose.isToolOnly) {
+                ctx.translate(0, -pose.bob);
+                if (pose.away) drawToolArm(9.5, pose.step, pose.held, pose.swing, pose.turn, look.body);
+                else drawToolArm(11.5, pose.step, pose.held, pose.swing, pose.turn);
+            } else if (pose.away) drawBack(pose);
             else drawFront(pose);
         };
     }
@@ -3960,7 +3973,7 @@
         const speed = { x: 0, y: 0, zoom: 0 }; // how fast the camera's x, y and 1 / scale change now, a ms
         let drag = null; // while the picture is dragged: {x, y, path}, where the camera would be without an edge to stop at, and where it was lately: [time, x, y] each
         let isStill = false; // nothing glides (the Effects setting)
-        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity, aim: [0, 0], from: [0, 0, 0], isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
+        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity, aim: [0, 0], isOnIt: false, from: [0, 0, 0], isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
         let floats = []; // {x, y, text, colour, coins, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same, and {turn, spin} when it's a leaf
         let drawn = 0;
@@ -6895,7 +6908,8 @@
 
         // ----- The android
 
-        function drawAndroid(s, now, { still, tool }) {
+        /** isToolOnly: only its arm with the tool, which is on top of the tile in front of it that it turns over. */
+        function drawAndroid(s, now, { still, tool }, isToolOnly = false) {
             let { x, y } = android;
             const hasSteps = !still && isWalking();
             const boots = R.wears(s, 'boots');
@@ -6905,12 +6919,12 @@
             const working = still ? 1 : Math.min(1, (now - android.workAt) / (SWINGS[android.tool]?.at(-1)[0] ?? WORK_MS));
             const held = working < 1 ? android.tool : tool === 'hand' ? null : tool;
             const isCutting = working < 1 && held === 'sickle';
-            const [toolSwing, lean, out] = working < 1 && SWINGS[held] ? swingOf(now) : [null, 0, 0];
+            const [toolSwing, lean, out, ...points] = working < 1 && SWINGS[held] ? swingOf(now) : [null, 0, 0];
             const swing = isCutting ? sickleSwing(now) : toolSwing !== null ? toolSwing : working < 1 ? Math.sin(working * Math.PI) : 0;
 
             if (out) [x, y] = [x + android.aim[0] * out, y + android.aim[1] * out]; // a step into it, and back
 
-            p.blob(x, y + 2, 16 - hop * 3, 7 - hop * 1.4, COLOURS.shadow);
+            if (!isToolOnly) p.blob(x, y + 2, 16 - hop * 3, 7 - hop * 1.4, COLOURS.shadow);
             ctx.save();
             ctx.translate(x, y - hop * HOP);
             if (android.left) ctx.scale(-1, 1);
@@ -6919,10 +6933,10 @@
                 if (!isPlain()) drawStroke(now);
             } else if (toolSwing !== null) {
                 ctx.transform(1, 0, -lean, 1, 0, 0); // and into the hoe and the weeder
-                if (!isPlain()) drawTrail(now);
+                if (!isPlain() && !isToolOnly) drawTrail(now);
             }
             paintAndroid({
-                still, now, step, bob, held, swing, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
+                still, now, step, bob, held, swing, turn: hoeTurn(points), isToolOnly, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
                 skin: guest?.works ? guest.robot : CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
             });
             ctx.restore();
@@ -7237,6 +7251,7 @@
             const aside = x - android.x;
             const far = Math.hypot(aside, y - android.y);
             android.aim = far < 1 ? [0, 0] : [aside / far, (y - android.y) / far];
+            android.isOnIt = tile === standsOn();
             if (Math.abs(aside) > TILE_W / 8) android.left = aside < 0;
             if (tile !== standsOn() && y > android.y + TILE_H / 4) android.away = false;
         }
@@ -7250,7 +7265,7 @@
             if (SWINGS[tool]) {
                 const isGoing = android.tool === tool && drawn - android.workAt < SWINGS[tool].at(-1)[0];
                 if (isGoing && drawn - android.workAt < HIT_MS[tool]) return; // the same stroke takes this one along
-                android.from = isGoing ? swingOf(drawn) : [0, 0, 0]; // in the middle of the last one, the arm goes on from where it is
+                android.from = isGoing ? swingOf(drawn) : SWINGS[tool].at(-1).slice(1); // in the middle of the last one, the arm goes on from where it is
             }
             android.tool = tool;
             android.workAt = drawn;
@@ -7672,17 +7687,21 @@
         }
 
         // ----- Tilling and weeding. In the game the tile is tilled, or its weeds are gone, the moment the player taps it, but here that waits for the tool.
-        // The hoe chops into the far edge of the tile and pulls it up as a slab of earth, which rolls over towards the android and falls down with the soil up, so hard that
+        // The hoe goes over the android's head, chops into the far edge of the tile and pulls it up as a slab of earth, which rolls over towards the android and falls down with the soil up, so hard that
         // dust flies from under it. The weeder is stuck into the ground and pulls: the weeds stretch, all three snap loose with their roots, and the crop
         // bounces as it's free of them. A drone does the same without the arm and with fewer bits.
         // Without movement (still), and far out, the tile only changes
 
-        const SWINGS = { // where the arm is on the way: [ms, how far it's swung (see drawToolArm()), how far the body leans over it, how far it steps towards the tile (world pixels)]. It starts where it is
-            hoe: [[65, 2.2, -0.12, -2], [100, 0.5, 0.2, 9], [150, 0.45, 0.2, 9], [240, 0.95, 0.02, 4], [400, 0, 0, 0]],
+        const SWINGS = { // where the arm is on the way: [ms, how far it's swung (see drawToolArm()), how far the body leans over it, how far it steps towards the tile (world pixels),
+            // and for the hoe which way it points (turn in androidPainter()) and how much that goes by where the tile is, 0 to 1 (see hoeTurn())]. It starts where it is, or else where it ends.
+            // The hoe goes up over its head and down into the far edge, follows that up, and is carried upright at the end
+            hoe: [[85, 1.35, -0.16, -4, -3.5, 0], [120, 0.42, 0.24, 13, -1.47, 1], [140, 0.4, 0.25, 14, -1.45, 1], [265, 0.1, -0.08, 1, -2.25, 1], [360, 0.45, -0.05, 0, -3.1, 0.2], [480, 0, 0, 0, -2.9, 0]],
             weeder: [[45, 1.05, 0.02, 3], [80, 0.4, 0.22, 10], [160, 0.5, 0.2, 9], [220, 1.75, -0.14, -2], [280, 1.6, -0.1, -1], [420, 0, 0, 0]],
         };
-        const HIT_MS = { hoe: 100, weeder: 80 }; // when the tool is in the ground
-        const TRAILS = { hoe: [65, 150], weeder: [160, 270] }; // when it's so fast that there's light on its way
+        const HIT_MS = { hoe: 120, weeder: 80 }; // when the tool is in the ground
+        const TRAILS = { hoe: [85, 150], weeder: [160, 270] }; // when it's so fast that there's light on its way
+        const BLADES = { hoe: [13, 43], weeder: [0, 21] }; // where it is from the hand, when the tool points down: how far back and down
+        const HOE_AIM = [1.34, -0.2, 0.6]; // how much lower the hoe points for a tile further down in the picture, and higher for one further up, and the least and the most of android.aim that counts
         const FLIP_MS = 290; // how long a tile takes to roll over
         const SETTLE_TILE_MS = 120; // and how long the edge that came down bounces after that
         const DUST_MS = 330; // how long the dust from under it can be seen
@@ -7699,7 +7718,7 @@
         const turned = new Map(); // tile => {at: when the hoe gets there, side: the way it rolls over, as [columns, rows], isDrone, isThrown: whether clods flew}
         const pulled = new Map(); // tile => {at: when the weeder gets there, side: -1 or 1, isDrone, isThrown}
 
-        /** Where the arm with the hoe or the weeder is at that time: [how far it's swung, how far the body leans, how far it has stepped]. */
+        /** Where the arm with the hoe or the weeder is at that time: [how far it's swung, how far the body leans, how far it has stepped, and for the hoe two for hoeTurn()], as in SWINGS. */
         function swingOf(now) {
             const since = now - android.workAt;
             let [begin, ...last] = [0, ...android.from];
@@ -7713,22 +7732,33 @@
             return last;
         }
 
-        /** The light on the way of the hoe or the weeder, as drawStroke() has it for the sickle. */
+        /** Which way the hoe points, from the last two numbers of swingOf(), so its blade lands on the far edge of the tile. Undefined for the weeder, which goes along with the arm. */
+        function hoeTurn([turn, part]) {
+            if (turn === undefined) return turn;
+            const [much, least, most] = HOE_AIM;
+            const down = android.isOnIt ? 1 : android.aim[1]; // the tile it stands on is at its feet
+            return turn + Math.max(least, Math.min(most, down)) * much * part;
+        }
+
+        const isHoeing = (now) => android.tool === 'hoe' && now - android.workAt < SWINGS.hoe.at(-1)[0];
+
+        /** The light on the way of the hoe or the weeder, as drawStroke() has it for the sickle: from where its blade was a moment ago to where it is. */
         function drawTrail(now) {
-            const since = now - android.workAt;
-            const [from, to] = TRAILS[android.tool];
+            const { tool, workAt } = android;
+            const since = now - workAt;
+            const [from, to] = TRAILS[tool];
             if (since < from || since > to + 60) return;
-            const turnAt = (time) => Math.PI / 2 - 0.2 - swingOf(time)[0] * 1.25; // the tool turns back a little in the hand
-            const [head, tail] = [turnAt(now), turnAt(Math.max(android.workAt + from, now - 55))];
-            if (Math.abs(head - tail) < 0.02) return;
-            ctx.strokeStyle = COLOURS.sparkle;
+            const bladeAt = (time) => {
+                const [swing, , , ...points] = swingOf(time);
+                const arm = swing * -1.5 - 0.35;
+                const turn = hoeTurn(points) ?? -swing;
+                const [back, down] = BLADES[tool];
+                return [(android.away ? 9.5 : 11.5) - 12 * Math.sin(arm) - back * Math.cos(turn) - down * Math.sin(turn), -29 + 12 * Math.cos(arm) - back * Math.sin(turn) + down * Math.cos(turn)];
+            };
+            const begin = Math.max(workAt + from, now - 55);
+            const way = Array.from({ length: 25 }, (_, n) => bladeAt(begin + (now - begin) * n / 24));
             ctx.globalAlpha = 0.4 * Math.min(1, 1 - (since - to) / 60);
-            for (const [part, width] of [[0, 2.5], [0.35, 5], [0.65, 8]]) { // wider towards the tool
-                ctx.beginPath();
-                ctx.arc(android.away ? 9.5 : 11.5, -29, 33, tail + (head - tail) * part, head, head < tail);
-                ctx.lineWidth = width;
-                ctx.stroke();
-            }
+            for (const [first, width] of [[0, 2.5], [8, 5], [15, 8]]) p.line(COLOURS.sparkle, width, ...way.slice(first)); // wider towards the tool
             ctx.globalAlpha = 1;
         }
 
@@ -9154,7 +9184,10 @@
                         if (isOnlyPictures(i, tile) && !later.has(i)) goFlat();
                         else leaveFlat();
                         if (roof) drawHouseBack(...roof, x, y);
-                        if (turned.has(i) && !isField) drawTurned(i, x, y, now);
+                        if (turned.has(i) && !isField) {
+                            drawTurned(i, x, y, now);
+                            if (y > android.y && !turned.get(i).isDrone && isHoeing(now)) drawAndroid(s, now, how, true); // the hoe lies over the edge it pulls up
+                        }
                         if (tile.sprinkler) {
                             drawSprinkler(x, y, at, look.still, !isField || Boolean(vine));
                             if (!vine) turning.push([SPRINKLER, x, y, i]);
