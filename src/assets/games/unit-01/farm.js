@@ -1575,6 +1575,25 @@
         }
     }
 
+    const COIN = '\u{1FA99}'; // where writeCoins() puts the coin icon, right before a number
+
+    /** What it costs, for writeCoins(): the coin icon and the number, or "Free". */
+    const priceTag = (price) => (price ? `${COIN}${number(price)}` : 'Free');
+
+    /** Writes words with prices in them: each COIN and its number become the icon and the number, and "coins" for screen readers. With no words the part is hidden. */
+    function writeCoins(part, words) {
+        part.hidden = words === '';
+        if ((part.dataset.shows ?? '') === words) return;
+        part.dataset.shows = words;
+        part.replaceChildren(...words.split(new RegExp(`(${COIN}[\\d.,]+)`, 'u')).filter(Boolean).map((piece) => {
+            if (!piece.startsWith(COIN)) return piece;
+            const amount = piece.slice(COIN.length);
+            const price = make('span', '', 'farm-price');
+            price.append(icon('coin'), amount, make('span', amount === '1' ? ' coin' : ' coins', 'games-visually-hidden'));
+            return price;
+        }));
+    }
+
     /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
     const priceNow = (id, now) => R.marketPrice(state, id) * R.priceBonus(state, id, now) / 1000;
 
@@ -1604,10 +1623,10 @@
         return number(coinsAt(id, price));
     }
 
-    /** What one harvest of it sells for now: the same, or "2-4 × 9.6" when a harvest gives more than one. */
-    function sellsFor(id, now) {
+    /** What one harvest of it sells for now: the same, or "2-4 × 9.6" when a harvest gives more than one. coin: COIN, for writeCoins(). */
+    function sellsFor(id, now, coin = '') {
         const { count } = CROPS[id];
-        return `${count[1] > 1 ? `${count.join('-')} × ` : ''}${coinsForOne(id, now)}`;
+        return `${count[1] > 1 ? `${count.join('-')} × ` : ''}${coin}${coinsForOne(id, now)}`;
     }
 
     /**
@@ -1798,7 +1817,8 @@
         const cost = price ? plural(price, 'coin') : 'Free';
         button.dataset.price = price;
         button.setAttribute('aria-label', `${verb} ${called} for ${cost.toLowerCase()}`);
-        write(button, { 'farm-buy-count': label, 'farm-buy-price': cost });
+        writeCoins(button.querySelector('.farm-buy-count'), label);
+        writeCoins(button.querySelector('.farm-buy-price'), priceTag(price));
     }
 
     /** One thing on sale. counts: how many each button buys. */
@@ -1833,9 +1853,7 @@
             button.disabled = state.coins < price * count || (inBarn && room < count);
         }
         for (const [part, words] of [['name', name], ['own', isOpen ? own : ''], ['more', isOpen ? ownMore : ''], ['text', isOpen ? text : opens]]) {
-            const span = item.querySelector(`.farm-item-${part}`);
-            if (span.textContent !== words) span.textContent = words;
-            span.hidden = words === '';
+            writeCoins(item.querySelector(`.farm-item-${part}`), words);
         }
     }
 
@@ -1869,7 +1887,7 @@
                     id, name, price, picture: () => cropIcon(id), onBuy: (count) => buySeeds(id, count), packs: PACKS, canKeep: true, traits: traitsOf(id),
                     isOpen: isOpen(id), own: youHave(state.seeds[id]), inBarn: true,
                     called: (count) => plural(count, `${name.toLowerCase()} seed`),
-                    text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now)} coins`,
+                    text: `Ripe in ${duration(grow)}, sells for ${sellsFor(id, now, COIN)}`,
                 };
             });
         },
@@ -1952,9 +1970,9 @@
         return button;
     }
 
-    /** What's on its price tag, or in which chapter it opens. */
+    /** What's on its price tag (for writeCoins()), or in which chapter it opens. */
     function tagOf({ id, isOpen, price }) {
-        if (isOpen) return price === null ? 'All bought' : price ? plural(price, 'coin') : 'Free';
+        if (isOpen) return price === null ? 'All bought' : priceTag(price);
         const { chapter = 0 } = TREE[FERTILISERS[id]?.needs ?? id] ?? {};
         return chapter > state.chapter ? `Chapter ${chapter}` : 'Locked';
     }
@@ -1968,13 +1986,11 @@
         button.classList.toggle('is-dear', isOpen && price !== null && state.coins < price);
         button.setAttribute('aria-pressed', String(isPicked));
         button.tabIndex = isPicked ? 0 : -1; // the arrow keys go to the others
-        const label = [name, tag, ...(isOpen ? [own, ownMore] : []), kept ? `auto buy up to ${number(kept)}` : '', ...(isOpen ? traits.map(({ says }) => says) : [])].filter(Boolean).join(', ');
+        const label = [name, isOpen && price ? plural(price, 'coin') : tag, ...(isOpen ? [own, ownMore] : []), kept ? `auto buy up to ${number(kept)}` : '', ...(isOpen ? traits.map(({ says }) => says) : [])].filter(Boolean).join(', ');
         if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
         if (traits.length) button.querySelector('.farm-marks').hidden = !isOpen;
         for (const [part, words] of [['price', tag], ['name', name], ['own', isOpen ? own : ''], ['keep', kept ? `Auto ${number(kept)}` : '']]) {
-            const span = button.querySelector(`.farm-ware-${part}`);
-            if (span.textContent !== words) span.textContent = words;
-            span.hidden = words === '';
+            writeCoins(button.querySelector(`.farm-ware-${part}`), words);
         }
     }
 

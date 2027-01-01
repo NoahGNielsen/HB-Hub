@@ -184,6 +184,22 @@
   height: 1.15em;
 }
 
+/* A price with the coin icon instead of the word (writeCoins() in farm.js) */
+.farm-price,
+.farm-item-about .farm-price {
+  display: inline;
+  position: relative; /* for the word that's only for screen readers */
+  white-space: nowrap;
+}
+
+.farm-price .farm-icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.25em;
+  display: inline-block;
+  vertical-align: -0.22em;
+}
+
 /* For a moment when some came in (countCoins() in farm.js) */
 .farm-coins.is-up [data-farm-coins] {
   color: var(--farm-growth);
