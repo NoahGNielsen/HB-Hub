@@ -3,7 +3,7 @@
 // does is recordings instead (RECORDED), all in one file: until it's loaded, or if it can't be, the ones made here are heard.
 //
 // farm.js makes it with hbHubFarmSounds(address of the file with the recordings, hbHubFarmSoundsUrl() in assets/php/games/farm/sounds.php) and decides what is heard when (see "The sounds" there). It gives back:
-//   update(percent, voicePercent)  the player's settings: how loud the sound effects and Niels's voice are, 0 to 100, where 0 is off. The music has its own (farmMusic.js)
+//   update(percent, voicePercent)  the player's settings: how loud the sound effects and Niels's voice are, 0 to 200, where 0 is off. The music has its own (farmMusic.js)
 //   play(name, place, isBack)      plays one of SOUNDS. place: {near, aside} for something out on the farm: how loud it is there, 0 to 1, and how far to the left
 //                                  (-1) or the right (1), as earshot() in farmScene.js says. Without a place it's an answer to what the player just did.
 //                                  isBack: it's only there for the mood, as a drone's work, so it's the first to give way when there's a lot to hear
@@ -11,6 +11,8 @@
 //   speak(breaths)                 Niels mumbles, for as long as each breath is: [[from, to], ...] in seconds from now. What he was on about before stops
 //   stopSpeaking()                 and he stops, softly
 //   hush()                         nothing with a place for a moment: the page was away, and what happened meanwhile isn't news
+//
+// It also has hbHubFarmLimiter(context), which the music goes through too.
 //
 // A big farm does a lot at once. So the same sound can't come again before its gap is over, there are never more than MOST at a time, and
 // all the drones together are one hum. Each sound is made in a few versions, and played a little higher or lower each time.
@@ -350,10 +352,18 @@
         })]));
     }
 
+    /** The last thing before the speakers: over 100% the sound can get louder than they can play, and would crackle. This holds only that down, and leaves the rest as it is. */
+    window.hbHubFarmLimiter = (context) => {
+        const limiter = new DynamicsCompressorNode(context, { threshold: 0, knee: 0, ratio: 20, attack: 0.001, release: 0.15 });
+        limiter.connect(context.destination);
+        return limiter;
+    };
+
     window.hbHubFarmSounds = (address) => {
+        let limiter = null; // where both of the ways out below end
         let context = null; // made at the first click or key
         // The sound effects and Niels's voice each have their own way out. bus: where they go, which holds them down when many are loud at once.
-        // loudness: the gain after it that's the player's volume. volume: that, 0 to 1
+        // loudness: the gain after it that's the player's volume. volume: that, 0 to 4, where 1 is 100%
         const effects = { bus: null, loudness: null, volume: 0 };
         const speaking = { bus: null, loudness: null, volume: 0 };
         let isOn = false; // at least one of them can be heard
@@ -378,7 +388,7 @@
             bus.release.value = 0.12;
             channel.loudness = context.createGain();
             channel.loudness.gain.value = channel.volume;
-            bus.connect(channel.loudness).connect(context.destination);
+            bus.connect(channel.loudness).connect(limiter);
         }
 
         /** Makes that one's versions, when they aren't there yet. */
@@ -397,6 +407,7 @@
                 return;
             }
             context = new AudioContext({ latencyHint: 'interactive' });
+            limiter = hbHubFarmLimiter(context);
             connect(effects);
             connect(speaking);
             const recorded = loadRecorded(address, context).catch(() => ({})); // without them the ones made here stay

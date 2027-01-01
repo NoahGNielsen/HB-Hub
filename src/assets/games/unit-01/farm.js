@@ -117,7 +117,7 @@
     // ----- Settings: kept in this browser's local storage under SETTINGS_KEY (listed in the privacy policy), with the
     // player's number in the key, so the next one on a school computer gets the tips too. seen: the tips that are done
     // (see "Tips"). performance, sharpness, frames, details, motion and fps: see "Graphics". stickers: the ones they have looked at in the Collection Book, or null before there's been a book in this browser. master, volume (the music's),
-    // soundVolume and voiceVolume (0 to 100, where 0 is off): see "The volumes"
+    // soundVolume and voiceVolume (0 to 100, and master to 200, where 0 is off): see "The volumes"
 
     const SETTINGS_KEY = `hbHubFarm:${root.dataset.user}`;
     const settings = {
@@ -132,7 +132,7 @@
         saved.voiceVolume ??= saved.soundVolume; // from before Niels had his own: he was one of the sound effects
         if (saved.music === false) saved.volume = 0; // and from when they had a switch each
         if (saved.sounds === false) saved.soundVolume = saved.voiceVolume = 0;
-        for (const key of ['master', 'volume', 'soundVolume', 'voiceVolume']) if (saved[key] >= 0 && saved[key] <= 100) settings[key] = Number(saved[key]);
+        for (const key of ['master', 'volume', 'soundVolume', 'voiceVolume']) if (saved[key] >= 0 && saved[key] <= (key === 'master' ? 200 : 100)) settings[key] = Number(saved[key]);
         if (Array.isArray(saved.seen)) settings.seen = saved.seen;
         if (Array.isArray(saved.stickers)) settings.stickers = saved.stickers;
     } catch {
@@ -7905,7 +7905,7 @@
     const music = hbHubFarmMusic(JSON.parse(root.dataset.music));
     const ENDING = 'keys'; // the talk where he gives the farm away, in STORY
 
-    /** How loud that one of the volumes is with the master volume on top, 0 to 100. */
+    /** How loud that one of the volumes is with the master volume on top, 0 to 200. */
     const loudnessOf = (name) => settings[name] * settings.master / 100;
 
     /** What the music should be like: a mood in HBHUB_FARM_MUSIC. */
@@ -7944,7 +7944,7 @@
     }
     playSounds();
 
-    // ----- The volumes: a slider each in the settings (data-farm-volume, with its name in settings), and the master volume, which turns all of them down
+    // ----- The volumes: a slider each in the settings (data-farm-volume, with its name in settings), and the master volume, which turns all of them down, or up when it's over 100%
 
     const SAMPLE = [[0, 1.2]]; // what Niels mumbles to show how loud he is, as for sounds.speak()
 
@@ -7952,7 +7952,7 @@
         const name = slider.dataset.farmVolume;
         const show = () => {
             root.querySelector(`[data-farm-volume-text="${name}"]`).textContent = `${settings[name]}%`;
-            slider.style.setProperty('--farm-volume', `${settings[name]}%`); // how far the groove is filled
+            slider.style.setProperty('--farm-volume', `${settings[name] / slider.max * 100}%`); // how far the groove is filled
         };
         slider.value = settings[name];
         show();

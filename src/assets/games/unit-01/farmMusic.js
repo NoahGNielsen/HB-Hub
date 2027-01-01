@@ -26,7 +26,7 @@
 
         let mood = null;
         let isOn = false;
-        let volume = 0; // 0 to 1
+        let volume = 0; // 0 to 4, where 1 is 100%
         let playing = null; // the mood of the song that's on, also while it's paused in the background
         let isFading = false; // it's on its way out
         let isBlocked = false; // the browser wouldn't play it, so it waits for the next click
@@ -131,7 +131,7 @@
                 loudness = context.createGain();
                 fader = context.createGain();
                 loudness.gain.value = volume;
-                context.createMediaElementSource(audio).connect(fader).connect(loudness).connect(context.destination);
+                context.createMediaElementSource(audio).connect(fader).connect(loudness).connect(hbHubFarmLimiter(context)); // in farmSounds.js
             }
             if (context.state !== 'running') context.resume().then(step, () => {});
             else step();
@@ -152,7 +152,7 @@
         });
 
         return {
-            /** newMood: a key of files. percent: how loud, 0 to 100, where 0 is off. */
+            /** newMood: a key of files. percent: how loud, 0 to 200, where 0 is off. */
             update(newMood, percent) {
                 if (newMood !== mood && !isWaiting(newMood, mood)) quietUntil = 0; // no more waiting: this is something new
                 mood = newMood;

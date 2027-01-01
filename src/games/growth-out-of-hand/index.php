@@ -1273,7 +1273,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             <h3>Sound</h3>
                             <label class="farm-option">
                                 <span class="farm-option-name">Master volume <span data-farm-volume-text="master"></span></span>
-                                <input type="range" min="0" max="100" step="5" aria-label="Master volume" data-farm-volume="master">
+                                <input type="range" min="0" max="200" step="5" aria-label="Master volume" data-farm-volume="master">
                             </label>
                             <label class="farm-option">
                                 <span class="farm-option-name">Music <span data-farm-volume-text="volume"></span></span>
