@@ -393,7 +393,8 @@ until the parity test passes and saves from the release before still load.
   Battery Backpack on or off, and hats to buy. What's off is `off` in the save (not a setting in the browser), as the backpack is a
   charger the server has to know about: it only counts in `plugIn()` while it's on (`wears()`), and `unplug()` sends the drone on it
   out with what it has charged so far, so taking it off and on gains nothing. Which hats and what they cost are untuned first picks.
-  The popup still comes with Paint jobs in chapter 7. Since 27 Dec 2026 it's a workshop, and a hat or a paint job is tried on before it's
+  The popup still comes with Paint jobs, in chapter 7 until 2 Jan 2027. The owner wanted it earlier, so they're in chapter 4 now, after
+  the Wheelbarrow and for 5,000 coins instead of 10,000 (the chapter, what it needs and the price are picks). Since 27 Dec 2026 it's a workshop, and a hat or a paint job is tried on before it's
   bought: that's only in the page (`isTrying` in `farm.js`), so the moves and the save are the same.
 - **The Collection Book (25 Dec 2026)**, the owner's idea (what's in it is in [the feature list](../features/games.md)). What
   can be counted from the rest of the save is (`picked`, the researched genes, `chased`, `dugUp`, chapter 9's tasks), so an
