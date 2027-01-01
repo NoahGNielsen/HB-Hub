@@ -422,9 +422,7 @@
             setup(t) {
                 t.press('[data-farm-open="lab"]');
                 t.press('[data-farm-lab-tab="new"]');
-                const list = document.querySelector('[data-farm-lab-crops]');
-                list.value = STRAIN.crop;
-                list.dispatchEvent(new Event('change'));
+                t.press(`[data-farm-lab-crops] [data-key="${STRAIN.crop}"] button`);
                 t.pass(900);
             },
             frame(t, ms) {

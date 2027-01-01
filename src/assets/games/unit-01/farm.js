@@ -2103,14 +2103,18 @@
         renderShop();
     }
 
+    /** Where that key goes from the nth of all these, which stand in rows: a number that can be outside them, or undefined for any other key. */
+    function stepInRows(all, n, key) {
+        const perRow = all.filter((one) => one.offsetTop === all[0].offsetTop).length;
+        return { ArrowRight: n + 1, ArrowLeft: n - 1, ArrowDown: n + perRow, ArrowUp: n - perRow, Home: 0, End: all.length - 1 }[key];
+    }
+
     // The arrow keys go from one thing to the next on the shelves, up and down too, and put it on the counter
     find('shop-scroll').addEventListener('keydown', (event) => {
         const from = event.target.closest('.farm-ware');
         if (!from) return;
         const all = [...from.closest('ul').querySelectorAll('.farm-ware')];
-        const n = all.indexOf(from);
-        const perRow = all.filter((one) => one.offsetTop === all[0].offsetTop).length;
-        const next = { ArrowRight: n + 1, ArrowLeft: n - 1, ArrowDown: n + perRow, ArrowUp: n - perRow, Home: 0, End: all.length - 1 }[event.key];
+        const next = stepInRows(all, all.indexOf(from), event.key);
         if (next === undefined) return;
         event.preventDefault();
         if (!all[next]) return;
@@ -2793,8 +2797,49 @@
     /** The crops a strain can be made of. */
     const draftCrops = () => Object.keys(CROPS).filter((id) => R.isUnlocked(state, id));
 
-    // A list for those who know which one they want, and a button on each side of it that goes round them all
-    find('lab-crops').addEventListener('change', ({ currentTarget }) => chooseDraftCrop(currentTarget.value));
+    // All of them on a panel for those who know which one they want, and a button on each side of it that goes round them
+    const cropPanel = find('lab-crops');
+    const cropButton = find('lab-crop-open'); // opens and closes the panel by itself (popovertarget)
+
+    /** Puts the panel over the button, or under it when there's more room there. */
+    function placeCropPanel() {
+        const { left, top, width, bottom } = cropButton.getBoundingClientRect();
+        const isOver = top > innerHeight - bottom;
+        cropPanel.style.left = `${left + width / 2}px`;
+        cropPanel.style.top = isOver ? 'auto' : `${bottom}px`;
+        cropPanel.style.bottom = isOver ? `${innerHeight - top}px` : 'auto';
+        cropPanel.style.setProperty('--farm-room', `${isOver ? top : innerHeight - bottom}px`);
+    }
+
+    cropPanel.addEventListener('beforetoggle', ({ newState }) => {
+        if (newState === 'open') placeCropPanel();
+    });
+    cropPanel.addEventListener('toggle', ({ newState }) => {
+        if (newState === 'open') cropPanel.querySelector('[aria-pressed="true"]')?.focus();
+    });
+    for (const [target, type] of [[window, 'resize'], [cropButton.closest('dialog'), 'scroll']]) {
+        target.addEventListener(type, () => {
+            if (cropPanel.matches(':popover-open')) placeCropPanel();
+        }, { capture: true, passive: true });
+    }
+    cropPanel.addEventListener('keydown', (event) => {
+        const all = [...cropPanel.querySelectorAll('button')];
+        const next = stepInRows(all, all.indexOf(event.target), event.key);
+        if (next === undefined) return;
+        event.preventDefault();
+        all[next]?.focus();
+    });
+
+    const makeDraftCrop = (id) => makeButton('farm-lab-crop-pick', cropIcon(id), ['farm-lab-crop-called'], () => {
+        cropPanel.hidePopover();
+        chooseDraftCrop(id);
+    });
+
+    function writeDraftCrop(button, id) {
+        button.setAttribute('aria-pressed', String(id === draft.crop));
+        write(button, { 'farm-lab-crop-called': CROPS[id].name });
+    }
+
     for (const button of root.querySelectorAll('[data-farm-lab-crop]')) {
         button.addEventListener('click', () => {
             const open = draftCrops();
@@ -2805,9 +2850,11 @@
     function renderDraft() {
         const open = draftCrops();
         if (!open.includes(draft.crop)) chooseDraftCrop(open[0]);
-        const list = find('lab-crops');
-        if (list.options.length !== open.length) list.replaceChildren(...open.map((id) => new Option(CROPS[id].name, id)));
-        if (list.value !== draft.crop) list.value = draft.crop;
+        fillList(cropPanel, open, makeDraftCrop, writeDraftCrop);
+        cropPanel.style.setProperty('--farm-across', Math.min(open.length, 5));
+        setPicture(cropButton, draft.crop);
+        put('lab-crop-name', CROPS[draft.crop].name);
+        cropButton.setAttribute('aria-label', `Crop: ${CROPS[draft.crop].name}`);
         const genes = draftGenes();
         const points = R.genePoints(genes);
         const known = Object.keys(GENES).filter((id) => !GENES[id].rare || state.vines.won > 0);

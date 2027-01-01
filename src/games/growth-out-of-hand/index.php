@@ -531,9 +531,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                                 <?= hbHubFarmScanner('new') ?>
                                 <div class="farm-lab-crop">
                                     <button type="button" aria-label="Previous crop" data-farm-lab-crop="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-                                    <select aria-label="Crop" data-farm-lab-crops></select>
+                                    <button type="button" class="farm-lab-crop-open" aria-label="Crop" popovertarget="farm-lab-crops" data-farm-lab-crop-open><?= hbHubFarmIcon('wheat') ?><span data-farm-lab-crop-name></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                                     <button type="button" aria-label="Next crop" data-farm-lab-crop="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
                                 </div>
+                                <ul class="farm-lab-crops" id="farm-lab-crops" aria-label="Crops" popover data-farm-lab-crops></ul>
                             </div>
                             <div class="farm-lab-screen">
                                 <p class="farm-lab-lead" data-farm-lab-points></p>
