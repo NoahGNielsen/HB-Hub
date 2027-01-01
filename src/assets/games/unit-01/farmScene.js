@@ -3401,15 +3401,15 @@
                     p.shape(side < 0 ? COLOURS.metal : COLOURS.metalDark, [side * 2, 6], [-side * 1, 6], [-side * 4.5, 20]);
                 }
                 p.blob(0, 7, 1.8, 1.8, COLOURS.metalDark);
-            } else if (tool === 'hoe') { // a long handle, and a blade on a bent neck that points back at the android, so it can pull with it
-                p.line(COLOURS.woodLight, 3.4, [0, -13], [0, 32]);
-                p.line(COLOURS.wood, 1.2, [1.1, -13], [1.1, 32]);
-                p.line(COLOURS.woodDark, 3.8, [0, -13], [0, -10.5]);
-                p.bend(COLOURS.metalDark, 2.4, [0, 33], [2, 43], [-5, 42]);
-                p.box(COLOURS.metalDark, -2.3, 28, 4.6, 6, 1.2);
-                p.shape(COLOURS.metal, [-7.5, 38], [-1.5, 45.5], [-11.5, 49], [-17, 41]);
-                p.shape(COLOURS.metalDark, [-7.5, 38], [-1.5, 45.5], [-3.6, 46.2], [-9.5, 38.6]);
-                p.shape(COLOURS.sparkle, [-15.4, 40.5], [-9.8, 48.4], [-11.5, 49], [-17, 41]); // its sharp edge
+            } else if (tool === 'hoe') { // a handle, and a blade on a bent neck that points back at the android, so it can pull with it
+                p.line(COLOURS.woodLight, 3, [0, -9], [0, 21]);
+                p.line(COLOURS.wood, 1, [1, -9], [1, 21]);
+                p.line(COLOURS.woodDark, 3.2, [0, -9], [0, -7.5]);
+                p.bend(COLOURS.metalDark, 2, [0, 22], [1.5, 29.5], [-3.8, 28.8]);
+                p.box(COLOURS.metalDark, -2, 18.3, 4, 4.5, 1);
+                p.shape(COLOURS.metal, [-5.6, 25.8], [-1.1, 31.4], [-8.6, 34], [-12.8, 28]);
+                p.shape(COLOURS.metalDark, [-5.6, 25.8], [-1.1, 31.4], [-2.7, 31.9], [-7.1, 26.2]);
+                p.shape(COLOURS.sparkle, [-11.5, 27.6], [-7.3, 33.5], [-8.6, 34], [-12.8, 28]); // its sharp edge
             } else if (tool === 'sickle') { // a short handle and a blade that hooks around the crop
                 p.shape(COLOURS.metal, [-1, 6], [6, 7.5], [10.5, 12], [11, 18], [7, 23.5], [0.5, 25.5], [-7, 23], [0, 22.5], [5, 20], [7, 16.5], [6, 13], [3, 10.5], [-1, 10]);
                 p.line(COLOURS.woodLight, 4, [0, -6], [0, 8]);
@@ -7687,20 +7687,20 @@
         }
 
         // ----- Tilling and weeding. In the game the tile is tilled, or its weeds are gone, the moment the player taps it, but here that waits for the tool.
-        // The hoe goes over the android's head, chops into the far edge of the tile and pulls it up as a slab of earth, which rolls over towards the android and falls down with the soil up, so hard that
+        // The hoe goes over the android's head, chops into the tile and pulls its far edge up as a slab of earth, which rolls over towards the android and falls down with the soil up, so hard that
         // dust flies from under it. The weeder is stuck into the ground and pulls: the weeds stretch, all three snap loose with their roots, and the crop
         // bounces as it's free of them. A drone does the same without the arm and with fewer bits.
         // Without movement (still), and far out, the tile only changes
 
         const SWINGS = { // where the arm is on the way: [ms, how far it's swung (see drawToolArm()), how far the body leans over it, how far it steps towards the tile (world pixels),
             // and for the hoe which way it points (turn in androidPainter()) and how much that goes by where the tile is, 0 to 1 (see hoeTurn())]. It starts where it is, or else where it ends.
-            // The hoe goes up over its head and down into the far edge, follows that up, and is carried upright at the end
-            hoe: [[85, 1.35, -0.16, -4, -3.5, 0], [120, 0.42, 0.24, 13, -1.47, 1], [140, 0.4, 0.25, 14, -1.45, 1], [265, 0.1, -0.08, 1, -2.25, 1], [360, 0.45, -0.05, 0, -3.1, 0.2], [480, 0, 0, 0, -2.9, 0]],
+            // The hoe goes up over its head and down into the tile, follows the edge that comes up, and is carried upright at the end
+            hoe: [[85, 1.35, -0.16, -4, -3.5, 0], [120, 0.45, 0.24, 18, -1.4, 1], [140, 0.43, 0.25, 19, -1.38, 1], [265, 0.25, -0.06, 4, -2.2, 1], [360, 0.45, -0.05, 0, -3.1, 0.2], [480, 0, 0, 0, -2.9, 0]],
             weeder: [[45, 1.05, 0.02, 3], [80, 0.4, 0.22, 10], [160, 0.5, 0.2, 9], [220, 1.75, -0.14, -2], [280, 1.6, -0.1, -1], [420, 0, 0, 0]],
         };
         const HIT_MS = { hoe: 120, weeder: 80 }; // when the tool is in the ground
         const TRAILS = { hoe: [85, 150], weeder: [160, 270] }; // when it's so fast that there's light on its way
-        const BLADES = { hoe: [13, 43], weeder: [0, 21] }; // where it is from the hand, when the tool points down: how far back and down
+        const BLADES = { hoe: [10, 30], weeder: [0, 21] }; // where it is from the hand, when the tool points down: how far back and down
         const HOE_AIM = [1.34, -0.2, 0.6]; // how much lower the hoe points for a tile further down in the picture, and higher for one further up, and the least and the most of android.aim that counts
         const FLIP_MS = 290; // how long a tile takes to roll over
         const SETTLE_TILE_MS = 120; // and how long the edge that came down bounces after that
@@ -7732,7 +7732,7 @@
             return last;
         }
 
-        /** Which way the hoe points, from the last two numbers of swingOf(), so its blade lands on the far edge of the tile. Undefined for the weeder, which goes along with the arm. */
+        /** Which way the hoe points, from the last two numbers of swingOf(), so its blade lands on the tile. Undefined for the weeder, which goes along with the arm. */
         function hoeTurn([turn, part]) {
             if (turn === undefined) return turn;
             const [much, least, most] = HOE_AIM;
