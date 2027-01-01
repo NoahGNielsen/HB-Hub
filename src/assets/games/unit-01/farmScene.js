@@ -3654,6 +3654,7 @@
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         const scale = canvas.height / (pose.isHead ? 42 : 80);
         ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height + (pose.isHead ? 33.5 : -7) * scale);
+        ctx.lineCap = ctx.lineJoin = 'round'; // as on the farm, or its arms, legs and feet are cut off flat
         pen(ctx).blob(0, 2, 16, 6, COLOURS.shadow);
         androidPainter(ctx)({ now: 0, step: 0, bob: 0, held: null, swing: 0, lit: true, still: true, isLeft: false, away: false, ...pose });
     }
