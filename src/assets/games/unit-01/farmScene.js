@@ -303,8 +303,8 @@
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // The two dirt roads (roadsOf()), in tiles. half: half as wide as they are, fence: the column and row outside the fence where they go along it, behind: the row the back
     // one is in behind the silos, far enough up the big road to come out past the loading station. lines: how many rows past the patch the front one is, with one line of charging stations,
-    // with the power house, and with two lines. join: and where it comes to the big road. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass
-    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72' };
+    // with the power house, and with two lines. join: and where it comes to the big road. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
+    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
     // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
     // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]
     const TOWN = {
@@ -4876,7 +4876,7 @@
 
         /**
          * The roads in that game, as wander() gives them, or null for those that lead to nothing yet: {back: from the big road to the lab, street: on from there to the
-         * mill, front: from the big road to the barn's door, door: from that one to the power house's}.
+         * mill, front: from the big road to the barn's door, from chapter 2 (ROADS.chapter), door: from that one to the power house's}.
          */
         function roadsOf(s) {
             const [cols, rows] = R.size(s);
@@ -4891,11 +4891,11 @@
             }
             if (isTown) roads.street = wander([[fence, fence], [fence, TOWN.row], [TOWN.square[0], TOWN.row]]);
             const level = R.has(s, 'powerHouse');
-            if (level || s.chargers.length) {
+            if (level || s.chargers.length || s.chapter >= ROADS.chapter) {
                 const { side, wide } = barnOf(s);
                 const door = side - wide / 2;
                 const [powerCol, powerRow] = powerSpot(s);
-                const past = level ? powerCol + powerWide(level) : DOCK.first[0] + (Math.min(s.chargers.length, DOCK.line) - 1) * DOCK.apart[0] + DOCK.half;
+                const past = level ? powerCol + powerWide(level) : DOCK.first[0] + (Math.min(Math.max(s.chargers.length, 1), DOCK.line) - 1) * DOCK.apart[0] + DOCK.half; // with none yet, it already goes around where the first one comes
                 const row = rows + lines[s.chargers.length > DOCK.line ? 2 : level ? 1 : 0];
                 roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [past, row], ...(past + 1.7 < cols ? [[past + 1.05, rows + join]] : []), [road, past + 1.7 < cols ? rows + join : row]]);
                 if (level) roads.door = wander([[powerCol + powerWide(level) - 0.3, powerRow + POWER_HOUSE.half[1]], [powerCol + powerWide(level) - 0.4, row]]);
