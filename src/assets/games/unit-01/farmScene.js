@@ -306,8 +306,8 @@
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // The two dirt roads (roadsOf()), in tiles. half: half as wide as they are, fence: the column and row outside the fence where they go along it, behind: the row the back
     // one is in behind the silos, far enough up the big road to come out past the loading station. lines: how many rows past the patch the front one is, with one line of charging stations,
-    // with the power house, and with two lines. join: and where it comes to the big road. mouth: how far before the big road they start to get wider, and how much wider they are to each side when they're there. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
-    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, mouth: [0.85, 0.5], sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
+    // with the power house, and with two lines. mouth: how far before the big road they start to get wider, and how much wider they are to each side when they're there. sway: how far the back one and the street go to the sides on the way, as the front one is straight. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
+    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], mouth: [0.85, 0.5], sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
     // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
     // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]. The last two lamps and bushes are by the lab's entrance, and only there with it
     const TOWN = {
@@ -4876,15 +4876,15 @@
             });
         }
 
-        /** A way through those points, [column, row], with round corners and not quite straight in between, as a lot of points. */
-        function wander(points) {
+        /** A way through those points, [column, row], with round corners, as a lot of points. sway: how far it goes to the sides in between, 0 for straight. */
+        function wander(points, sway = ROADS.sway) {
             let way = [points[0]];
             points.slice(1).forEach(([col, row], n) => {
                 const [fromCol, fromRow] = points[n];
                 const long = Math.hypot(col - fromCol, row - fromRow);
                 const parts = Math.max(1, Math.round(long / 1.5));
                 for (let k = 1; k <= parts; k++) {
-                    const aside = k < parts ? (spotLuck(k, n, 11) / 1000 - 0.5) * ROADS.sway : 0;
+                    const aside = k < parts ? (spotLuck(k, n, 11) / 1000 - 0.5) * sway : 0;
                     way.push([fromCol + (col - fromCol) * k / parts - (row - fromRow) / long * aside, fromRow + (row - fromRow) * k / parts + (col - fromCol) / long * aside]);
                 }
             });
@@ -4903,7 +4903,7 @@
             const road = cols + ROAD.aside;
             const roads = { back: null, street: null, front: null, door: null };
             const isTown = hasTown(s);
-            const { fence, behind, join, lines } = ROADS;
+            const { fence, behind, lines } = ROADS;
             if (isTown || R.has(s, 'lab')) {
                 const silo = silosOf(s).pop(); // the one furthest back: the road turns out behind them before it
                 const turn = Math.max(fence + 1, spotOf(silo)[0] - silo.room / 2 - 1.7);
@@ -4915,9 +4915,8 @@
                 const { side, wide } = barnOf(s);
                 const door = side - wide / 2;
                 const [powerCol, powerRow] = powerSpot(s);
-                const past = level ? powerCol + powerWide(level) : DOCK.first[0] + (Math.min(Math.max(s.chargers.length, 1), DOCK.line) - 1) * DOCK.apart[0] + DOCK.half; // with none yet, it already goes around where the first one comes
                 const row = rows + lines[s.chargers.length > DOCK.line ? 2 : level ? 1 : 0];
-                roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [past, row], ...(past + 1.7 < cols ? [[past + 1.05, rows + join]] : []), [road, past + 1.7 < cols ? rows + join : row]]);
+                roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [road, row]], 0); // out of the door, round one corner and straight on to the big road
                 if (level) roads.door = wander([[powerCol + powerWide(level) - 0.3, powerRow + POWER_HOUSE.half[1]], [powerCol + powerWide(level) - 0.4, row]]);
             }
             return roads;
