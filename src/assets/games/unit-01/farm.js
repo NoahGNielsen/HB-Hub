@@ -4704,7 +4704,7 @@
         }
         card.classList.toggle('is-falling', known > 0 && state.played >= at);
         putIn(card, 'farm-standing-known', percentDown(known));
-        putIn(card, 'farm-standing-does', bigger >= 10 ? `Contracts ${percentDown(bigger)} bigger and longer, paying ${percentDown(pay)}` : `Contracts paying ${percentDown(pay)}`);
+        putIn(card, 'farm-standing-does', bigger >= 10 ? `Contracts ${percentDown(bigger)} bigger, paying ${percentDown(pay)}` : `Contracts paying ${percentDown(pay)}`);
         putIn(card, 'farm-standing-falls', falls);
         card.querySelector('.farm-bar-fill').style.width = `${known / 10}%`;
     }
