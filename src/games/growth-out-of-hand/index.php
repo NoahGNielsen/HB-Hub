@@ -300,10 +300,10 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-plank-wood" aria-hidden="true" data-farm-menu-wood></div>
                 <p class="farm-post-status" role="status" data-farm-menu-status></p>
             </div>
-            <!-- The leaderboard (leaderboard.php) and the Global Collection in the top right corner, and the logo of who made the game in the bottom right one. Only on the start screen (renderMenu() in farm.js) -->
+            <!-- The leaderboard (leaderboard.php) and the Global Collection on a hanging sign in the top right corner, and the logo of who made the game in the bottom right one. Only on the start screen (renderMenu() in farm.js) -->
             <div class="farm-post-corner" data-farm-menu-corner hidden>
-                <a class="farm-post-badge" href="/games/growth-out-of-hand/leaderboard"><?= hbHubFarmIcon('trophy') ?> <span class="farm-post-badge-name">Leaderboard</span></a>
-                <button type="button" class="farm-post-badge" aria-label="Global Collection" data-farm-menu-collection aria-haspopup="dialog"><?= hbHubFarmIcon('book') ?> <span class="farm-post-badge-name">Collection</span></button>
+                <a class="farm-post-badge" href="/games/growth-out-of-hand/leaderboard"><?= hbHubFarmIcon('trophy') ?> <span>Leaderboard</span></a>
+                <button type="button" class="farm-post-badge" aria-label="Global Collection" data-farm-menu-collection aria-haspopup="dialog"><?= hbHubFarmIcon('book') ?> <span>Collection</span></button>
             </div>
             <img class="farm-post-maker" src="/assets/images/games/ngnLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/ngnLogo.svg') ?>" alt="Noah Gaj Nielsen" width="60" height="22" data-farm-menu-maker hidden>
         </dialog>

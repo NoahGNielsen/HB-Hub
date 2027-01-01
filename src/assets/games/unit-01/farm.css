@@ -188,6 +188,11 @@
   --text: #fff1d6;
   --secondary: #3f2b1c;
   --background: #26180e; /* the bars, and the buttons that aren't orange */
+}
+
+/* The wood itself, which the sign in the corner of the start screen is made of too */
+.farm-hud,
+.farm-post-corner {
   --farm-board-edge: #2a1a0f;
   --farm-board-rim: #7d593a;
   --farm-grain: linear-gradient(rgba(255, 226, 180, 0.16), transparent 3px), repeating-linear-gradient(178.6deg, transparent 0 7px, rgba(24, 12, 4, 0.16) 8px 9px, transparent 10px 15px, rgba(255, 220, 170, 0.05) 16px 18px, transparent 19px 23px);
@@ -7865,78 +7870,93 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: #f07a7a; /* as .farm-status */
 }
 
-/* The top right corner of the start screen: a trophy for the leaderboard, and a book for the Global Collection. They're drawn as the logo and the words, with
-   its dark green around them and nothing behind them, and have their name under them, which is on a small orange plank when it's pointed at or has the focus */
+/* The top right corner of the start screen: a sign of the same dark wood as the ones in the game, hanging in two ropes from the top. It has a half for the
+   leaderboard (the trophy) and one for the Global Collection (the book), and the one that's pointed at is lighter, with its name in the yellow of the first word */
 .farm-post-corner {
   position: absolute;
-  top: 14px;
+  top: 34px;
   right: 20px; /* as the logo in the other corner */
-  display: flex;
-  gap: 8px;
+  padding: 5px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 12px;
+  background: var(--farm-panel);
+  box-shadow: inset 0 0 0 2px var(--farm-board-edge), inset 0 0 0 3.5px var(--farm-board-rim), 0 4px 0 rgba(0, 0, 0, 0.35);
 }
 
 .farm-post-corner[hidden] {
   display: none;
 }
 
+/* The ropes, which go on up behind the edge of the screen */
+.farm-post-corner::before,
+.farm-post-corner::after {
+  content: "";
+  width: 5px;
+  height: 44px;
+  position: absolute;
+  bottom: calc(100% - 4px);
+  border-radius: 3px;
+  background: repeating-linear-gradient(160deg, #c79a5f 0 4px, #8a6240 4px 6px);
+}
+
+.farm-post-corner::before {
+  left: 34px;
+}
+
+.farm-post-corner::after {
+  right: 34px;
+}
+
 .farm-post-badge {
-  padding: 6px 4px;
-  box-sizing: border-box;
+  padding: 9px 12px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   border: none;
-  border-radius: 12px;
+  border-radius: 8px 0 0 8px;
   background: none;
-  color: #fff3d6;
+  color: #fff1d6;
   font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
   text-decoration: none;
   cursor: var(--farm-point);
+  transition: color 0.15s, background-color 0.15s;
 }
 
+/* The line between the two, and the light on the edge beside it */
+.farm-post-badge + .farm-post-badge {
+  border-radius: 0 8px 8px 0;
+  box-shadow: -1px 0 var(--farm-board-edge), inset 1px 0 rgba(255, 226, 180, 0.13);
+}
+
+/* Its dark edge is so the foot of the trophy can be seen on the wood */
 .farm-post-badge .farm-icon {
-  width: 60px;
-  height: 60px;
+  width: 44px;
+  height: 44px;
   overflow: visible;
-  filter: drop-shadow(2px 0 0 #17331f) drop-shadow(-2px 0 0 #17331f) drop-shadow(0 2px 0 #17331f) drop-shadow(0 -2px 0 #17331f) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
-  transition: translate 0.15s, rotate 0.15s;
+  filter: drop-shadow(1px 0 0 var(--farm-board-edge)) drop-shadow(-1px 0 0 var(--farm-board-edge)) drop-shadow(0 1px 0 var(--farm-board-edge)) drop-shadow(0 -1px 0 var(--farm-board-edge));
 }
 
-.farm-post-badge-name {
-  padding: 3px 12px;
-  border-radius: 4px;
-  font-size: 1.05rem;
-  font-weight: 800;
-  line-height: 1.25;
-  text-shadow: 0 2px 0 #17331f;
-  -webkit-text-stroke: 5px #17331f;
-  paint-order: stroke fill;
-  transition: color 0.15s, background-color 0.15s, text-shadow 0.15s, -webkit-text-stroke-color 0.15s, rotate 0.15s;
-}
-
-.farm-post-badge:is(:hover, :focus-visible):not(:disabled) .farm-icon {
-  translate: 0 -3px;
-  rotate: -4deg;
-}
-
-.farm-post-badge:is(:hover, :focus-visible):not(:disabled) .farm-post-badge-name {
-  rotate: -1.5deg;
-  background-color: var(--accent);
-  box-shadow: inset 0 2px rgba(255, 255, 255, 0.3), inset 0 -3px rgba(46, 27, 14, 0.25), 0 3px 0 rgba(0, 0, 0, 0.35);
-  color: var(--farm-ink);
-  text-shadow: 0 0 0 transparent;
-  -webkit-text-stroke-color: transparent; /* as the words */
+.farm-post-badge:is(:hover, :focus-visible):not(:disabled) {
+  background-color: rgba(255, 226, 180, 0.16);
+  color: #ffc94a;
 }
 
 .farm-post-badge:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .farm-post-badge:disabled {
-  opacity: 0.55;
   cursor: default;
+}
+
+.farm-post-badge:disabled > * {
+  opacity: 0.55;
 }
 
 /* The logo of who made the game, in the bottom right corner of the start screen. The shadow is so it can be read on a light field too */
@@ -7976,7 +7996,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more, .farm-post-badge .farm-icon, .farm-post-badge-name) {
+:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more, .farm-post-badge) {
   transition: none;
 }
 
