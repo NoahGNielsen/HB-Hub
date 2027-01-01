@@ -7613,7 +7613,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --farm-first: clamp(72px, 12dvh, 104px);
   --farm-site: 60px; /* the site's top bar, which is over the start screen */
   --farm-logo: 252px;
-  --farm-words: 6; /* how many there are after the first one: Leaderboard and Credits are only on the start screen, and Save only while playing */
+  --farm-words: 5; /* how many there are after the first one: Credits is only on the start screen, and Save only while playing */
   width: 100%;
   max-width: none;
   height: 100%;
@@ -7636,7 +7636,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post:modal {
   --farm-site: 0px;
   --farm-logo: 190px;
-  --farm-words: 5;
 }
 
 .farm-post::backdrop {
@@ -7870,14 +7869,23 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: #f07a7a; /* as .farm-status */
 }
 
-/* The Global Collection: a small book in the top right corner of the start screen */
+/* The top right corner of the start screen: a small trophy for the leaderboard, and a book for the Global Collection */
+.farm-post-corner {
+  position: absolute;
+  top: var(--farm-gap);
+  right: var(--farm-gap);
+  display: flex;
+  gap: var(--farm-gap);
+}
+
+.farm-post-corner[hidden] {
+  display: none;
+}
+
 .farm-post-book {
   width: 48px;
   height: 48px;
   padding: 0;
-  position: absolute;
-  top: var(--farm-gap);
-  right: var(--farm-gap);
   display: grid;
   place-items: center;
   border: none;
@@ -7887,16 +7895,12 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   cursor: var(--farm-point);
 }
 
-.farm-post-book[hidden] {
-  display: none;
-}
-
 .farm-post-book .farm-icon {
   width: 32px;
   height: 32px;
 }
 
-.farm-post-book:hover:enabled {
+.farm-post-book:hover:not(:disabled) {
   background: color-mix(in srgb, var(--text) 10%, var(--farm-panel));
 }
 

@@ -8300,7 +8300,7 @@
         put('menu-now', farm && !isNew ? `${farOf(farm)} · ${inCoins(farm.coins)}` : '');
         find('menu-go').closest('li').hidden = isNew;
         for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
-        for (const name of ['menu-leaderboard-plank', 'menu-credits-plank', 'menu-leave-plank', 'menu-collection', 'menu-maker']) find(name).hidden = !isAtStart;
+        for (const name of ['menu-credits-plank', 'menu-leave-plank', 'menu-corner', 'menu-maker']) find(name).hidden = !isAtStart;
         menu.classList.toggle('is-asking', asking !== null);
         for (const name of Object.keys(QUESTIONS)) find(`menu-${name}`).classList.toggle('is-asked', asking === name);
         const isFreeLocked = !canPlayFree();
@@ -8638,7 +8638,7 @@
     find('menu-title').addEventListener('click', quitToTitle);
     for (const button of menu.querySelectorAll('[data-farm-menu-back]')) button.addEventListener('click', () => ask(null));
     menu.addEventListener('focusin', (event) => {
-        if (event.target !== find('menu-collection')) pointAt(event.target.closest('.farm-plank')); // the book in the corner isn't a word, so the plank stays where it is
+        if (!find('menu-corner').contains(event.target)) pointAt(event.target.closest('.farm-plank')); // the trophy and the book in the corner aren't words, so the plank stays where it is
     });
 
     // The mouse and the keys can both choose a word, and the last one that's used has it. A mouse that lies still doesn't take it back when a word turns under it
