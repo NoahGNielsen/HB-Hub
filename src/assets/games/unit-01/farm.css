@@ -3007,6 +3007,11 @@ ul.farm-lab-rows,
 .farm-gene-is,
 .farm-bay-count {
   font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-bay-count {
+  white-space: pre-line; /* the time has a line of its own, or its "s" jumps between two as it counts down */
 }
 
 .is-busy .farm-gene-is {

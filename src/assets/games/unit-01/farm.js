@@ -2283,7 +2283,7 @@
         const left = state.strains.find((one) => one.id === key).madeAt - state.time;
         point(bay, key === chosenStrain, 'farm-lab-strain');
         bay.classList.toggle('is-making', left > 0);
-        write(bay, { 'farm-bay-name': seedName(key), 'farm-bay-count': left > 0 ? `Ready in ${duration(left)}` : plural(state.seeds[key] ?? 0, 'seed') });
+        write(bay, { 'farm-bay-name': seedName(key), 'farm-bay-count': left > 0 ? `Ready in\n${duration(left)}` : plural(state.seeds[key] ?? 0, 'seed') });
     }
 
     /** Whether that button's thing is the one in the scanner, and which screen says what it is. */
