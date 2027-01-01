@@ -1341,7 +1341,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Credits, from the start screen: who made the game and who has tested it. The same board as Settings. What others have made for it (the music and the sounds) is in legal/credits.php -->
+        <!-- Credits, from the start screen: who made the game and who has tested it. The same board as Settings, with the maker's name on a board of its own and
+             the testers on stakes in a field, each by their own crop: a new one is a line in the list below. What others have made for it (the music and the sounds) is in legal/credits.php -->
         <dialog class="farm-window farm-settings farm-credits" data-farm-popup="credits" aria-labelledby="farm-credits-title">
             <div class="farm-window-body">
                 <div class="farm-window-head">
@@ -1351,19 +1352,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     </button>
                 </div>
                 <div class="farm-window-scroll">
-                    <section class="farm-options-part">
+                    <section class="farm-options-part farm-credits-maker">
                         <h3>Lead Dev</h3>
-                        <ul class="farm-credits-names">
-                            <li>Noah G. Nielsen</li>
-                        </ul>
+                        <p>Noah G. Nielsen</p>
                     </section>
-                    <section class="farm-options-part">
+                    <section class="farm-credits-testers">
                         <h3>Game Testers</h3>
-                        <ul class="farm-credits-names">
-                            <li>__God__</li>
-                            <li>Fred The King</li>
-                            <li>Mr. Dac Le</li>
-                            <li>vhen</li>
+                        <ul class="farm-credits-field">
+                            <?php foreach (['__God__' => 'corn', 'Fred The King' => 'tomato', 'Mr. Dac Le' => 'carrot', 'vhen' => 'strawberry'] as $tester => $crop): ?>
+                                <li><?= hbHubFarmIcon($crop) ?> <span class="farm-credits-stake"><?= htmlspecialchars($tester) ?></span></li>
+                            <?php endforeach; ?>
                         </ul>
                     </section>
                 </div>

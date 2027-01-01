@@ -8376,23 +8376,152 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* Credits: the same board as Settings, only as wide as the names need, with a lighter board for each part */
+/* Credits: the same board as Settings, only narrower, with a lighter board for who made the game and a field for who has tested it */
 .farm-credits {
-  width: min(480px, calc(100vw - 48px));
+  width: min(620px, calc(100vw - 48px));
 }
 
-.farm-credits .farm-options-part + .farm-options-part {
-  margin-top: 16px;
+.farm-credits :is(.farm-credits-maker, .farm-credits-testers) h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-.farm-credits-names {
+.farm-credits .farm-credits-maker {
+  padding: 20px 24px;
+  position: relative;
+}
+
+.farm-credits-maker p {
   margin: 0;
-  padding: 0 0 8px;
+  padding-right: 136px; /* not under the monogram */
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* The NGN monogram from the corner of the start screen, burnt into the wood */
+.farm-credits-maker::after {
+  content: "";
+  width: 120px;
+  height: 44px;
+  position: absolute;
+  top: calc(50% - 22px);
+  right: 24px;
+  background: var(--farm-ink);
+  mask: url("/assets/images/games/ngnLogo.svg") 50% / contain no-repeat;
+  opacity: 0.75;
+}
+
+.farm-credits-testers {
+  margin-top: 20px;
+}
+
+/* Soil, sunk into the board, with a crop for each of them */
+.farm-credits-field {
+  margin: 0;
+  padding: 20px 12px;
   display: grid;
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px 8px;
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.35), transparent 10px),
+    url("/assets/games/unit-01/ground.svg") 40px -30px,
+    #5b3d28;
   list-style: none;
-  font-weight: 600;
-  line-height: 1.4;
+}
+
+.farm-credits-field li {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* It grows up out of the soil when Credits opens, one after the other */
+.farm-credits-field .farm-icon {
+  width: 92px;
+  height: 92px;
+  transform-origin: 50% 86%; /* where the icons' plants stand */
+  animation: farm-credits-grow 0.5s cubic-bezier(0.3, 1.4, 0.6, 1) backwards;
+}
+
+.farm-credits-field li:nth-child(4n + 2) .farm-icon {
+  animation-delay: 0.08s;
+}
+
+.farm-credits-field li:nth-child(4n + 3) .farm-icon {
+  animation-delay: 0.16s;
+}
+
+.farm-credits-field li:nth-child(4n) .farm-icon {
+  animation-delay: 0.24s;
+}
+
+@keyframes farm-credits-grow {
+  from { transform: scale(0.3, 0); }
+}
+
+/* The name on a little board in front of the crop, on a stake that goes down in the soil */
+.farm-credits-stake {
+  max-width: 100%;
+  margin: -6px 0 16px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  position: relative;
+  border-radius: 4px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.35) 2px, transparent 2px),
+    var(--farm-wood);
+  box-shadow: 0 3px 0 #a5754b;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.farm-credits-stake::after {
+  content: "";
+  width: 10px;
+  height: 16px;
+  position: absolute;
+  top: calc(100% + 3px);
+  left: calc(50% - 5px);
+  background: linear-gradient(rgba(0, 0, 0, 0.3), transparent 6px), #a5754b;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+
+.farm.is-still .farm-credits-field .farm-icon {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .farm-credits-field .farm-icon {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .farm-credits-field {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* No room for the monogram beside the name: it's under it */
+@media (max-width: 560px) {
+  .farm-credits-maker p {
+    padding-right: 0;
+    font-size: 1.6rem;
+  }
+
+  .farm-credits-maker::after {
+    margin-top: 12px;
+    display: block;
+    position: static;
+  }
 }
 
 /* On smaller screens the Shop's tabs have their name under the picture too */
