@@ -35,9 +35,10 @@ if ($docsPath !== $docsSectionHome) {
     <link rel="stylesheet" href="/assets/css/homepage.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/homepage.css') ?>">
     <link rel="stylesheet" href="/assets/css/legal.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/legal.css') ?>">
     <link rel="stylesheet" href="/assets/css/docs.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/docs.css') ?>">
-    <title><?= htmlspecialchars($docsIsFront ? 'Hjælp - HB Hub' : $docsPage['title'] . ' - HB Hub hjælp') ?></title>
-    <!-- The summary is short, as it's also a card on the docs' front page, so search engines get who the docs are for too -->
-    <meta name="description" content="<?= htmlspecialchars($docsPage['summary'] . ' Fra HB Hubs hjælpesider, for elever på HANSENBERG (HTX).') ?>">
+    <title><?= htmlspecialchars($docsIsFront ? 'Hjælp - HB Hub' : ($docsPage['searchTitle'] !== null ? $docsPage['searchTitle'] . ' - HB Hub' : $docsPage['title'] . ' - HB Hub hjælp')) ?></title>
+    <!-- The summary is short, as it's also a card on the docs' front page, so search engines get who the docs are for too.
+         The pages with a game's rules have a title and a description of their own (pages.php). -->
+    <meta name="description" content="<?= htmlspecialchars($docsPage['searchDescription'] ?? $docsPage['summary'] . ' Fra HB Hubs hjælpesider, for elever på HANSENBERG (HTX).') ?>">
 </head>
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>

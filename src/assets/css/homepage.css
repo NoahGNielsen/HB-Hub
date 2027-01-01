@@ -666,6 +666,39 @@ html.home {
   text-decoration-thickness: 2px;
 }
 
+/* The free games and the rules under the Casino and Games sections (homeGameLinks() in index.php): a small heading and
+   a row of links that wraps. Each link is as tall as a touch target, so the rows need no gap between them. */
+.home-feature-text > .home-links-title {
+  margin: var(--space-5) 0 0;
+  font-size: var(--font-3);
+  font-weight: 700;
+}
+
+.home-links {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-4);
+  list-style: none;
+}
+
+.home-links a {
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.home-links a:hover {
+  color: var(--accent);
+}
+
 .home-feature-art {
   position: relative;
 }

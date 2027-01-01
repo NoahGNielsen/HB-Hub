@@ -23,6 +23,8 @@ if ($hbHubUser !== null && !isset($_GET['home'])) {
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/baccarat/round.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/matador/board.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/guestGames/guestGames.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/pages.php';
 $siteConfig ??= require dirname($_SERVER['DOCUMENT_ROOT']) . '/hbHubSiteConfig.php';
 
 $homeUser = $hbHubUser ?? null;
@@ -37,6 +39,38 @@ $homeGamesOpen = (int) ($siteConfig['games_access'] ?? 2) === 1;
 function homeKroner(int $amount): string
 {
     return number_format($amount, 0, ',', '.');
+}
+
+/**
+ * The links at the end of the Casino and Games sections: every free game in the section that's open (/play/...), and
+ * every help docs page about its games. They're for visitors who'd rather try a game or read its rules first, and they
+ * give search engines a direct way to each of those pages. Made from HBHUB_GUEST_GAMES and HBHUB_DOCS_SECTIONS, so a
+ * new game is here by itself. $section is 'casino' or 'games', the key in both.
+ */
+function homeGameLinks(string $section): string
+{
+    $play = [];
+    foreach (HBHUB_GUEST_GAMES as $game) {
+        if ($game['section'] === $section && hbHubGuestGameIsOpen($game)) {
+            $play[$game['path']] = $game['name'];
+        }
+    }
+    $rules = array_map(static fn (array $page): string => $page[0], HBHUB_DOCS_SECTIONS[$section]['pages']);
+    array_shift($rules); // the section's own front page, which is about the casino or the games as a whole
+
+    $html = '';
+    foreach (['play' => ['Spil gratis uden konto', $play], 'rules' => ['Læs reglerne', $rules]] as $key => [$title, $links]) {
+        if ($links === []) {
+            continue;
+        }
+        $id = 'home-' . $section . '-' . $key;
+        $html .= '<p class="home-links-title" id="' . $id . '">' . $title . '</p><ul class="home-links" aria-labelledby="' . $id . '">';
+        foreach ($links as $path => $name) {
+            $html .= '<li><a href="' . htmlspecialchars($path) . '">' . htmlspecialchars($name) . '</a></li>';
+        }
+        $html .= '</ul>';
+    }
+    return $html;
 }
 
 // The section icons next to Chat, Casino and Games are 48 x 48 copies (icons/small/) of the 192 x 192 ones the rest of
@@ -271,6 +305,7 @@ $headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
                     <li>Ranglister, så alle kan se, hvem der er bedst</li>
                 </ul>
                 <a class="home-link" href="/casino/">Gå til casinoet</a>
+                <?= homeGameLinks('casino') ?>
             </div>
             <div class="home-feature-art home-casino-art" aria-hidden="true">
                 <!-- A blackjack table seen from above: the dealer's hand at the top, the table's print in an arc,
@@ -339,6 +374,7 @@ $headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
                     <li>Ranglister og revanchekampe</li>
                 </ul>
                 <a class="home-link" href="/games/">Se spillene</a>
+                <?= homeGameLinks('games') ?>
             </div>
             <div class="home-feature-art home-games-art" aria-hidden="true">
                 <!-- A chessboard just after Scholar's mate -->
