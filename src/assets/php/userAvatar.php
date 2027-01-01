@@ -35,8 +35,8 @@ function hbHubProfileUrl(int $userId, ?string $from = null): string
 
 /**
  * The profile's back link from its ?from= as [address, text], or null when there's none or it isn't one of
- * HBHUB_PROFILE_BACK_PAGES. Of the query only the leaderboards' own sort, dir, lang, size, level and mode are kept, so it goes back to
- * the same sorting (and Wordle language, Minesweeper, Sudoku or Color Connect difficulty, or Growth out of hand mode).
+ * HBHUB_PROFILE_BACK_PAGES. Of the query only the leaderboards' own sort, dir, lang, size and level are kept, so it goes back to
+ * the same sorting (and Wordle language, or Minesweeper, Sudoku or Color Connect difficulty).
  */
 function hbHubProfileBackLink(mixed $from): ?array
 {
@@ -54,7 +54,7 @@ function hbHubProfileBackLink(mixed $from): ?array
     }
     parse_str((string) parse_url($from, PHP_URL_QUERY), $query);
     $keep = [];
-    foreach (['lang', 'size', 'level', 'mode', 'sort', 'dir'] as $key) {
+    foreach (['lang', 'size', 'level', 'sort', 'dir'] as $key) {
         if (is_string($query[$key] ?? null) && preg_match('/^[A-Za-z]{1,32}$/', $query[$key])) {
             $keep[$key] = $query[$key];
         }

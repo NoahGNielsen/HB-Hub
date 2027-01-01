@@ -296,8 +296,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,
                                 antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du
                                 spiller, sendes dine handlinger og deres tidspunkter hvert 30. sekund, og når siden skjules eller lukkes,
-                                så serveren kan kontrollere dem; kun resultatet gemmes. Ranglisten viser dit navn og profilbillede, hvor mange mønter din gård har tjent i alt,
-                                hvilket kapitel den er i, og antallet af høster, for den af dine gårde, der har tjent mest i Story mode og i Free play, også hvis den ligger på en gemt plads. Ellers ser andre brugere ikke
+                                så serveren kan kontrollere dem; kun resultatet gemmes. Ranglisten viser dit navn og profilbillede, hvor mange gårde du har, også dem på dine gemte pladser,
+                                og for dem alle tilsammen, hvor mange mønter de har tjent i alt, det højeste kapitel, du er nået til, og antallet af høster. Ellers ser andre brugere ikke
                                 dit spil, bortset fra din androids hat og maling, når du skriver i spillets chat eller laver et byttetilbud, og det, du tilbyder. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
                                 som de deler, og som aldrig ændrer dit rigtige spil. Begge slettes sammen med din konto.
                             </li>
@@ -320,7 +320,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 Gemte pladser i Growth out of hand (Save i spillets menu): op til 5 kopier af dit spil, og hvornår de blev
                                 gemt. Du laver dem selv, og den plads, du sidst har gemt på eller hentet fra, opdateres derefter automatisk cirka hvert minut, mens du
                                 spiller, og når du henter et andet spil eller starter et nyt. Dit spil husker, hvilken plads det er. En kopi har det samme i sig som dit gemte spil ovenfor og det, du havde i dine byttetilbud. Andre brugere kan ikke
-                                se dem, bortset fra tallene på ranglisten, hvis det er en af dem, der har tjent mest. En kopi bliver liggende, til noget andet gemmes på pladsen, dit spil nulstilles, eller din konto slettes. Henter du en
+                                se dem, men gården i den tæller med i dine tal på ranglisten. En kopi bliver liggende, til noget andet gemmes på pladsen, dit spil nulstilles, eller din konto slettes. Henter du en
                                 kopi eller starter et nyt spil, erstattes dit nuværende spil, og dine byttetilbud slettes. Vores testsider har deres egne pladser.
                             </li>
                             <li>
@@ -521,7 +521,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
-                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og din androids hat og maling, i op til 30 dage, se dit navn på listerne over spillere, der kan nævnes med @ og få et byttetilbud, se de byttetilbud, du laver til alle, i op til 48 timer, og se dine bedste gårde på spillets rangliste (mønter tjent i alt, kapitel og antal høster), medmindre du har slået ranglisterne fra.</li>
+                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og din androids hat og maling, i op til 30 dage, se dit navn på listerne over spillere, der kan nævnes med @ og få et byttetilbud, se de byttetilbud, du laver til alle, i op til 48 timer, og se dine tal på spillets rangliste (mønter tjent i alt, antal gårde, højeste kapitel og antal høster på alle dine gårde tilsammen), medmindre du har slået ranglisterne fra.</li>
                             <li>
                                 <strong>Side-admins</strong> kan i adminpanelet se alle oplysninger om en konto, herunder beskeder i
                                 alle chats (også slettede beskeder i 3 dage), IP-adresser, logins, bandlyste billeder, feedback, nedbrudsrapporter,
