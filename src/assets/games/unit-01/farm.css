@@ -5887,7 +5887,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     linear-gradient(90deg, #5d281b 2px, transparent 0) 0 0 / 44px 36px,
     linear-gradient(90deg, #5d281b 2px, transparent 0) 22px 18px / 44px 36px,
     #8a4430;
-  background-clip:;
+  background-clip: padding-box;
 }
 
 /* The upright joints of every other row are only in that row */

@@ -2,6 +2,9 @@
 
 # Growth out of hand TODO
 
+**1 Jan 2027: everything on this list has been built**, going by the commits. Only 7 under "Things to add" isn't in the game: the ruins of the
+mill, press and kitchen were made (cb3b772a) and taken out again (06aa7dd0).
+
 ## Things to add
 1. Sound effects; Currently there is background music. However there is no sound effects for clicking ui taps, farming, drones flying around, crows, moles and so on.
 2. Make a Global Collection, only accesible from the title screen - functions the same as the one in the game, except it is save wide. Remember to make it delete save resistant

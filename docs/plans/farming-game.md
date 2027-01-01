@@ -1,8 +1,8 @@
 # 🌱 Farming game: draft plan
 
 A draft from 15 Dec 2026, with the prices and rules reworked on 16 Dec. Era 1 and 2 are being built now. Their prices are
-checked by a sim on the real rules (`tools/farm/sim.mjs`), and the later ones come from a rough model of the economy
-(`tools/farm/draftEconomy.py`). How it gets built, and how far it is, is in [farming-game-execution.md](farming-game-execution.md).
+checked by a sim on the real rules, and the later ones come from a rough model of the economy (both are deleted now, but still
+in git: `git show cf7a022a^:tools/farm/sim.mjs` and `draftEconomy.py`). How it gets built, and how far it is, is in [farming-game-execution.md](farming-game-execution.md).
 
 **Name: Growth out of hand** (called Unit 01 until 17 Dec 2026, which is still the android's name). It's an incremental/idle farming
 game in **2.5D** for HB Hub, where you play a **farm android**. It's built like Ore Mining Inc.: the game runs in the browser, the save lives on the server, and the

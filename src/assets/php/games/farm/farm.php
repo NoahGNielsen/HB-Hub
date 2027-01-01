@@ -6,7 +6,7 @@
 //    docs/plans/farming-game.md.
 // 2. The rules: the same as assets/games/unit-01/farmRules.js, function for function (its top says what the parts of a game are).
 //    The page plays by those and sends its moves, and the server plays them again here on the saved game, so a made-up
-//    move changes nothing. A change to the rules goes in both, and tools/farm/parity.mjs checks that both end with
+//    move changes nothing. A change to the rules goes in both, and tools/farm/parity.py checks that both end with
 //    exactly the same game. So everything is a whole number: times in ms, coins in whole coins, prices and bonuses in
 //    thousandths or percent.
 // 3. Saving: each user has one save, a row in HBHub-FarmSaves with the whole game as JSON in saveState. dev and dev2 have
@@ -118,7 +118,7 @@ const HBHUB_FARM_RESIDUE_SLOW = 500; // thousandths more growing time with Purge
 // What there's one or a few of. The ones in HBHUB_FARM_TREE without a cost there are upgrades, which are bought under Progress
 // (the move "unlock"). The rest is bought in the Shop (the move "b"): More Land, and what's put down on the farm
 // (HBHUB_FARM_PLACED), once that's unlocked. costs: the price of the 1st, 2nd, 3rd... one, and
-// there are no more after the last. The sprinkler's go up 15% each, after the first one, which is free. tools/farm/sim.mjs says how long it takes to buy it all.
+// there are no more after the last. The sprinkler's go up 15% each, after the first one, which is free. A sim on these rules said how long it takes to buy it all (docs/plans/farming-game-execution.md, 1.4).
 // More Land has one cost for each size after the first in HBHUB_FARM_SIZES: up to 6x6 by 20,000, from there to 10x10
 // about 30% more each to 170,000, then 210,000 to 342,000 over the next four, and from there up to 60x60 4.5% more each (to 3 figures), so the last is
 // 23.4 million and all of them together about 538 million. The ones up to 295,000 are tuned with a sim of whole games (26 Dec 2026), the rest are first picks.

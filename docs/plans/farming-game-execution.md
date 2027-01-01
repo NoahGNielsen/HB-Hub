@@ -3,7 +3,14 @@
 The build plan for [farming-game.md](farming-game.md), written 16 Dec 2026. The draft says what the game is. This says what
 gets built in which order, where it goes, and how we know a step is done.
 
-**Today (16 Dec 2026):** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/growth-out-of-hand/`, still the version
+**Today (1 Jan 2027):** the game has grown past this plan, and is described in [features/games.md](../features/games.md). It has 10 chapters
+with Niels, drones, the DNA Lab, the market, contracts, goods, the vines, greenhouses with power, farms to buy, trading, chat and
+Free play, and it saves in `HBHub-FarmDevSaves` on the test sites. What comes after the last chapter (the ending, prestige, seasons and the
+leaderboard) isn't built. The prices have been through sims with bots (the last ones on 26 Dec 2026, see the table in §5), but not a playtest with
+real players.
+Phones are left out on purpose. The rest of this file is the plan as it was, for why things are like they are.
+
+**As it was on 16 Dec 2026:** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/growth-out-of-hand/`, still the version
 that saves nothing. **Gate A (1.3) is still open:** nobody has playtested yet, and the owner chose to build part B anyway, so
 what the playtest finds now has to be changed in both PHP and JS. 1.6 (saving) is built and tested, but waits for the owner to
 run the migration. 1.7-1.9 (part C) are built, see §5 for what still has to be tried. Work happens on the `farming-game` branch and is tested on dev2.
@@ -51,8 +58,8 @@ Checking the draft against its own numbers and against how Ore Mining Inc. works
 | The server replay and the sim came last, though they shape the save and every price | Both are in from phase 1 |
 | The Compost Bin and clover came before soil health | They're built in phase 2 |
 
-**Where the prices come from:** `tools/farm/draftEconomy.py`, a rough model that plays from the first crop to the first
-prestige. Run it with `python tools/farm/draftEconomy.py`, and add `buys` to see every purchase.
+**Where the prices come from:** `draftEconomy.py`, a rough model that plays from the first crop to the first prestige. It's deleted
+now, but still in git (`git show cf7a022a^:tools/farm/draftEconomy.py`).
 
 | Player | Last Era 2 machine | Tractor | Foreman | Prestige |
 |---|---|---|---|---|
@@ -78,7 +85,7 @@ Phase 3 starts by checking the rest the same way.
 | `src/assets/games/unit-01/farm.js` | Input, shop, popups and saving |
 | `src/assets/games/unit-01/farm.css` | The page's styles (`farm-*`) |
 | `src/games/growth-out-of-hand/index.php`, `save.php` | The page and the address it saves to |
-| `tools/farm/` | The rules' tests, the parity test, the sim, the local preview and the draft's economy model |
+| `tools/farm/` | The parity test (`parity.py`, with `play.js` and `parity.php`). The first tests, the sim and the economy model were for the rules of 16 Dec, and are only in git |
 
 Numbers are only written in `farm.php`. The page gets them as `data-config`, like Ore Mining Inc.
 
@@ -208,7 +215,7 @@ so look there to compare with the sim's times under part B.
 | 1.5 ✅ | The same rules in PHP, and the parity test. Cases: every crop, dry and wet, combo, full silo, market recovery, golden crop caught and missed, sprinkler edges, 8 hours away | Every case ends the same in PHP and JS |
 | 1.6 (built, waits for the migration) | Both tables in `schema.sql` and a migration, then `hbHubFarmSync()` and `save.php` | The owner has run the migration. A second tab stops the first. Made-up actions change nothing |
 
-**1.4, the sim** (`tools/farm/sim.mjs`, 150 games for each player, the middle one is the one that counts):
+**1.4, the sim** (`sim.mjs`, deleted since, 150 games for each player, the middle one is the one that counts):
 
 | Player | First sprinkler | Last Era 2 purchase | Before the new prices |
 |---|---|---|---|
@@ -241,7 +248,7 @@ at a time, and the farms harvest every 3 minutes instead of every 5. A factory p
 42.9 min), so onions, peanuts and chilies sell for a bit less than planned. The sim (120 games each): first sprinkler after 5.1 min
 (slow) and 3.3 (fast), last Era 2 purchase after 59.9 and 47.2. It doesn't plant cabbage.
 
-**1.5, the parity test** (`tools/farm/parity.mjs`): 115 games in 1,759 saves end the same
+**1.5, the parity test** (a new one since 1 Jan 2027, `tools/farm/parity.py`, which plays random games from every chapter. This was the first): 115 games in 1,759 saves end the same
 in PHP and JS. Ten rules were broken on purpose in a copy of the PHP, and it found all ten. A save with the most moves allowed
 (2,000) replays in under 10 ms, and a year away in under 1.
 

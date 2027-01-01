@@ -63,7 +63,7 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 - **Plain HTML/CSS/JS** frontend. No bundler, no npm. Each page loads its own `assets/js/*.js` and `assets/css/*.css`.
 - **Shared hosting (Apache, Simply.com)**, so no WebSockets, cron or long-running processes. Real-time is HTTP
   polling, and game timers/cleanup move forward lazily on the next request.
-- **No linter, and no tests except Ore Mining Inc.'s tools** (`tools/miner/`). PHP and Node aren't installed in Windows on
+- **No linter, and no tests except Ore Mining Inc.'s tools** (`tools/miner/`) and Growth out of hand's parity test (`python tools/farm/parity.py`, a minute). PHP and Node aren't installed in Windows on
   the owner's PC, but they are in WSL's Ubuntu: `wsl.exe -- php -l src/...` in Git Bash. That PHP is 8.5, the site's 8.4
 
 ## Deploy
@@ -127,7 +127,8 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): being built on the `farming-game` branch, the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
-  change goes in both.
+  change goes in both, and then run `python tools/farm/parity.py`: it plays random games through both and says which move went wrong. A
+  new move also needs a line in `tools/farm/play.js`, or the test fails.
   **Phones can't play it, on purpose**: they only get "Please use a computer." (`.farm-phone` in `farm.css`, `PHONE` in
   `farm.js`, with the same sizes in both), and the game doesn't start there. So don't design, fix or test it for phones.
   Tablets and other touch screens bigger than a phone can still play, so touch has to keep working.

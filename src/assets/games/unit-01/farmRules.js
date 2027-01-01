@@ -114,7 +114,7 @@
 //
 // A move is a short list, like ["h", 12]: see MOVES. apply(s, move, at) does it at that time, and only changes the game
 // when it's allowed. The same rules are in farm.php, function for function, where the server plays the moves again when
-// the game is saved: a change here goes there too, and tools/farm/parity.mjs checks that both end with exactly the same
+// the game is saved: a change here goes there too, and tools/farm/parity.py checks that both end with exactly the same
 // game. So everything is a whole number and rounded down at each step. Speed bonuses are added together, never
 // multiplied. Moving the time forward in one go or in many small steps has to give the same game.
 (() => {
