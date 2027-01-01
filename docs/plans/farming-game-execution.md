@@ -13,7 +13,7 @@ Phones are left out on purpose. The rest of this file is the plan as it was, for
 **As it was on 16 Dec 2026:** phase 0 and steps 1.1, 1.4 and 1.5 are done. 1.2 is on dev2: `/games/growth-out-of-hand/`, still the version
 that saves nothing. **Gate A (1.3) is still open:** nobody has playtested yet, and the owner chose to build part B anyway, so
 what the playtest finds now has to be changed in both PHP and JS. 1.6 (saving) is built and tested, but waits for the owner to
-run the migration. 1.7-1.9 (part C) are built, see §5 for what still has to be tried. Work happens on the `farming-game` branch and is tested on dev2.
+run the migration. 1.7-1.9 (part C) are built, see §5 for what still has to be tried. Work happens on the `dev2` branch and is tested on dev2.
 
 **The short version:**
 
@@ -123,8 +123,8 @@ PHP and JS have to end with exactly the same game, so:
 | # | Step | Done when |
 |---|---|---|
 | 0.1 ✅ | Install PHP and Node in the Ubuntu that's already in WSL (`apt`). Docker isn't on this PC, so `tools/miner/`'s scripts can't be reused as they are | `php -v` and `node -v` answer in WSL |
-| 0.2 ✅ | A check before the deploy in `ftp-upload-farming-game.yml`: `php -l` on the farm files in `php:8.4-cli`, and the parity test from step 1.5. Ubuntu's own PHP is 8.5 and the site runs 8.4, so this is the one that counts (taken out again on 17 December 2026, so the deploy checks nothing now) | A PHP file with an error in it stops the deploy |
-| 0.3 ✅ | Merge `main` into `farming-game`. Do it again at the start of every phase, because `main` changes daily | No conflicts left |
+| 0.2 ✅ | A check before the deploy in `ftp-upload-dev2.yml`: `php -l` on the farm files in `php:8.4-cli`, and the parity test from step 1.5. Ubuntu's own PHP is 8.5 and the site runs 8.4, so this is the one that counts (taken out again on 17 December 2026, so the deploy checks nothing now) | A PHP file with an error in it stops the deploy |
+| 0.3 ✅ | Merge `main` into `dev2`. Do it again at the start of every phase, because `main` changes daily | No conflicts left |
 
 ## 5. Phase 1: by hand and small machines
 

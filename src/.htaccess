@@ -95,7 +95,7 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
         Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'"
     </FilesMatch>
 
-    # The test sites (dev.noahgajnielsen.dk from the dev branch, dev2.noahgajnielsen.dk from farming-game; the same list
+    # The test sites (dev.noahgajnielsen.dk from the dev branch, dev2.noahgajnielsen.dk from dev2; the same list
     # as in assets/php/devSite.php) must never show up in search engines, so every answer from them (pages, pictures,
     # files, error pages) says noindex, nofollow. header.php adds the same as a <meta> tag. The real site is untouched,
     # since the check is on the host name.
