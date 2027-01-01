@@ -335,7 +335,7 @@ const HBHUB_FARM_OUTDOORS = ['giantSprinkler', 'panel', 'turbine'];
 // tilled soil or a crop that isn't ripe), w waters a growing crop that's dry, and v cuts a vine (see "The vines" in farmRules.js). None of them works on a tile where the plan
 // keeps its kind away (see "The drone plan" in farmRules.js). It flies to the tile first and then works on it, half of `every`
 // each, and only at the end of that is the job done (hbHubFarmDroneTurn()). The Farm Drone does h, t, p and w;
-// the others only one, but twice as fast. A player taps a lot faster than any of them. Each job uses one charge of the
+// the others only one, but twice as fast, and when both are free they go before it (hbHubFarmSpecialistsFirst()). A player taps a lot faster than any of them. Each job uses one charge of the
 // drone's battery (HBHUB_FARM_DRONE_CHARGE below).
 // costs: the price of the 1st, 2nd... one of that kind, and there are no
 // more after the last. The id is also the name of its icon in icons.svg, and its colour on the farm is in farmScene.js
@@ -6188,6 +6188,39 @@ function hbHubFarmAimedAt(array $state, int $n, bool $room, array &$look): array
 }
 
 /**
+ * Whether that kind of drone only does one of the jobs a Farm Drone does.
+ */
+function hbHubFarmIsSpecialist(string $kind): bool
+{
+    return $kind !== 'drone' && array_intersect(HBHUB_FARM_DRONES[$kind]['jobs'], HBHUB_FARM_DRONES['drone']['jobs']) !== [];
+}
+
+/**
+ * The specialists that are free look for work before a Farm Drone does, also the ones asleep, so it only gets what they
+ * leave. When one finds nothing, neither will the others of its kind, so they aren't asked. $look: hbHubFarmLookOf().
+ */
+function hbHubFarmSpecialistsFirst(array &$state, array &$look): void
+{
+    if ($state['time'] > $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS) {
+        return; // the shift is over, so nobody sets off
+    }
+    $idle = []; // the kinds with nothing to do
+    foreach ($state['drones'] as $m => $other) {
+        if (isset($idle[$other['kind']]) || !hbHubFarmIsSpecialist($other['kind']) || $other['goal'] !== -1) {
+            continue;
+        }
+        if ($other['plug'] !== -1 && $other['chargedAt'] > $state['time']) {
+            continue; // still charging
+        }
+        $state['drones'][$m]['next'] = $state['time'];
+        hbHubFarmDroneSeek($state, $m, $look);
+        if ($state['drones'][$m]['goal'] === -1) {
+            $idle[$other['kind']] = true;
+        }
+    }
+}
+
+/**
  * Drone $n's turn, at its time ($state['time']): it does the job it flew out for, if it has one, and looks for the next.
  * $look: hbHubFarmLookOf(), kept from the turn before when nothing else happened since.
  */
@@ -6196,10 +6229,13 @@ function hbHubFarmDroneTurn(array &$state, int $n, array &$look): void
     $i = $state['drones'][$n]['goal'];
     $isAll = $i !== -1 && hbHubFarmDroneWork($state, $n, $look);
     if ($i === -1 || $state['drones'][$n]['plug'] === -1) {
+        if ($state['drones'][$n]['kind'] === 'drone') {
+            hbHubFarmSpecialistsFirst($state, $look);
+        }
         hbHubFarmDroneSeek($state, $n, $look);
     }
-    if ($i === -1 || (!$isAll && $state['drones'][$n]['goal'] === $i)) {
-        return; // nothing changed, or it stays there for the next job
+    if ($i === -1 || (!$isAll && in_array($i, array_column($state['drones'], 'goal'), true))) {
+        return; // nothing changed, or it stays there for the next job, or a specialist took that
     }
     $room = hbHubFarmSiloCount($state) < hbHubFarmSiloCap($state);
     $looks = []; // the same for every drone of a kind, and never once one was woken for it
@@ -6443,15 +6479,19 @@ function hbHubFarmDroneSeek(array &$state, int $n, array &$look): void
 }
 
 /**
- * The drone whose turn is first, by that time and in their shift (or later, to finish its job), or -1. The first bought
- * goes first.
+ * The drone whose turn is first, by that time and in their shift (or later, to finish its job), or -1. At the same time a
+ * Farm Drone goes last, and else the first bought first.
  */
 function hbHubFarmNextDrone(array $state, int $to): int
 {
     $end = min($to, $state['lastAction'] + HBHUB_FARM_DRONE_SHIFT_MS);
     $first = -1;
     foreach ($state['drones'] as $n => $drone) {
-        if ($drone['next'] <= ($drone['goal'] === -1 ? $end : $to) && ($first === -1 || $drone['next'] < $state['drones'][$first]['next'])) {
+        if ($drone['next'] > ($drone['goal'] === -1 ? $end : $to)) {
+            continue;
+        }
+        $than = $first === -1 ? null : $state['drones'][$first];
+        if ($than === null || $drone['next'] < $than['next'] || ($drone['next'] === $than['next'] && $than['kind'] === 'drone' && $drone['kind'] !== 'drone')) {
             $first = $n;
         }
     }

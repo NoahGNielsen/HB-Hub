@@ -2873,6 +2873,8 @@
         // to the first sick tile while the player has Purge Powder (purge()), and only does the rest when nothing is sick.
         // After that it goes to the first tile where something grows, also wherever it is, and to the first one with only
         // tilled soil when no crop needs fertilizer.
+        // A Farm Drone leaves a job to a drone that only does that one, when both are free: those set off first
+        // (specialistsFirst()), and it takes what's left. One that's working or charging isn't waited for.
         //
         // They run on electricity: each job uses one charge of a drone's battery, and a full one has droneCharge. After the
         // last one it goes to the charger that has it full again soonest (plugIn()): the barn's own plug, or a charging
@@ -2885,7 +2887,7 @@
         // own tile (and fills the silo or uses a seed or fertilizer, which only ever takes work away), but for a giant's and a purge, so it only wakes one of each kind that
         // tile has work for now or sooner than it'd look (none when it stays there for its own next job). That keeps
         // hours of drones cheap to play again. Its looks stay on its own beat: next is always that many ms after the time
-        // it was bought (or a job it did with other upgrades).
+        // it was bought (or a job it did with other upgrades, or when it last set off before a Farm Drone).
 
         // The drone plan (the move "l"): what the player wants on each tile, however it looks now. planCrop and planFed go
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
@@ -3142,6 +3144,25 @@
             return tiles;
         }
 
+        /** Whether that kind of drone only does one of the jobs a Farm Drone does. */
+        const isSpecialist = (kind) => kind !== 'drone' && CONFIG.drones[kind].jobs.some((job) => CONFIG.drones.drone.jobs.includes(job));
+
+        /**
+         * The specialists that are free look for work before a Farm Drone does, also the ones asleep, so it only gets what
+         * they leave. When one finds nothing, neither will the others of its kind, so they aren't asked. look: lookOf().
+         */
+        function specialistsFirst(s, look) {
+            if (s.time > s.lastAction + CONFIG.droneShiftMs) return; // the shift is over, so nobody sets off
+            const idle = {}; // the kinds with nothing to do
+            s.drones.forEach((other, m) => {
+                if (idle[other.kind] || !isSpecialist(other.kind) || other.goal !== -1) return;
+                if (other.plug !== -1 && other.chargedAt > s.time) return; // still charging
+                other.next = s.time;
+                droneSeek(s, m, look);
+                idle[other.kind] = other.goal === -1;
+            });
+        }
+
         /**
          * Drone n's turn, at its time (s.time): it does the job it flew out for, if it has one, and looks for the next.
          * look: lookOf(), kept from the turn before when nothing else happened since.
@@ -3150,8 +3171,11 @@
             const drone = s.drones[n];
             const i = drone.goal;
             const isAll = i !== -1 && droneWork(s, n, look);
-            if (i === -1 || drone.plug === -1) droneSeek(s, n, look);
-            if (i === -1 || (!isAll && drone.goal === i)) return; // nothing changed, or it stays there for the next job
+            if (i === -1 || drone.plug === -1) {
+                if (drone.kind === 'drone') specialistsFirst(s, look);
+                droneSeek(s, n, look);
+            }
+            if (i === -1 || (!isAll && s.drones.some((other) => other.goal === i))) return; // nothing changed, or it stays there for the next job, or a specialist took that
             const room = siloCount(s) < siloCap(s);
             const looks = {}; // the same for every drone of a kind, and Infinity once one was woken for it
             s.drones.forEach((other, m) => { // the first of each kind this tile has work for now, or sooner than it'd look: one tile is work for one drone
@@ -3315,12 +3339,14 @@
             drone.next += every * Math.max(1, Math.ceil((until - drone.next) / every));
         }
 
-        /** The drone whose turn is first, by that time and in their shift (or later, to finish its job), or -1. The first bought goes first. */
+        /** The drone whose turn is first, by that time and in their shift (or later, to finish its job), or -1. At the same time a Farm Drone goes last, and else the first bought first. */
         function nextDrone(s, to) {
             const end = Math.min(to, s.lastAction + CONFIG.droneShiftMs);
             let first = -1;
             s.drones.forEach((drone, n) => {
-                if (drone.next <= (drone.goal === -1 ? end : to) && (first === -1 || drone.next < s.drones[first].next)) first = n;
+                if (drone.next > (drone.goal === -1 ? end : to)) return;
+                const than = s.drones[first];
+                if (!than || drone.next < than.next || (drone.next === than.next && than.kind === 'drone' && drone.kind !== 'drone')) first = n;
             });
             return first;
         }
