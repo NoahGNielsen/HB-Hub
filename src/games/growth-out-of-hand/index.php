@@ -29,6 +29,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/access.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/chat.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/credits.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/music.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/sounds.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/slots.php'; // HBHUB_FARM_SLOTS
@@ -1340,31 +1341,27 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Credits, from the start screen: who made the game and who has tested it. The same board as Settings, with the maker's name on a board of its own and
-             the testers on stakes in a field, each by their own crop: a new one is a line in the list below. What others have made for it (the music and the sounds) is in legal/credits.php -->
-        <dialog class="farm-window farm-settings farm-credits" data-farm-popup="credits" aria-labelledby="farm-credits-title">
-            <div class="farm-window-body">
-                <div class="farm-window-head">
-                    <h2 id="farm-credits-title">Credits</h2>
-                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-                    </button>
-                </div>
-                <div class="farm-window-scroll">
-                    <section class="farm-options-part farm-credits-maker">
-                        <h3>Lead Dev</h3>
-                        <p>Noah G. Nielsen</p>
-                    </section>
-                    <section class="farm-credits-testers">
-                        <h3>Game Testers</h3>
-                        <ul class="farm-credits-field">
-                            <?php foreach (['__God__' => 'corn', 'Fred The King' => 'tomato', 'Mr. Dac Le' => 'carrot', 'vhen' => 'strawberry'] as $tester => $crop): ?>
-                                <li><?= hbHubFarmIcon($crop) ?> <span class="farm-credits-stake"><?= htmlspecialchars($tester) ?></span></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </section>
-                </div>
-            </div>
+        <!-- Credits, from the start screen: who made the game and who has tested it (assets/php/games/farm/credits.php). Not a window: it's over the whole farm, and the
+             testers' own androids stand on the ground at the bottom with their names in the soil. farm.js draws them (drawTesters()). What others have made for the game (the
+             music and the sounds) is in legal/credits.php -->
+        <dialog class="farm-credits" data-farm-popup="credits" aria-labelledby="farm-credits-title">
+            <h2 class="games-visually-hidden" id="farm-credits-title">Credits</h2>
+            <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <section class="farm-credits-maker">
+                <h3>Lead Dev</h3>
+                <p>Noah G. Nielsen</p>
+                <img src="/assets/images/games/ngnLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/ngnLogo.svg') ?>" alt="" width="60" height="22">
+            </section>
+            <section class="farm-credits-testers">
+                <h3>Game Testers</h3>
+                <ul>
+                    <?php foreach (hbHubFarmTesters(hbHubDatabase()) as $tester): ?>
+                        <li><canvas width="384" height="480" aria-hidden="true" data-farm-tester data-skin="<?= htmlspecialchars($tester['skin'] ?? '') ?>" data-hat="<?= htmlspecialchars($tester['hat'] ?? '') ?>"></canvas> <span><?= htmlspecialchars($tester['name']) ?></span></li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
         </dialog>
 
         <!-- Save and Load in the menu: the save slots (assets/php/games/farm/slots.php), with one button each, which does what the window was opened for. The big board of the same sign -->

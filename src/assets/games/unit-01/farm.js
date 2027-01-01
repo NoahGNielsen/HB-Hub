@@ -4468,6 +4468,14 @@
         buy.disabled = state.coins < cost;
     }
 
+    /** Draws the testers' androids in Credits, each with the paint and the hat it has on in their own game (assets/php/games/farm/credits.php). */
+    function drawTesters() {
+        for (const canvas of root.querySelectorAll('[data-farm-tester]')) {
+            const { skin, hat } = canvas.dataset;
+            drawOnce(canvas, [skin, hat], () => hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], hat, hatLook: HATS[hat], light: false }));
+        }
+    }
+
     /** Fills in the hats or the paint jobs, each with a picture that big that draw(canvas, id) draws. */
     function fillLooks(kind, [width, height], draw) {
         const { list, all, own, now } = WARDROBE[kind];
@@ -7987,6 +7995,7 @@
         }
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
         if (name === 'book') openBook();
+        if (name === 'credits') drawTesters();
         if (name === 'lab' && R.researchedLevels(state) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
         if (name === 'lab') renderLab(true); // before it's shown, so the browser only has to work out the page once
