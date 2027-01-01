@@ -42,6 +42,7 @@ HB-Hub/
 |---------------------------|-------------------------------|
 | `/login`, `/onboarding`   | `userMgmt/login.php`, `userMgmt/onboarding.php` |
 | `/profile`, `/settings`, `/notifications`, `/feedback`, `/avatar`, `/nav-updates` | `otherPages/*.php` |
+| `/sitemap-profiles.xml`   | `otherPages/sitemapProfiles.php`: every public profile, from the database. `sitemap.xml` is the index that points at it and at `sitemap-pages.xml` |
 | `/games/ore-mining-inc/` | `games/spaceOreMiner/`        |
 
 Links in the code use the short address. The old long ones still work: a GET is redirected to the short one.

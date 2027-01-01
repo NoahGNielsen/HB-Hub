@@ -1,5 +1,5 @@
 <?php
-// The logged in user's profile picture links to their profile. Without a picture it's the first letter of their name,
+// The logged in user's profile picture opens the profile menu (Your profile and Settings). Without a picture it's the first letter of their name,
 // and pages open to visitors (session.php's $hbHubUser is null) get a "Log in" link instead.
 // With browser notifications or the message sound turned on in settings, every page also checks for new messages
 // (notifications.js, with messageSound.js for the sound). Pages that set $navMessageSound to true before including this
@@ -25,6 +25,7 @@ require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/userAvatar.php';
 require_once __DIR__ . '/userSettings.php';
 $navUser = $hbHubUser ?? null;
+$navDanish = ($headerLocale ?? null) === 'da_DK';
 $navSettings = hbHubUserSettings($navUser['userSettings'] ?? null);
 $navNotify = ($navSettings['notifications'] ?? false) === true;
 $navSound = ($navSettings['notificationSound'] ?? false) === true;
@@ -44,7 +45,7 @@ if ($navUser !== null) {
         $navUnread = hbHubUnreadNotificationCount(hbHubDatabase(), (int) $navUser['userId']);
         $navUnreadChats = hbHubUnreadChatCount(hbHubDatabase(), (int) $navUser['userId'], $navSettings);
         if ($navIsAdmin) {
-            $navNewFeedback = (int) hbHubDatabase()->query('SELECT COUNT(*) FROM `HBHub-Feedback` WHERE feedbackDoneTimestamp IS NULL')->fetchColumn();
+            $navNewFeedback = (int) hbHubDatabase()->query('SELECT COUNT(*) FROM `HBHub-Feedback` WHERE ' . HBHUB_FEEDBACK_NEW_SQL)->fetchColumn();
         }
         // A page that has the tasks already (the casino home) doesn't count them again
         $navTasks = isset($tasksState)
@@ -62,9 +63,9 @@ $navCasinoChips ??= null;
 $navPath = (string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $navSection = explode('/', trim($navPath, '/'))[0];
 $navItems = [
-    'chat'     => ['label' => 'Chat',     'icon' => 'chat.png', 'count' => $navUser !== null ? $navUnreadChats : null],
-    'casino'   => ['label' => 'Casino',   'icon' => 'dice.png'],
-    'games'    => ['label' => 'Games',    'icon' => 'controler.png'],
+    'chat'     => ['label' => 'Chat',     'icon' => 'chat.svg', 'count' => $navUser !== null ? $navUnreadChats : null],
+    'casino'   => ['label' => 'Casino',   'icon' => 'dice.svg'],
+    'games'    => ['label' => 'Games',    'icon' => 'gamepad.svg'],
 ];
 if ($navIsAdmin) {
     $navItems['admin'] = ['label' => 'Admin', 'icon' => 'admin.svg', 'count' => $navNewFeedback, 'countWord' => 'new feedback'];
@@ -77,10 +78,11 @@ $navFeedbackHref = $navOnFeedback
     ? $_SERVER['REQUEST_URI']
     : HBHUB_FEEDBACK_PAGE . ($navFeedbackFrom !== null ? '?from=' . rawurlencode($navFeedbackFrom) : '');
 ?>
+<a class="skip-link" href="#main-content"><?= $navDanish ? 'Spring til indhold' : 'Skip to content' ?></a>
 <header class="nav-top">
     <?php // Logged in users' logo goes to the chat (the frontpage would send them there anyway). On the chat itself a
     // double click goes to the frontpage instead (/?home, navBrand.js), as the redirect would otherwise make it unreachable. ?>
-    <a class="nav-brand" href="<?= $navUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $navUser !== null ? 'HB Hub, chat' : 'HB Hub, frontpage' ?>"<?=
+    <a class="nav-brand" href="<?= $navUser !== null ? '/chat/' : '/' ?>" aria-label="<?= $navUser !== null ? 'HB Hub, chat' : ($navDanish ? 'HB Hub, forside' : 'HB Hub, frontpage') ?>"<?=
         $navUser !== null && $navSection === 'chat' ? ' data-nav-brand-home="/?home"' : '' ?>>
         <span class="nav-brand-mark" aria-hidden="true">HB</span>
         <span class="nav-brand-name">Hub</span>
@@ -95,7 +97,7 @@ $navFeedbackHref = $navOnFeedback
         <?php endif; ?>
         <?php if ($navTasks !== null): ?>
             <div class="nav-tasks-menu" data-tasks-menu>
-                <button type="button" class="nav-icon-btn nav-tasks<?= $navTasks['complete'] ? ' is-complete' : '' ?>" aria-expanded="false"
+                <button type="button" class="btn btn-compact btn-icon btn-ghost nav-tasks<?= $navTasks['complete'] ? ' is-complete' : '' ?>" aria-expanded="false"
                         aria-controls="nav-tasks-panel" title="Tasks" data-tasks-toggle
                         aria-label="Tasks<?= $navTasks['ready'] > 0 ? ' (' . $navTasks['ready'] . ' ready to collect)' : '' ?>">
                     <?= hbHubTasksRingSvg($navTasks['progress'], 'nav-tasks-ring', 'data-nav-tasks-ring') ?>
@@ -103,7 +105,7 @@ $navFeedbackHref = $navOnFeedback
                     <span class="nav-bell-count" aria-hidden="true" data-nav-count="tasks"<?= $navTasks['ready'] === 0 ? ' hidden' : '' ?>><?=
                         $navTasks['ready'] > 9 ? '9+' : $navTasks['ready'] ?></span>
                 </button>
-                <div class="nav-notifications-panel nav-tasks-panel" id="nav-tasks-panel" role="region" aria-label="Tasks" hidden data-tasks-panel>
+                <div class="card card-flush nav-notifications-panel nav-tasks-panel" id="nav-tasks-panel" role="region" aria-label="Tasks" hidden data-tasks-panel>
                     <div class="nav-tasks-head">
                         <h2 class="nav-notifications-title">Tasks</h2>
                         <a class="nav-tasks-more" href="<?= HBHUB_TASKS_HELP ?>">How it works</a>
@@ -114,12 +116,12 @@ $navFeedbackHref = $navOnFeedback
         <?php endif; ?>
         <?php if ($navUser !== null): ?>
             <div class="nav-notifications" data-notifications>
-                <button type="button" class="nav-icon-btn nav-bell" aria-expanded="false" aria-controls="nav-notifications-panel"
+                <button type="button" class="btn btn-compact btn-icon btn-ghost nav-bell" aria-expanded="false" aria-controls="nav-notifications-panel"
                         aria-label="Notifications<?= $navUnread > 0 ? ' (' . $navUnread . ' new)' : '' ?>" title="Notifications" data-notifications-bell>
-                    <img class="nav-icon" src="/assets/images/icons/<?= $navUnread > 0 ? 'notification.png' : 'no-notification.png' ?>" alt="" data-notifications-icon>
+                    <img class="nav-icon" src="/assets/images/icons/<?= $navUnread > 0 ? 'bell-ring.svg' : 'bell.svg' ?>" alt="" data-notifications-icon>
                     <span class="nav-bell-count" aria-hidden="true" data-notifications-count<?= $navUnread === 0 ? ' hidden' : '' ?>><?= $navUnread > 9 ? '9+' : $navUnread ?></span>
                 </button>
-                <div class="nav-notifications-panel" id="nav-notifications-panel" role="region" aria-label="Notifications" hidden data-notifications-panel>
+                <div class="card card-flush nav-notifications-panel" id="nav-notifications-panel" role="region" aria-label="Notifications" hidden data-notifications-panel>
                     <h2 class="nav-notifications-title">Notifications</h2>
                     <ul class="nav-notifications-list" data-notifications-list></ul>
                     <p class="nav-notifications-empty" data-notifications-empty>Loading…</p>
@@ -127,15 +129,20 @@ $navFeedbackHref = $navOnFeedback
             </div>
         <?php endif; ?>
         <?php if ($navUser === null): ?>
-            <a class="nav-login" href="/login?return=<?= htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? '/')) ?>">Log in</a>
+            <a class="nav-login" href="/login?return=<?= htmlspecialchars(rawurlencode($_SERVER['REQUEST_URI'] ?? '/')) ?>"><?= $navDanish ? 'Log ind' : 'Log in' ?></a>
         <?php else: ?>
-            <a class="nav-icon-btn nav-avatar-btn" href="/profile" aria-label="Your profile" title="Your profile">
+            <button type="button" class="btn btn-compact btn-icon nav-profile" popovertarget="nav-profile-menu"
+                    aria-label="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>" title="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>">
                 <?php if ($navAvatarSrc !== null): ?>
                     <img class="nav-avatar" src="<?= htmlspecialchars($navAvatarSrc) ?>" alt="">
                 <?php else: ?>
                     <span class="nav-avatar nav-avatar-initial" aria-hidden="true"><?= htmlspecialchars(mb_strtoupper(mb_substr($navUser['userName'], 0, 1))) ?></span>
                 <?php endif; ?>
-            </a>
+            </button>
+            <nav id="nav-profile-menu" class="card nav-profile-menu" popover aria-label="<?= $navDanish ? 'Profilmenu' : 'Profile menu' ?>">
+                <a class="btn btn-ghost" href="/profile"><?= $navDanish ? 'Din profil' : 'Your profile' ?></a>
+                <a class="btn btn-ghost" href="/settings"><?= $navDanish ? 'Indstillinger' : 'Settings' ?></a>
+            </nav>
         <?php endif; ?>
     </div>
 </header>
@@ -198,7 +205,7 @@ $navFeedbackHref = $navOnFeedback
                 <span class="casino-bonus-pop-unit">chips</span>
             </p>
         </div>
-        <button type="button" class="casino-bonus-pop-close" aria-label="Hide" title="Hide" data-casino-bonus-close>&times;</button>
+        <button type="button" class="casino-bonus-pop-close" aria-label="Hide" title="Hide" data-casino-bonus-close><?= hbHubIcon('close') ?></button>
         <button type="button" class="casino-bonus-pop-claim" data-casino-bonus-claim>Collect</button>
         <p class="casino-bonus-pop-message" role="status" data-casino-bonus-message></p>
     </aside>

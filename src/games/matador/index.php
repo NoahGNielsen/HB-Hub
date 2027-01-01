@@ -158,7 +158,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="lobby lobby-matador" data-mt-lobby data-seated="<?= $lobbyRoom !== null ? '1' : '0' ?>">
-        <a class="lobby-back" href="/games/">&larr; Games</a>
+        <a class="lobby-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <header class="lobby-hero">
             <div class="lobby-hero-icon">
                 <!-- A house and a hotel -->
@@ -180,8 +180,8 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                 </ul>
             </div>
             <div class="lobby-hero-actions">
-                <a class="lobby-hero-btn" href="/games/matador/leaderboard">Leaderboard</a>
-                <a class="lobby-hero-btn" href="#rules">Rules</a>
+                <a class="btn btn-compact btn-ghost" href="/games/matador/leaderboard">Leaderboard</a>
+                <a class="btn btn-compact btn-ghost" href="#rules">Rules</a>
             </div>
         </header>
 
@@ -195,7 +195,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
         </div>
 
         <?php if ($lobbyRoom !== null): ?>
-            <section class="lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
+            <section class="card lobby-panel lobby-current" aria-labelledby="lobby-yours-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -207,17 +207,17 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     </div>
                 </div>
                 <div class="lobby-actions">
-                    <a class="casino-btn casino-btn-primary" href="/games/matador/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
+                    <a class="btn btn-compact btn-game btn-primary" href="/games/matador/game?room=<?= $lobbyRoom['roomId'] ?>">Back to your game</a>
                     <form method="post"<?= $lobbyLeaveLoses ? ' data-mt-leave-form' : '' ?>>
                         <input type="hidden" name="action" value="leave">
-                        <button type="submit" class="casino-btn">Leave it</button>
+                        <button type="submit" class="btn btn-compact btn-game btn-secondary">Leave it</button>
                     </form>
                 </div>
             </section>
         <?php endif; ?>
 
         <?php if ($lobbySave !== null || isset($lobbyErrors['save'])): ?>
-            <section class="lobby-panel lobby-current lobby-current-saved" aria-labelledby="lobby-save-title">
+            <section class="card lobby-panel lobby-current lobby-current-saved" aria-labelledby="lobby-save-title">
                 <div class="lobby-current-text">
                     <span class="lobby-pulse" aria-hidden="true"></span>
                     <div>
@@ -237,11 +237,11 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     <div class="lobby-actions">
                         <form method="post">
                             <input type="hidden" name="action" value="continue">
-                            <button type="submit" class="casino-btn casino-btn-primary"<?= $lobbySave['isPlaying'] || $lobbyRoom !== null ? ' disabled' : '' ?>>Continue it</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary"<?= $lobbySave['isPlaying'] || $lobbyRoom !== null ? ' disabled' : '' ?>>Continue it</button>
                         </form>
                         <form method="post" data-mt-delete-save>
                             <input type="hidden" name="action" value="deleteSave">
-                            <button type="submit" class="casino-btn"<?= $lobbySave['isPlaying'] ? ' disabled' : '' ?>>Delete it</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-secondary"<?= $lobbySave['isPlaying'] ? ' disabled' : '' ?>>Delete it</button>
                         </form>
                     </div>
                 <?php endif; ?>
@@ -253,7 +253,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
 
         <div class="lobby-body">
             <div class="lobby-side">
-                <section class="lobby-panel" aria-labelledby="lobby-join-title">
+                <section class="card lobby-panel" aria-labelledby="lobby-join-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-join-title">Join a game</h2>
                     </div>
@@ -262,11 +262,11 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                             <input type="hidden" name="action" value="joinCode">
                             <label class="casino-label" for="lobby-code">Join code</label>
                             <div class="lobby-code">
-                                <input type="text" id="lobby-code" name="code" class="casino-input" maxlength="16" required
+                                <input type="text" id="lobby-code" name="code" class="input input-compact input-solid" maxlength="16" required
                                        autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7PX3M"
                                        value="<?= htmlspecialchars($lobbyValues['code']) ?>"<?= isset($lobbyErrors['code']) ? ' aria-describedby="lobby-code-error"' : '' ?>>
-                                <button type="submit" class="casino-btn casino-btn-primary">Join</button>
-                                <button type="submit" class="casino-btn" name="watch" value="1">Watch</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-primary">Join</button>
+                                <button type="submit" class="btn btn-compact btn-game btn-secondary" name="watch" value="1">Watch</button>
                             </div>
                             <?php if (isset($lobbyErrors['code'])): ?>
                                 <p class="casino-error" id="lobby-code-error" role="alert"><?= htmlspecialchars($lobbyErrors['code']) ?></p>
@@ -276,7 +276,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     </fieldset>
                 </section>
 
-                <section class="lobby-panel" id="open" aria-labelledby="lobby-create-title">
+                <section class="card lobby-panel" id="open" aria-labelledby="lobby-create-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-create-title">Open a game</h2>
                     </div>
@@ -284,7 +284,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                         <form method="post" class="lobby-form">
                             <input type="hidden" name="action" value="create">
                             <label class="casino-label" for="lobby-name">Name <span class="casino-optional">(optional)</span></label>
-                            <input type="text" id="lobby-name" name="name" class="casino-input" maxlength="<?= HBHUB_MATADOR_ROOM_NAME_MAX ?>"
+                            <input type="text" id="lobby-name" name="name" class="input input-compact input-solid" maxlength="<?= HBHUB_MATADOR_ROOM_NAME_MAX ?>"
                                    placeholder="<?= htmlspecialchars(hbHubMatadorRoomName(null, $hbHubUser['userName'])) ?>"
                                    value="<?= htmlspecialchars($lobbyValues['name']) ?>">
 
@@ -308,7 +308,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                                 </p>
                             <?php endif; ?>
 
-                            <button type="submit" class="casino-btn casino-btn-primary lobby-submit">Open game</button>
+                            <button type="submit" class="btn btn-compact btn-game btn-primary lobby-submit">Open game</button>
                             <?php if (isset($lobbyErrors['create'])): ?>
                                 <p class="casino-error" role="alert"><?= htmlspecialchars($lobbyErrors['create']) ?></p>
                             <?php endif; ?>
@@ -318,7 +318,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             </div>
 
             <div class="lobby-lists">
-                <section class="lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
+                <section class="card lobby-panel lobby-list lobby-invites is-empty" id="invites" aria-labelledby="lobby-invites-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-invites-title">Your invites</h2>
                         <span class="lobby-count" data-mt-invites-count></span>
@@ -327,7 +327,7 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
                     <p class="lobby-empty" data-mt-invites-empty>Loading…</p>
                 </section>
 
-                <section class="lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
+                <section class="card lobby-panel lobby-list" aria-labelledby="lobby-rooms-title">
                     <div class="lobby-panel-head">
                         <h2 id="lobby-rooms-title">Public games</h2>
                         <span class="lobby-count" data-mt-rooms-count></span>
@@ -341,28 +341,28 @@ $lobbyStopped = ($_GET['stopped'] ?? null) === '1';
             </div>
         </div>
 
-        <section class="lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
+        <section class="card lobby-panel lobby-rules" id="rules" aria-labelledby="lobby-rules-title">
             <div class="lobby-panel-head">
                 <h2 id="lobby-rules-title">Rules</h2>
             </div>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/matador/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" aria-labelledby="lobby-delete-title" data-mt-delete-dialog>
+        <dialog class="card games-dialog" aria-labelledby="lobby-delete-title" data-mt-delete-dialog>
             <h2 id="lobby-delete-title">Delete your saved game?</h2>
             <p>It can't be continued after this.</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-delete-cancel>Keep it</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-delete-confirm>Delete</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-delete-cancel>Keep it</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-delete-confirm>Delete</button>
             </div>
         </dialog>
 
-        <dialog class="games-dialog" aria-labelledby="lobby-leave-title" data-mt-leave-dialog>
+        <dialog class="card games-dialog" aria-labelledby="lobby-leave-title" data-mt-leave-dialog>
             <h2 id="lobby-leave-title">Leave your game?</h2>
             <p>It's being played, so leaving counts as a loss, even if you come back. Your seat is kept for you.</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-mt-leave-cancel>Stay</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-mt-leave-confirm>Leave</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-mt-leave-cancel>Stay</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-mt-leave-confirm>Leave</button>
             </div>
         </dialog>
     </main>

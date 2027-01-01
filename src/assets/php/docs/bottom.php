@@ -4,14 +4,14 @@
 ?>
                     <nav class="docs-pager" aria-label="Flere hjælpesider">
                         <?php if ($docsPage['prev'] !== null): ?>
-                            <a class="docs-pager-link is-prev" href="<?= htmlspecialchars($docsPage['prev']['path']) ?>">
-                                <span class="docs-pager-label">&larr; Forrige</span>
+                            <a class="card docs-pager-link is-prev" href="<?= htmlspecialchars($docsPage['prev']['path']) ?>">
+                                <span class="docs-pager-label"><?= hbHubIcon('arrow-left') ?> Forrige</span>
                                 <span class="docs-pager-title"><?= htmlspecialchars($docsPage['prev']['title']) ?></span>
                             </a>
                         <?php endif; ?>
                         <?php if ($docsPage['next'] !== null): ?>
-                            <a class="docs-pager-link is-next" href="<?= htmlspecialchars($docsPage['next']['path']) ?>">
-                                <span class="docs-pager-label">Næste &rarr;</span>
+                            <a class="card docs-pager-link is-next" href="<?= htmlspecialchars($docsPage['next']['path']) ?>">
+                                <span class="docs-pager-label">Næste <?= hbHubIcon('arrow-right') ?></span>
                                 <span class="docs-pager-title"><?= htmlspecialchars($docsPage['next']['title']) ?></span>
                             </a>
                         <?php endif; ?>

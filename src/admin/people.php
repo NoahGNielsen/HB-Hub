@@ -52,7 +52,7 @@ if ($peopleIds !== []) {
             <div class="settings-content">
                 <h1>Admin panel</h1>
 
-                <section class="settings-card" aria-labelledby="admin-people-heading">
+                <section class="card settings-card" aria-labelledby="admin-people-heading">
                     <div class="settings-card-head">
                         <div>
                             <h2 id="admin-people-heading">People</h2>
@@ -99,7 +99,7 @@ if ($peopleIds !== []) {
                                             <td><?= (int) $person['devices'] ?></td>
                                             <td><?= (int) $person['fingerprints'] ?></td>
                                             <td class="admin-nowrap"><?= adminTime($personLastSeen) ?></td>
-                                            <td><a class="settings-btn settings-btn-small" href="/admin/person?user=<?= (int) $person['userIds'][0] ?>">Open</a></td>
+                                            <td><a class="btn btn-compact btn-secondary btn-sm" href="/admin/person?user=<?= (int) $person['userIds'][0] ?>">Open</a></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

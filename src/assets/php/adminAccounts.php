@@ -42,7 +42,8 @@ function adminAccountBan(PDO $db, int $adminId, int $userId, bool $banAvatar, ar
 function adminAccountUnban(PDO $db, int $adminId, int $userId, array $logData = []): void
 {
     $db->beginTransaction();
-    $db->prepare('UPDATE `HBHub-Users` SET userStatus = ?, userBannedTimestamp = NULL, userBannedReason = NULL WHERE userId = ? AND userStatus = ?')
+    $db->prepare('UPDATE `HBHub-Users` SET userStatus = ?, userBannedTimestamp = NULL, userBannedReason = NULL,
+            userProfileChangedTimestamp = NOW() WHERE userId = ? AND userStatus = ?') // back in the sitemap of profiles
         ->execute([ADMIN_STATUS_OFFLINE, $userId, HBHUB_SESSION_STATUS_BANNED]);
     $db->prepare('DELETE FROM `HBHub-Sessions` WHERE userId = ?')->execute([$userId]);
     hbHubBannedAvatarRemoveFromUser($db, $userId);
@@ -53,13 +54,14 @@ function adminAccountUnban(PDO $db, int $adminId, int $userId, array $logData = 
 /**
  * Ghost bans the account, or with $on false lifts its ghost ban. Nothing tells them and they stay logged in: from
  * their next request on, what they do in chats only shows to themselves (see the top of assets/php/chat.php), or
- * shows to everyone again. What they did before stays as it was. Only logged when it changed something.
+ * shows to everyone again. What they did before stays as it was. Search engines are told to leave their profile out
+ * for as long as it lasts (hbHubProfileIsSearchable()). Only logged when it changed something.
  */
 function adminAccountGhostBan(PDO $db, int $adminId, int $userId, bool $on, array $logData = []): void
 {
     $statement = $db->prepare($on
         ? 'UPDATE `HBHub-Users` SET userGhostBannedTimestamp = NOW() WHERE userId = ? AND userGhostBannedTimestamp IS NULL'
-        : 'UPDATE `HBHub-Users` SET userGhostBannedTimestamp = NULL WHERE userId = ? AND userGhostBannedTimestamp IS NOT NULL');
+        : 'UPDATE `HBHub-Users` SET userGhostBannedTimestamp = NULL, userProfileChangedTimestamp = NOW() WHERE userId = ? AND userGhostBannedTimestamp IS NOT NULL');
     $statement->execute([$userId]);
     if ($statement->rowCount() > 0) {
         adminLog($db, $adminId, $on ? 'user.ghostBan' : 'user.ghostUnban', $userId, null, $logData ?: null);

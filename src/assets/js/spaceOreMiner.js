@@ -419,7 +419,10 @@
             * (hasAnti(s, 'negativePrices') ? CONFIG.negativePrices : 1) * growth ** s.buildings[id] * (growth ** amount - 1) / (growth - 1));
     }
 
-    const canAfford = (s, cost) => cost <= s.ore * (1 + 1e-9) + 1e-9;
+    // A cost that's grown past the biggest number there is (Infinity) is never affordable: at the ore cap
+    // (Number.MAX_VALUE) the leeway itself overflows to Infinity, so without the check every price passed, and Max
+    // Buying's count-up in storeAmount() never stopped (crash report #49, a hang on the Max button)
+    const canAfford = (s, cost) => Number.isFinite(cost) && cost <= s.ore * (1 + 1e-9) + 1e-9;
 
     // What the upgrades bought add up to, for buildingRates(), clickValue() and autoClicks(): one pass over them here
     // instead of one in each (miner.php does the same passes inside those three, in the same order, so the numbers come
@@ -1172,9 +1175,9 @@
     const exciteMax = (s) => CONFIG.excitePerPlanet * Object.keys(PLANETS).filter((planetId) => planetOpen(s, planetId)).length
         + (hasCleared(s, 'nakedSingularity') ? CONFIG.clearedExcite : 0);
 
-    // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway
+    // Whether there's enough of each currency in costs ({planet: amount}), with canAfford()'s leeway (and its Infinity check)
     const canPay = (s, costs) => Object.entries(costs).every(([planetId, cost]) => s.milkyWay.planets[planetId] !== undefined
-        && cost <= s.milkyWay.planets[planetId].currency * (1 + 1e-9) + 1e-9);
+        && Number.isFinite(cost) && cost <= s.milkyWay.planets[planetId].currency * (1 + 1e-9) + 1e-9);
     function pay(s, costs) {
         for (const [planetId, cost] of Object.entries(costs)) {
             s.milkyWay.planets[planetId].currency = Math.max(0, s.milkyWay.planets[planetId].currency - cost);
@@ -2507,9 +2510,15 @@
         }
     }
 
+    // Settles once the save has loaded and the game has started (start()), for what has to wait for that (the reload
+    // after a crash report, see answerCrashes())
+    let markStarted = () => {};
+    const started = new Promise((resolve) => { markStarted = resolve; });
+
     function start() {
         if (isPlaying) return;
         isPlaying = true;
+        markStarted();
         root.classList.remove('is-loading');
         asteroid.disabled = false;
         renderAll();
@@ -2835,7 +2844,7 @@
             upgradeList.replaceChildren(...upgrades.map((id) => {
                 const upgrade = UPGRADES[id];
                 const item = element('li');
-                const button = element('button', 'miner-upgrade');
+                const button = element('button', 'btn card miner-upgrade');
                 button.type = 'button';
                 button.dataset.upgrade = id;
                 button.append(
@@ -2856,7 +2865,7 @@
             buildingList.replaceChildren(...shown.map((id) => {
                 const building = BUILDINGS[id];
                 const item = element('li');
-                const button = element('button', 'miner-building');
+                const button = element('button', 'btn card miner-building');
                 button.type = 'button';
                 button.dataset.building = id;
                 const main = element('span', 'miner-building-main');
@@ -2876,7 +2885,7 @@
                 return item;
             }), ...(mystery ? [(() => {
                 const item = element('li');
-                const box = element('div', 'miner-building is-mystery');
+                const box = element('div', 'card miner-building is-mystery');
                 const main = element('span', 'miner-building-main');
                 main.append(element('span', 'miner-building-name', '???'),
                     element('span', 'miner-building-cost', format(BUILDINGS[mystery].cost) + ' ore'),
@@ -3513,7 +3522,7 @@
     function prestigeUpgrades(upgrades, owned, toSpend, kind, currency) {
         return Object.entries(upgrades).sort(([, a], [, b]) => a.cost - b.cost).map(([id, upgrade]) => {
             const item = element('li');
-            const button = element('button', 'miner-perk is-' + kind);
+            const button = element('button', 'btn card miner-perk is-' + kind);
             button.type = 'button';
             button.dataset[kind] = id;
             const isOwned = owned.includes(id);
@@ -3665,11 +3674,11 @@
         bounceTreeList.replaceChildren(...ids.map((id) => {
             const node = CONFIG.bounceNodes[id];
             const isOwned = count >= node.at;
-            const row = element('li', 'miner-shop-item is-bounce' + (isOwned ? ' is-owned' : ''));
+            const row = element('li', 'card miner-shop-item is-bounce' + (isOwned ? ' is-owned' : ''));
             row.append(iconBox('miner-shop-icon', node.icon));
             const info = element('div', 'miner-shop-info');
             info.append(element('span', 'miner-shop-name', node.name), element('span', 'miner-shop-text', node.text));
-            const status = element('span', 'casino-btn miner-shop-btn', isOwned ? 'Had' : 'At bounce ' + node.at);
+            const status = element('span', 'btn btn-compact btn-game btn-secondary miner-shop-btn', isOwned ? 'Had' : 'At bounce ' + node.at);
             status.setAttribute('aria-disabled', 'true');
             row.append(info, status);
             return row;
@@ -3715,7 +3724,7 @@
         }
         tree.append(lines);
         for (const [id, skill] of Object.entries(SKILLS)) {
-            const button = element('button', 'miner-skill is-' + skill.branch);
+            const button = element('button', 'btn btn-icon miner-skill is-' + skill.branch);
             button.type = 'button';
             button.dataset.skill = id;
             button.title = skill.name;
@@ -3763,7 +3772,7 @@
         const isLearned = hasSkill(state, pickedSkill);
         const isOpen = skillOpen(state, pickedSkill);
         const missing = skill.after.filter((id) => !hasSkill(state, id)).map((id) => SKILLS[id].name);
-        skillPanel.className = 'miner-skill-info is-' + skill.branch + (isLearned ? ' is-learned' : '');
+        skillPanel.className = 'card miner-skill-info is-' + skill.branch + (isLearned ? ' is-learned' : '');
         skillInfo.icon.replaceChildren(iconBox('miner-skill-info-box', skill.icon));
         skillInfo.name.textContent = skill.name;
         skillInfo.branch.textContent = BRANCH_NAMES[skill.branch];
@@ -3814,7 +3823,7 @@
     function renderAchievements() {
         achievementList.replaceChildren(...Object.entries(ACHIEVEMENTS).map(([id, achievement]) => {
             const isDone = saveState.achievements.includes(id);
-            const item = element('li', 'miner-achievement' + (isDone ? ' is-done' : ''));
+            const item = element('li', 'card miner-achievement' + (isDone ? ' is-done' : ''));
             item.dataset.achievement = id;
             item.append(iconBox('miner-achievement-icon', isDone ? 'trophy' : 'lock'),
                 element('span', 'miner-achievement-name', achievement.name),
@@ -3876,7 +3885,7 @@
             ['This run started', formatDate(saveState.runStarted)],
         ];
         statList.replaceChildren(...rows.map(([name, value]) => {
-            const row = element('div');
+            const row = element('div', 'card');
             row.append(element('dt', '', name), element('dd', '', value));
             return row;
         }));
@@ -3923,10 +3932,10 @@
     // A card: the tile, the name and text, and a button to pick it (kind is the action: skin, effect or backdrop). One
     // not had yet gets a button to the Shard Shop if it's sold there, or a greyed-out one if not.
     function skinsCard(kind, id, name, text, tile, isOpen, isOn) {
-        const row = element('li', 'miner-shop-item is-' + kind + (isOpen ? '' : ' is-locked'));
+        const row = element('li', 'card miner-shop-item is-' + kind + (isOpen ? '' : ' is-locked'));
         const info = element('div', 'miner-shop-info');
         info.append(element('span', 'miner-shop-name', name), element('span', 'miner-shop-text', text));
-        const button = element('button', 'casino-btn miner-shop-btn');
+        const button = element('button', 'btn btn-compact btn-game btn-secondary miner-shop-btn');
         button.type = 'button';
         if (isOpen) {
             button.dataset.skinsPick = kind;
@@ -4136,7 +4145,7 @@
         if (key !== drillsKey) {
             drillsKey = key;
             drillList.replaceChildren(...rows.map((row) => {
-                const card = element('li', 'miner-drill-card' + (row.isUnlocked ? '' : ' is-locked') + (row.canBuy ? ' is-affordable' : ''));
+                const card = element('li', 'card miner-drill-card' + (row.isUnlocked ? '' : ' is-locked') + (row.canBuy ? ' is-affordable' : ''));
                 const head = element('div', 'miner-drill-head');
                 const title = element('div', 'miner-drill-title');
                 title.append(element('span', 'miner-drill-name', row.drill.name),
@@ -4155,19 +4164,19 @@
                     card.append(element('span', 'miner-drill-rate', row.drill.text));
                 }
                 if (row.ability) {
-                    const use = element('button', 'miner-drill-ability');
+                    const use = element('button', 'btn miner-drill-ability');
                     use.type = 'button';
                     use.dataset.drillAbility = row.ability;
                     use.append(iconBox('miner-drill-ability-icon', 'treeAbility'), element('span', '', ''));
                     card.append(use);
                 }
                 const buttons = element('div', 'miner-drill-buttons');
-                const buy = element('button', 'miner-drill-buy', !row.isUnlocked ? 'Unlock for ' + format(row.cost) + ' ' + PLANETS[planetId].currency
+                const buy = element('button', 'btn miner-drill-buy', !row.isUnlocked ? 'Unlock for ' + format(row.cost) + ' ' + PLANETS[planetId].currency
                     : row.isFull ? 'Full (' + row.cap + ')' : 'Buy for ' + format(row.cost) + ' ' + PLANETS[planetId].currency);
                 buy.type = 'button';
                 buy.disabled = !row.canBuy;
                 buy.dataset[row.isUnlocked ? 'drillBuy' : 'drillUnlock'] = row.id;
-                const tree = element('button', 'miner-drill-tree', 'Skill tree');
+                const tree = element('button', 'btn btn-secondary miner-drill-tree', 'Skill tree');
                 tree.type = 'button';
                 tree.dataset.drillTree = row.id;
                 tree.setAttribute('aria-label', row.drill.name + ' skill tree');
@@ -4220,7 +4229,7 @@
         const nodes = nodeIds.map((nodeId) => {
             const isOwned = tree.includes(nodeId);
             const isReady = !isOwned && nodeOpen(s, planetId, treeDrill, nodeId);
-            const button = element('button', 'miner-tree-node ' + (TREE_SHAPES[nodeId] ?? 'is-square')
+            const button = element('button', 'btn btn-icon miner-tree-node ' + (TREE_SHAPES[nodeId] ?? 'is-square')
                 + (isOwned ? ' is-owned' : isReady ? ' is-ready' : ' is-locked') + (nodeId === treePicked ? ' is-picked' : ''));
             button.type = 'button';
             button.dataset.treeNode = nodeId;
@@ -4260,7 +4269,7 @@
         const details = element('dl', 'miner-tree-details');
         details.append(element('dt', '', 'Cost'), element('dd', '', format(cost) + ' ' + PLANETS[planetId].currency),
             element('dt', '', 'Needs'), element('dd', '', needs.join(', ')));
-        const buy = element('button', 'miner-tree-buy', isOwned ? 'Owned' : isReady ? 'Buy for ' + format(cost) + ' ' + PLANETS[planetId].currency : 'Locked');
+        const buy = element('button', 'btn miner-tree-buy', isOwned ? 'Owned' : isReady ? 'Buy for ' + format(cost) + ' ' + PLANETS[planetId].currency : 'Locked');
         buy.type = 'button';
         buy.dataset.treeBuy = treePicked;
         buy.disabled = isOwned || !isReady || inAnomaly || isDone || !canPay(s, { [planetId]: cost });
@@ -5248,7 +5257,7 @@
         layerPerkList.replaceChildren(...perkRows.map(([perkId, where]) => {
             const perk = LAYER_PERKS[perkId];
             const isReached = reached.includes(perkId);
-            const item = element('li', 'miner-milky-perk' + (isReached ? ' is-reached' : ''));
+            const item = element('li', 'card miner-milky-perk' + (isReached ? ' is-reached' : ''));
             const info = element('div', 'miner-milky-perk-info');
             info.append(
                 element('span', 'miner-milky-perk-name', perk.name),
@@ -5475,7 +5484,7 @@
     // iconName is one of the icons (see iconBox()) to show in front of the text, or '' for none. Gives back the <li>, so
     // a message that gets replaced later (Auto Buy's) can be taken down early.
     function toast(iconName, text, className = '', keepFor = 5000) {
-        const item = element('li', 'miner-toast ' + className);
+        const item = element('li', 'card miner-toast ' + className);
         if (iconName) item.append(iconBox('miner-toast-icon', iconName));
         item.append(element('span', 'miner-toast-text', text));
         toasts.append(item);
@@ -6533,7 +6542,7 @@
             const rows = { boost: [], ore: [], skin: [], effect: [] };
             for (const [id, item] of Object.entries(SHOP)) {
                 const isKept = item.kind === 'skin' || item.kind === 'effect';
-                const row = element('li', 'miner-shop-item is-' + item.kind);
+                const row = element('li', 'card miner-shop-item is-' + item.kind);
                 if (item.kind === 'skin') { // a little rock in its colours, on the same tile as the icons
                     const tile = element('span', 'miner-shop-icon');
                     const swatch = element('span', 'miner-shop-swatch');
@@ -6547,7 +6556,7 @@
                 const live = element('span', 'miner-shop-live');
                 live.dataset.shopLive = id;
                 info.append(element('span', 'miner-shop-name', item.name), element('span', 'miner-shop-text', item.text), live);
-                const button = element('button', 'casino-btn miner-shop-btn');
+                const button = element('button', 'btn btn-compact btn-game btn-secondary miner-shop-btn');
                 button.type = 'button';
                 button.dataset.shopItem = id;
                 if (isKept && bought.includes(id)) {
@@ -6560,7 +6569,8 @@
                     button.append(iconBox('miner-shop-cost-icon', 'shard'), document.createTextNode(String(item.cost)));
                     button.setAttribute('aria-label', 'Buy ' + item.name + ' for ' + item.cost + ' Star Shard' + (item.cost === 1 ? '' : 's'));
                     button.disabled = shards < item.cost || (!isKept && inAnomaly) || (item.kind === 'comet' && cometHere());
-                    button.classList.toggle('casino-btn-primary', !button.disabled);
+                    button.classList.toggle('btn-primary', !button.disabled);
+                    button.classList.toggle('btn-secondary', button.disabled);
                 }
                 row.append(info, button);
                 rows[SHOP_LIST_OF[item.kind]].push(row);
@@ -7189,7 +7199,7 @@
             item.append(iconBox('miner-shift-icon', SHIFTS[id].icon ?? 'clipboard'), name,
                 element('span', 'miner-shift-count', isDone ? 'Done' : count), bar);
             if (canSwap && !isDone) {
-                const swap = element('button', 'miner-shift-swap', 'Swap');
+                const swap = element('button', 'btn btn-compact miner-shift-swap', 'Swap');
                 swap.type = 'button';
                 swap.title = 'Swap this Shift for another one (once a day). It starts from nothing.';
                 swap.dataset.minerShiftSwap = String(i);
@@ -7271,7 +7281,7 @@
         engineStageList.replaceChildren(...sections.map(({ section, from, stages: own }) => {
             const doneHere = Math.max(0, Math.min(own.length, engine.done - from));
             const isNow = engine.done >= from && engine.done < from + own.length;
-            const part = element('details', 'miner-engine-part' + (doneHere === own.length ? ' is-done' : isNow ? ' is-now' : ''));
+            const part = element('details', 'card card-flush miner-engine-part' + (doneHere === own.length ? ' is-done' : isNow ? ' is-now' : ''));
             part.dataset.minerEngineSection = section;
             part.open = stagesFolded[section] !== undefined ? !stagesFolded[section] : isNow;
             const head = element('summary', 'miner-engine-part-head');
@@ -7313,7 +7323,7 @@
         engineHall.hidden = !engine.hall || engine.hall.length === 0;
         if (engineHall.hidden) return;
         engineHallList.replaceChildren(...engine.hall.map((row) => {
-            const item = element('li', 'miner-engine-hall-row');
+            const item = element('li', 'card miner-engine-hall-row');
             const text = element('div', 'miner-engine-hall-text');
             text.append(element('p', 'miner-engine-hall-name', 'The ' + engineNameOf(row.number)),
                 element('p', 'miner-engine-what', 'Build #' + row.number + ' · done ' + formatDate(row.ignited)));
@@ -7733,7 +7743,7 @@
             // what finishing it gives for good (HBHUB_MINER_CLEARED_*), the Tier III ones'
             ...(mods.length === 1 && ANOMALIES[mods[0]].reward ? [['Reward', ANOMALIES[mods[0]].reward]] : []),
         ].map(([name, value]) => {
-            const tile = element('div', 'miner-anomaly-stat' + (name === 'Reward' ? ' is-wide' : ''));
+            const tile = element('div', 'card miner-anomaly-stat' + (name === 'Reward' ? ' is-wide' : ''));
             const dd = element('dd', '', typeof value === 'string' ? value : '');
             if (typeof value !== 'string') dd.append(value);
             tile.append(element('dt', '', name), dd);
@@ -7754,7 +7764,7 @@
         }
         const open = anomalyLevelOpen(saveState, mods);
         const step = (by, text, label) => {
-            const button = element('button', 'miner-level-step', text);
+            const button = element('button', 'btn btn-compact btn-icon miner-level-step', text);
             button.type = 'button';
             button.dataset.levelKey = key;
             button.dataset.levelStep = String(by);
@@ -7836,7 +7846,7 @@
         const ids = ANOMALY_IDS.filter((id) => ANOMALIES[id].tier <= CONFIG.anomalyStackTier);
         if (stackPicks.childElementCount === 0) {
             stackPicks.replaceChildren(...ids.map((id) => {
-                const button = element('button', 'miner-stack-pick');
+                const button = element('button', 'btn btn-compact miner-stack-pick');
                 button.type = 'button';
                 button.dataset.stackPick = id;
                 button.append(iconBox('miner-stack-pick-icon', ANOMALIES[id].icon), element('span', 'miner-stack-pick-name', ANOMALIES[id].name));
@@ -7903,7 +7913,7 @@
             const isOpen = anomalyTierOpen(saveState, tierNumber);
             const ids = ANOMALY_IDS.filter((id) => ANOMALIES[id].tier === tierNumber);
             const doneHere = ids.filter((id) => saveState.anomalies[id]).length;
-            const box = element('section', 'miner-engine-card is-wide miner-anomaly-tier' + (isOpen ? '' : ' is-locked'));
+            const box = element('section', 'card miner-engine-card is-wide miner-anomaly-tier' + (isOpen ? '' : ' is-locked'));
             const head = element('div', 'miner-engine-head');
             const headText = element('div', 'miner-engine-head-text');
             headText.append(element('h3', 'miner-store-title', 'Tier ' + TIER_NUMERALS[tierNumber] + ': ' + tier.name),
@@ -7925,7 +7935,7 @@
                 const record = saveState.anomalies[id] ?? null;
                 const isIn = saveState.anomaly !== null && anomalyKey(saveState.anomaly.mods) === id;
                 const isSaved = Boolean(saveState.saved?.[id]);
-                const item = element('li', 'miner-anomaly' + (record ? ' is-done' : '') + (isIn ? ' is-now' : '') + (isSaved ? ' is-saved' : ''));
+                const item = element('li', 'card miner-anomaly' + (record ? ' is-done' : '') + (isIn ? ' is-now' : '') + (isSaved ? ' is-saved' : ''));
                 // The top: the badge (its icon, lit once it's finished), the name and how it stands
                 const top = element('div', 'miner-anomaly-top');
                 const badge = iconBox('miner-anomaly-badge', anomaly.icon);
@@ -7940,7 +7950,7 @@
                 if (newForEngine(record)) item.append(element('p', 'miner-anomaly-new', 'Not finished for this build yet: full parts.'));
                 // "Go again" (finished, not saved) is dimmed and only lights up on hover, see .is-again in the CSS
                 const isAgain = !isIn && !isSaved && record !== null;
-                const button = element('button', 'casino-btn' + (isIn ? '' : ' casino-btn-primary') + (isAgain ? ' is-again' : ''),
+                const button = element('button', 'btn btn-compact btn-game ' + (isIn ? 'btn-secondary' : 'btn-primary') + (isAgain ? ' is-again' : ''),
                     isIn ? 'You\'re in it' : isSaved ? 'Carry on' : isAgain ? 'Go again' : 'Go in');
                 button.type = 'button';
                 button.dataset.anomalyStart = id;
@@ -7963,18 +7973,18 @@
         savedList.replaceChildren(...saved.map(([key, anomaly]) => {
             const stat = anomalyStat(anomaly.mods);
             const have = anomaly.state[stat];
-            const item = element('li', 'miner-anomaly-saved');
+            const item = element('li', 'card miner-anomaly-saved');
             const main = element('div', 'miner-anomaly-saved-main');
             const bar = element('span', 'miner-engine-part-bar');
             bar.style.setProperty('--progress', Math.round(Math.min(1, have / anomaly.goal) * 100) + '%');
             main.append(element('p', 'miner-anomaly-name', anomalyName(key) + (anomalyHasLevels(anomaly.mods) ? ', level ' + (anomaly.level ?? 1) : '')), bar,
                 element('p', 'miner-anomaly-state', 'Saved ' + formatClock(anomaly.state.tick - anomaly.started) + ' in, with '
                     + format(have) + ' of ' + format(anomaly.goal) + ' ' + GOAL_STAT_TEXT[stat]));
-            const resume = element('button', 'casino-btn casino-btn-primary', 'Carry on');
+            const resume = element('button', 'btn btn-compact btn-game btn-primary', 'Carry on');
             resume.type = 'button';
             resume.dataset.anomalyStart = key;
             resume.disabled = saveState.anomaly !== null;
-            const drop = element('button', 'casino-btn', 'Throw away');
+            const drop = element('button', 'btn btn-compact btn-game btn-secondary', 'Throw away');
             drop.type = 'button';
             drop.dataset.anomalyDrop = key;
             const buttons = element('div', 'miner-anomaly-saved-buttons');
@@ -8593,6 +8603,11 @@
     // earlier (sentReport()), so one yes is one report, not one per freeze (a page that struggles can freeze several
     // times before it's closed). Either way they're deleted. Closing the popup without answering keeps them, to ask
     // again next time.
+    // Whatever the answer, the browser's cache of the site is then thrown away (crash.php answers with Clear-Site-Data:
+    // "cache"), in case the crash came from old files it kept, and after a yes or no the page reloads on fresh ones,
+    // once the save has loaded (started), so what was recovered has got there first. Not after closing the popup: the
+    // next page would just ask again. Nor when the report couldn't be sent: its toast would go with the reload. A sent
+    // one's thanks is shown by the next page (the "minerCrashSent" toast crash.php leaves).
 
     const CRASH_EARLIER_MAX = 4;
     const crashDialog = root.querySelector('[data-miner-crash-dialog]');
@@ -8626,11 +8641,19 @@
         }
     }
 
+    // Settles once they're gone (or that failed), so a reload doesn't cut it short
     async function deleteHangs(ids) {
         if (ids.length === 0) return;
         try {
-            const store = (await crashDatabase()).transaction('crashes', 'readwrite').objectStore('crashes');
+            const transaction = (await crashDatabase()).transaction('crashes', 'readwrite');
+            const done = new Promise((resolve) => {
+                transaction.oncomplete = resolve;
+                transaction.onerror = resolve;
+                transaction.onabort = resolve;
+            });
+            const store = transaction.objectStore('crashes');
             for (const id of ids) store.delete(id);
+            await done;
         } catch {
             // they're asked about again next time
         }
@@ -8677,10 +8700,24 @@
         crashDialog.showModal();
     }
 
+    const CRASH_URL = '/games/ore-mining-inc/crash';
+
+    // Only has the browser throw away its cache of the site (see above); true when the server answered
+    async function clearCache() {
+        try {
+            const response = await fetch(CRASH_URL, {
+                method: 'POST', headers: { Accept: 'application/json' }, body: new URLSearchParams({ action: 'clearCache' }),
+            });
+            return response.ok;
+        } catch {
+            return false;
+        }
+    }
+
     async function answerCrashes(isSending) {
         if (crashesAnswered) return; // answered already (a second click before the popup closed)
+        crashesAnswered = true; // before close(), so its close event doesn't count it as closed without an answer
         crashDialog?.close();
-        crashesAnswered = true;
         for (const run of crashRuns) {
             try {
                 localStorage.removeItem(run.key);
@@ -8688,25 +8725,42 @@
                 // no storage
             }
         }
-        deleteHangs(hangIds);
-        if (!isSending) return;
+        const hangsDeleted = deleteHangs(hangIds);
+        if (IS_GUEST) return; // no popup and no crash.php for them: nothing more to do
 
-        let isSent = false;
-        try {
-            const response = await fetch('/games/ore-mining-inc/crash', {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-                body: new URLSearchParams({ action: 'report', kind: crashes[0].kind, report: JSON.stringify(sentReport()) }),
-            });
-            isSent = response.ok;
-        } catch {
-            // not sent
+        if (isSending) {
+            let isSent = false;
+            try {
+                const response = await fetch(CRASH_URL, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json' },
+                    body: new URLSearchParams({ action: 'report', kind: crashes[0].kind, report: JSON.stringify(sentReport()) }),
+                });
+                isSent = response.ok;
+            } catch {
+                // not sent
+            }
+            if (!isSent) {
+                toast('', 'Couldn\'t send the crash report, sorry.', '', 6000);
+                return;
+            }
+        } else if (!(await clearCache())) {
+            return; // the cache is as it was, so a reload wouldn't bring fresh files
         }
-        toast('', isSent ? 'Thanks! The crash report was sent, so it can be looked into.' : 'Couldn\'t send the crash report, sorry.', '', 6000);
+
+        note('Cache cleared after the crash report, reloading');
+        await Promise.all([hangsDeleted, started]);
+        location.reload();
     }
 
     root.querySelector('[data-miner-crash-send]')?.addEventListener('click', () => answerCrashes(true));
     root.querySelector('[data-miner-crash-skip]')?.addEventListener('click', () => answerCrashes(false));
+    // Closed without an answer (Esc): the reports stay to ask about next time, but the cache goes now all the same
+    crashDialog?.addEventListener('close', () => {
+        if (crashesAnswered) return;
+        note('Crash report popup closed without an answer');
+        clearCache();
+    });
 
     note('Opened on the ' + root.dataset.view + ' view');
     watchSlowFrames();

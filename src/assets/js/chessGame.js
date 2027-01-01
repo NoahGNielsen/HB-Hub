@@ -598,7 +598,7 @@
     function button(text, onClick, { primary = false, disabled = false } = {}) {
         const element = document.createElement('button');
         element.type = 'button';
-        element.className = 'casino-btn' + (primary ? ' casino-btn-primary' : '');
+        element.className = 'btn btn-compact btn-game ' + (primary ? 'btn-primary' : 'btn-secondary');
         element.textContent = text;
         element.disabled = disabled || isBusy;
         element.addEventListener('click', onClick);
@@ -607,7 +607,7 @@
 
     function row(...list) {
         const element = document.createElement('div');
-        element.className = 'ch-action-buttons';
+        element.className = 'btn-row';
         element.append(...list);
         return element;
     }
@@ -1236,7 +1236,7 @@
         const isIn = game.seated.some((person) => person.name === user.userName);
         const choose = document.createElement('button');
         choose.type = 'button';
-        choose.className = 'casino-btn ch-small-btn';
+        choose.className = 'btn btn-compact btn-game btn-secondary btn-sm';
         choose.textContent = isIn ? 'In the game' : 'Invite';
         choose.disabled = isIn;
         choose.addEventListener('click', () => invite(user, choose));

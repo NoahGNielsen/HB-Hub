@@ -12,7 +12,7 @@
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
-    <main class="blocked">
+    <main class="card blocked">
         <h1>Gambling and Games are blocked</h1>
         <p>
             <?php if ($blockIsAdmin): ?>

@@ -6,20 +6,34 @@
    "Win effects" part, by data-sl-tier), with a banner over the machine for a big one. The machine is never quite still
    either ("Spin effects"): bulbs chase down its sides, light glints across the glass, the lever pulls itself, the reels
    land with a bump and the last one glows when it could make a good win. */
+:root {
+  --sl-line-red: #ff4f6d;
+  --sl-line-blue: #4fc3f7;
+  --sl-line-green: #81e36b;
+  --sl-line-pink: #ff7ab8;
+  --sl-line-purple: #b388ff;
+  --sl-error: #ff8a8a;
+  --sl-button-shadow: #a3470f;
+  --sl-banner-gold: #ffd23f;
+  --sl-banner-edge: #d08a00;
+  --sl-banner-light: #ffe680;
+  --sl-banner-shadow: #7a2a00;
+}
+
 .sl {
-  --casino-up: #2fa36b;
-  --casino-down: #d64545;
+  --casino-up: var(--success);
+  --casino-down: var(--loss);
   /* One symbol's height on the reels: the window's height less everything else on the screen (the top bar, the header,
      the marquee, the result and the deck, ~480px), split between the three rows */
   --sl-cell: clamp(48px, calc((100vh - 480px) / 3), 104px);
   --sl-cell: clamp(48px, calc((100dvh - 480px) / 3), 104px);
-  --sl-gold: #e8b931;
+  --sl-gold: var(--gold);
   --sl-cabinet: #6b1420;
   --sl-cabinet-dark: #2a070c;
   --sl-reel-bg: #fbfaf6;
   max-width: 880px;
-  margin: 16px auto 32px;
-  padding: 0 16px;
+  margin: var(--space-4) auto var(--space-8);
+  padding: 0 var(--space-4);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
@@ -30,15 +44,15 @@
     "machine side"
     "rules rules";
   align-items: start;
-  gap: 0 44px; /* room for the lever sticking out of the machine's right side */
+  gap: 0 var(--space-12); /* room for the lever sticking out of the machine's right side */
 }
 
 .sl [hidden] {
   display: none !important;
 }
 
-.sl > .casino-back { grid-area: back; justify-self: start; margin-bottom: 6px; }
-.sl > .home-crumbs { grid-area: back; margin-bottom: 6px; } /* the guest Slots' breadcrumbs, in the back link's place */
+.sl > .casino-back { grid-area: back; justify-self: start; margin-bottom: var(--space-1); }
+.sl > .home-crumbs { grid-area: back; margin-bottom: var(--space-1); } /* the guest Slots' breadcrumbs, in the back link's place */
 .sl-header { grid-area: header; }
 .sl-machine { grid-area: machine; }
 .sl-side { grid-area: side; }
@@ -46,23 +60,23 @@
 .sl > .guest-bar { grid-area: guest; } /* only on the guest Slots at /play/slots (guestGames/top.php) */
 
 .sl-header {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .sl-header-actions {
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The Sound button: an icon, showing whether the sound is on (aria-pressed, set by slots.js) */
 .sl-header .sl-sound {
-  padding: 0 10px;
+  padding: 0 var(--space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -85,38 +99,38 @@
 
 .sl-title {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .sl-hint {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
 /* The cabinet */
 .sl-machine {
   position: relative;
-  padding: 0 20px 16px;
+  padding: 0 var(--space-5) var(--space-4);
   box-sizing: border-box;
-  border-radius: 28px 28px 20px 20px;
+  border-radius: calc(var(--radius-lg) + var(--space-3)) calc(var(--radius-lg) + var(--space-3)) var(--radius-lg) var(--radius-lg);
   background:
-    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(255, 255, 255, 0.16), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgb(var(--white-rgb) / 16%), transparent 70%),
     linear-gradient(170deg, var(--sl-cabinet), var(--sl-cabinet-dark));
-  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--sl-gold) 45%, transparent), 0 20px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--sl-gold) 45%, transparent), 0 20px 40px rgb(var(--black-rgb) / 40%);
 }
 
 .sl-marquee {
   position: relative;
   overflow: hidden;
-  margin: 0 -20px 12px;
-  padding: 8px 20px;
+  margin: 0 calc(-1 * var(--space-5)) var(--space-3);
+  padding: var(--space-2) var(--space-5);
   display: flex;
   align-items: center;
-  gap: 14px;
-  border-radius: 28px 28px 0 0;
+  gap: var(--space-3);
+  border-radius: calc(var(--radius-lg) + var(--space-3)) calc(var(--radius-lg) + var(--space-3)) 0 0;
   background: linear-gradient(180deg, #20090d, #3d0d15);
   border-bottom: 3px solid var(--sl-gold);
 }
@@ -124,7 +138,7 @@
 .sl-marquee-text {
   flex: none;
   color: var(--sl-gold);
-  font-size: 1.3rem;
+  font-size: var(--font-7);
   font-weight: 900;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -146,7 +160,7 @@
 }
 
 @keyframes sl-marquee-tease {
-  50% { color: #ff4f6d; text-shadow: 0 0 12px #ff4f6d, 0 0 28px #ff4f6d; }
+  50% { color: var(--sl-line-red); text-shadow: 0 0 12px var(--sl-line-red), 0 0 28px var(--sl-line-red); }
 }
 
 /* A glint of light running across the marquee now and then */
@@ -158,7 +172,7 @@
   left: 0;
   width: 40%;
   pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+  background: linear-gradient(100deg, transparent, rgb(var(--white-rgb) / 20%), transparent);
   transform: translateX(-120%);
   animation: sl-glint 6s ease-in-out infinite;
 }
@@ -197,7 +211,7 @@
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) 28px;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The paylines' numbers down each side, next to the row each one starts (or ends) on */
@@ -213,13 +227,13 @@
 .sl-line-number {
   width: clamp(16px, calc(var(--sl-cell) * 0.28), 24px);
   height: clamp(16px, calc(var(--sl-cell) * 0.28), 24px);
-  margin: 2px auto;
+  margin: var(--space-0-5) auto;
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
-  color: color-mix(in srgb, var(--sl-gold) 70%, #fff);
-  font-size: 0.75rem;
+  background: rgb(var(--black-rgb) / 45%);
+  color: color-mix(in srgb, var(--sl-gold) 70%, var(--white));
+  font-size: var(--font-1);
   font-weight: 800;
   transition: background 0.2s ease, transform 0.2s ease;
 }
@@ -244,23 +258,23 @@
 
 .sl-window {
   position: relative;
-  padding: 8px;
-  border-radius: 16px;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
   background: linear-gradient(180deg, #1a0408, #3a0c14);
-  box-shadow: inset 0 0 0 3px var(--sl-gold), inset 0 6px 18px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 0 0 3px var(--sl-gold), inset 0 6px 18px rgb(var(--black-rgb) / 60%);
 }
 
 .sl-reels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .sl-reel {
   position: relative;
   height: calc(var(--sl-cell) * 3);
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--sl-reel-bg);
 }
 
@@ -270,7 +284,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 22%, transparent 78%, rgba(0, 0, 0, 0.35));
+  background: linear-gradient(180deg, var(--shadow-strong), transparent 22%, transparent 78%, var(--shadow-strong));
 }
 
 .sl-reel-strip {
@@ -335,9 +349,9 @@
 /* The paylines over the reels: faint while they're not part of anything, bright on a win */
 .sl-lines {
   position: absolute;
-  inset: 8px;
-  width: calc(100% - 16px);
-  height: calc(100% - 16px);
+  inset: var(--space-2);
+  width: calc(100% - var(--space-4));
+  height: calc(100% - var(--space-4));
   pointer-events: none;
   overflow: visible;
 }
@@ -357,7 +371,7 @@
    clipping it to a growing part of the view box, as the lines all go left to right */
 .sl-line.is-win {
   opacity: 0.9;
-  filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 0 4px rgb(var(--black-rgb) / 60%));
   animation:
     sl-line-draw 0.45s calc(var(--sl-order, 0) * 0.3s) ease-out both,
     sl-line-pulse 0.5s calc(var(--sl-order, 0) * 0.3s + 0.45s) ease-in-out infinite alternate;
@@ -369,29 +383,29 @@
 }
 
 @keyframes sl-line-pulse {
-  to { opacity: 1; stroke-width: 7; filter: drop-shadow(0 0 6px #fff); }
+  to { opacity: 1; stroke-width: 7; filter: drop-shadow(0 0 6px var(--white)); }
 }
 
-.sl-line-1.is-win { stroke: #4fc3f7; }
-.sl-line-2.is-win { stroke: #81e36b; }
-.sl-line-3.is-win { stroke: #ff7ab8; }
-.sl-line-4.is-win { stroke: #b388ff; }
+.sl-line-1.is-win { stroke: var(--sl-line-blue); }
+.sl-line-2.is-win { stroke: var(--sl-line-green); }
+.sl-line-3.is-win { stroke: var(--sl-line-pink); }
+.sl-line-4.is-win { stroke: var(--sl-line-purple); }
 
 /* The result under the reels, on one line with the win, and any error or the out-of-chips hint under them */
 .sl-display {
-  margin-top: 12px;
-  padding: 8px 16px;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
   min-height: 48px;
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 2px 14px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.45);
+  gap: var(--space-0-5) var(--space-3);
+  border-radius: var(--radius-md);
+  background: rgb(var(--black-rgb) / 45%);
   text-align: center;
-  color: #fff;
+  color: var(--white);
 }
 
 .sl-result {
@@ -415,13 +429,13 @@
 .sl-win {
   margin: 0;
   color: var(--sl-gold);
-  font-size: 1.6rem;
+  font-size: var(--font-8);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 
 .sl-win.is-big {
-  font-size: 2.2rem;
+  font-size: calc(var(--font-5) * 2.2);
   text-shadow: 0 0 18px color-mix(in srgb, var(--sl-gold) 70%, transparent);
   animation: sl-big 0.6s ease;
 }
@@ -433,7 +447,7 @@
 
 /* The deck: the bet stepper over the quick bets, and the big Spin button beside them */
 .sl-deck {
-  margin-top: 12px;
+  margin-top: var(--space-3);
   display: grid;
   grid-template-columns: auto auto;
   grid-template-areas:
@@ -441,8 +455,8 @@
     "chips spin";
   justify-content: center;
   align-items: center;
-  gap: 8px 20px;
-  color: #fff;
+  gap: var(--space-2) var(--space-5);
+  color: var(--white);
 }
 
 .sl-deck .sl-bet { grid-area: bet; }
@@ -451,7 +465,7 @@
 
 .sl-message {
   margin: 0;
-  color: #ff8a8a;
+  color: var(--sl-error);
   font-weight: 600;
 }
 
@@ -463,14 +477,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .sl-bet-step {
   width: 36px;
   height: 36px;
   padding: 0;
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   line-height: 1;
 }
 
@@ -484,7 +498,7 @@
 }
 
 .sl-bet-label {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -492,12 +506,12 @@
 }
 
 .sl-bet-amount {
-  font-size: 1.5rem;
+  font-size: var(--font-8);
   font-variant-numeric: tabular-nums;
 }
 
 .sl-bet-per-line {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   opacity: 0.7;
 }
 
@@ -505,20 +519,20 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .sl-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 42px;
   height: 42px;
-  border: 3px dashed rgba(255, 255, 255, 0.8);
+  border: 3px dashed rgb(var(--white-rgb) / 80%);
   border-radius: 50%;
   background: var(--chip-color);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--chip-color);
-  color: #fff;
+  box-shadow: 0 2px 6px var(--shadow), 0 0 0 3px var(--chip-color);
+  color: var(--white);
   font: inherit;
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -530,12 +544,12 @@
 
 .sl-chip[aria-pressed="true"] {
   transform: translateY(-3px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--chip-color), 0 0 0 5px var(--sl-gold);
+  box-shadow: 0 6px 12px var(--shadow), 0 0 0 3px var(--chip-color), 0 0 0 5px var(--sl-gold);
 }
 
 .sl-chip:focus-visible {
   outline: 2px solid var(--sl-gold);
-  outline-offset: 7px;
+  outline-offset: calc(var(--space-1) + var(--space-px));
 }
 
 .sl-chip:disabled {
@@ -544,12 +558,12 @@
 }
 
 /* The same colours as the chips at the other tables */
-.sl-chip-10 { --chip-color: #3a7bd5; }
-.sl-chip-50 { --chip-color: #2fa36b; }
+.sl-chip-10 { --chip-color: #3473cc; color: var(--white); }
+.sl-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .sl-chip-100 { --chip-color: #2f3a4a; }
 .sl-chip-500 { --chip-color: #8e44ad; }
-.sl-chip-1000 { --chip-color: #f2711c; }
-.sl-chip-all-in { --chip-color: #c0392b; font-size: 0.6rem; line-height: 1; }
+.sl-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
+.sl-chip-all-in { --chip-color: #c0392b; font-size: calc(var(--font-5) * 0.6); line-height: 1; }
 
 /* A big round button, like the one on a real machine */
 .sl-spin {
@@ -557,16 +571,16 @@
   height: 104px;
   padding: 0;
   border-radius: 50%;
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  box-shadow: 0 5px 0 #a3470f;
+  box-shadow: 0 5px 0 var(--sl-button-shadow);
 }
 
 .sl-spin:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 #a3470f;
+  box-shadow: 0 2px 0 var(--sl-button-shadow);
 }
 
 /* ----- Win effects (slots.js sets data-sl-tier to small, win, big, mega or jackpot on .sl until the next spin) */
@@ -578,7 +592,7 @@
 
 @keyframes sl-window-glow {
   to {
-    box-shadow: inset 0 0 0 3px #fff3b0, inset 0 6px 18px rgba(0, 0, 0, 0.6),
+    box-shadow: inset 0 0 0 3px #fff3b0, inset 0 6px 18px rgb(var(--black-rgb) / 60%),
       0 0 26px 4px color-mix(in srgb, var(--sl-gold) 75%, transparent);
   }
 }
@@ -589,7 +603,7 @@
 }
 
 @keyframes sl-marquee-flash {
-  50% { color: #fff; text-shadow: 0 0 12px #fff, 0 0 28px var(--sl-gold); }
+  50% { color: var(--white); text-shadow: 0 0 12px var(--white), 0 0 28px var(--sl-gold); }
 }
 
 .sl[data-sl-tier="big"] .sl-marquee-lights,
@@ -648,7 +662,7 @@
   z-index: 2;
   pointer-events: none;
   color: var(--sl-gold);
-  font-size: clamp(1.6rem, calc(var(--sl-cell) * 0.5), 3rem);
+  font-size: clamp(var(--font-8), calc(var(--sl-cell) * 0.5), calc(var(--font-5) * 3));
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -672,7 +686,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   overflow: hidden;
   border-radius: inherit;
   pointer-events: none;
@@ -691,8 +705,8 @@
   width: 250%;
   aspect-ratio: 1;
   background: repeating-conic-gradient(color-mix(in srgb, var(--sl-gold) 50%, transparent) 0deg 10deg, transparent 10deg 20deg);
-  -webkit-mask-image: radial-gradient(circle, #000 5%, transparent 55%);
-  mask-image: radial-gradient(circle, #000 5%, transparent 55%);
+  -webkit-mask-image: radial-gradient(circle, var(--black) 5%, transparent 55%);
+  mask-image: radial-gradient(circle, var(--black) 5%, transparent 55%);
   transform: translate(-50%, -50%);
   animation: sl-rays 8s linear infinite;
 }
@@ -715,24 +729,24 @@
 .sl-banner-title {
   position: relative;
   padding: 0 0.15em;
-  background: linear-gradient(180deg, #fff8d6 10%, #ffd23f 45%, #d08a00 55%, #ffe680 90%);
+  background: linear-gradient(180deg, #fff8d6 10%, var(--sl-banner-gold) 45%, var(--sl-banner-edge) 55%, var(--sl-banner-light) 90%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font-size: clamp(2.4rem, 9vw, 4.2rem);
+  font-size: clamp(calc(var(--font-5) * 2.4), 9vw, calc(var(--font-5) * 4.2));
   font-weight: 900;
   font-style: italic;
   letter-spacing: 0.02em;
   line-height: 1.05;
   text-transform: uppercase;
   white-space: nowrap;
-  filter: drop-shadow(0 4px 0 #7a2a00) drop-shadow(0 0 18px rgba(255, 200, 40, 0.8));
+  filter: drop-shadow(0 4px 0 var(--sl-banner-shadow)) drop-shadow(0 0 18px rgba(255, 200, 40, 0.8));
   animation: sl-slam 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both, sl-banner-pulse 0.8s 0.6s ease-in-out infinite alternate;
 }
 
 /* A jackpot's words run through the rainbow */
 .sl[data-sl-tier="jackpot"] .sl-banner-title {
-  background-image: linear-gradient(90deg, #ff4f6d, #ffb340, #ffe94f, #81e36b, #4fc3f7, #b388ff, #ff4f6d);
+  background-image: linear-gradient(90deg, var(--sl-line-red), #ffb340, #ffe94f, var(--sl-line-green), var(--sl-line-blue), var(--sl-line-purple), var(--sl-line-red));
   background-size: 200% 100%;
   animation: sl-slam 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both, sl-banner-pulse 0.8s 0.6s ease-in-out infinite alternate,
     sl-rainbow 1.5s linear infinite;
@@ -753,11 +767,11 @@
 
 .sl-banner-amount {
   position: relative;
-  color: #fff;
-  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  color: var(--white);
+  font-size: clamp(var(--font-8), 6vw, var(--font-10));
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 3px 0 #000, 0 0 18px var(--sl-gold);
+  text-shadow: 0 3px 0 var(--black), 0 0 18px var(--sl-gold);
   animation: sl-slam 0.5s 0.25s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
@@ -768,7 +782,7 @@
   z-index: 1000;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle, #fff, rgba(255, 220, 120, 0.6) 40%, transparent 75%);
+  background: radial-gradient(circle, var(--white), rgba(255, 220, 120, 0.6) 40%, transparent 75%);
 }
 
 .sl-flash.is-on {
@@ -822,18 +836,18 @@
 .sl-bulbs {
   position: absolute;
   top: 72px;
-  bottom: 20px;
+  bottom: var(--space-5);
   width: 10px;
   pointer-events: none;
   background:
-    radial-gradient(circle 3.5px, #ffd23f 2.5px, transparent 4px) 50% 0 / 10px 18px repeat-y,
-    radial-gradient(circle 3.5px, #ff4f6d 2.5px, transparent 4px) 50% 9px / 10px 18px repeat-y;
+    radial-gradient(circle 3.5px, var(--sl-banner-gold) 2.5px, transparent 4px) 50% 0 / 10px 18px repeat-y,
+    radial-gradient(circle 3.5px, var(--sl-line-red) 2.5px, transparent 4px) 50% 9px / 10px 18px repeat-y;
   filter: drop-shadow(0 0 3px rgba(255, 210, 63, 0.7));
   animation: sl-bulbs 1.2s steps(2) infinite;
 }
 
-.sl-bulbs-left { left: 5px; }
-.sl-bulbs-right { right: 5px; }
+.sl-bulbs-left { left: calc(var(--space-1) + var(--space-px)); }
+.sl-bulbs-right { right: calc(var(--space-1) + var(--space-px)); }
 
 @keyframes sl-bulbs {
   to { background-position: 50% 18px, 50% 27px; }
@@ -879,9 +893,9 @@
   bottom: 0;
   width: 16px;
   height: 36px;
-  border-radius: 0 8px 8px 0;
-  background: linear-gradient(90deg, #3d0d15, #8a6a10 35%, #ffe680 60%, #8a6a10);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: linear-gradient(90deg, #3d0d15, #8a6a10 35%, var(--sl-banner-light) 60%, #8a6a10);
+  box-shadow: 0 4px 8px rgb(var(--black-rgb) / 40%);
 }
 
 .sl-lever-arm {
@@ -890,8 +904,8 @@
   bottom: 18px;
   width: 8px;
   height: 118px;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #8d8d8d, #fff 40%, #9a9a9a);
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, #8d8d8d, var(--white) 40%, #9a9a9a);
   transform-origin: 50% 100%;
   transition: transform 0.2s ease;
 }
@@ -905,7 +919,7 @@
   border-radius: 50%;
   transform: translateX(-50%);
   background: radial-gradient(circle at 35% 30%, #ffb3b3, #d0142c 50%, #5a0010);
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 3px 6px var(--scrim);
 }
 
 .sl-lever:hover .sl-lever-arm {
@@ -926,13 +940,13 @@
 .sl-window::after {
   content: "";
   position: absolute;
-  inset: 8px;
+  inset: var(--space-2);
   z-index: 2;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   pointer-events: none;
   background:
-    linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.28) 48%, rgba(255, 255, 255, 0.08) 52%, transparent 58%) -150% 0 / 250% 100% no-repeat,
-    linear-gradient(180deg, rgba(255, 255, 255, 0.12), transparent 30%);
+    linear-gradient(115deg, transparent 40%, rgb(var(--white-rgb) / 28%) 48%, var(--nav-hover) 52%, transparent 58%) -150% 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, rgb(var(--white-rgb) / 12%), transparent 30%);
   animation: sl-glass 7s ease-in-out infinite;
 }
 
@@ -948,7 +962,7 @@
 
 @keyframes sl-window-spin {
   to {
-    box-shadow: inset 0 0 0 3px #fff3b0, inset 0 6px 18px rgba(0, 0, 0, 0.6),
+    box-shadow: inset 0 0 0 3px #fff3b0, inset 0 6px 18px rgb(var(--black-rgb) / 60%),
       0 0 22px 2px color-mix(in srgb, var(--sl-gold) 55%, transparent);
   }
 }
@@ -964,7 +978,7 @@
 
 .sl-reel.is-rolling::before {
   opacity: 1;
-  background: repeating-linear-gradient(180deg, transparent 0 26px, rgba(255, 255, 255, 0.45) 26px 30px, transparent 30px 44px);
+  background: repeating-linear-gradient(180deg, transparent 0 26px, rgb(var(--white-rgb) / 45%) 26px 30px, transparent 30px 44px);
   animation: sl-streaks 0.12s linear infinite;
 }
 
@@ -986,7 +1000,7 @@
 }
 
 .sl-reel.is-landed::before {
-  background: radial-gradient(ellipse at 50% 50%, rgba(255, 255, 255, 0.85), rgba(255, 240, 180, 0.3) 50%, transparent 75%);
+  background: radial-gradient(ellipse at 50% 50%, rgb(var(--white-rgb) / 85%), rgba(255, 240, 180, 0.3) 50%, transparent 75%);
   animation: sl-land-flash 0.45s ease-out;
 }
 
@@ -1010,8 +1024,8 @@
 }
 
 @keyframes sl-tease {
-  from { box-shadow: 0 0 0 3px #ff4f6d, 0 0 18px 4px rgba(255, 79, 109, 0.8); }
-  to { box-shadow: 0 0 0 3px #ffd23f, 0 0 34px 10px rgba(255, 210, 63, 0.9); }
+  from { box-shadow: 0 0 0 3px var(--sl-line-red), 0 0 18px 4px rgba(255, 79, 109, 0.8); }
+  to { box-shadow: 0 0 0 3px var(--sl-banner-gold), 0 0 34px 10px rgba(255, 210, 63, 0.9); }
 }
 
 .sl.is-teasing .sl-reel:not(.is-teasing) {
@@ -1021,7 +1035,7 @@
 
 .sl-line.is-tease {
   opacity: 0.9;
-  stroke: #ff4f6d;
+  stroke: var(--sl-line-red);
   animation: sl-tease-line 0.16s steps(2) infinite;
 }
 
@@ -1034,12 +1048,12 @@
 }
 
 @keyframes sl-tease-symbol {
-  to { transform: scale(1.14); filter: drop-shadow(0 0 8px #ff4f6d); }
+  to { transform: scale(1.14); filter: drop-shadow(0 0 8px var(--sl-line-red)); }
 }
 
 /* No win: after a tease the result shakes its head and the last reel flashes red; otherwise the reels dim a moment */
 .sl.is-near-miss .sl-result {
-  color: #ff8a8a;
+  color: var(--sl-error);
   animation: sl-headshake 0.5s ease;
 }
 
@@ -1053,7 +1067,7 @@
 }
 
 @keyframes sl-miss {
-  from { box-shadow: 0 0 0 3px #ff4f6d, 0 0 24px 6px rgba(255, 79, 109, 0.9); }
+  from { box-shadow: 0 0 0 3px var(--sl-line-red), 0 0 24px 6px rgba(255, 79, 109, 0.9); }
 }
 
 .sl.is-losing .sl-reels {
@@ -1108,13 +1122,13 @@
   .sl-line-comet {
     display: inline;
     fill: none;
-    stroke: #fff;
+    stroke: var(--white);
     stroke-width: 5;
     stroke-linecap: round;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
     opacity: 0;
-    filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px var(--sl-gold));
+    filter: drop-shadow(0 0 5px var(--white)) drop-shadow(0 0 10px var(--sl-gold));
   }
 
   .sl-line-comet.is-win {
@@ -1144,26 +1158,26 @@
 .sl-line-badge {
   --sl-badge: var(--sl-gold);
   position: absolute;
-  right: 2px;
-  top: calc(8px + var(--sl-cell) * 0.5);
+  right: var(--space-0-5);
+  top: calc(var(--space-2) + var(--sl-cell) * 0.5);
   z-index: 3;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--sl-badge);
   color: #2a070c;
-  font-size: clamp(0.8rem, calc(var(--sl-cell) * 0.2), 1.15rem);
+  font-size: clamp(var(--font-2), calc(var(--sl-cell) * 0.2), var(--font-6));
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
   transform: translateY(-50%);
-  box-shadow: 0 0 0 2px #fff, 0 4px 12px rgba(0, 0, 0, 0.5), 0 0 16px var(--sl-badge);
+  box-shadow: 0 0 0 2px var(--white), 0 4px 12px var(--scrim), 0 0 16px var(--sl-badge);
 }
 
-.sl-line-badge.is-row-1 { top: calc(8px + var(--sl-cell) * 1.5); }
-.sl-line-badge.is-row-2 { top: calc(8px + var(--sl-cell) * 2.5); }
+.sl-line-badge.is-row-1 { top: calc(var(--space-2) + var(--sl-cell) * 1.5); }
+.sl-line-badge.is-row-2 { top: calc(var(--space-2) + var(--sl-cell) * 2.5); }
 .sl-line-badge-1 { --sl-badge: #4fc3f7; }
-.sl-line-badge-2 { --sl-badge: #81e36b; }
+.sl-line-badge-2 { --sl-badge: var(--success-solid); color: var(--white); }
 .sl-line-badge-3 { --sl-badge: #ff7ab8; }
 .sl-line-badge-4 { --sl-badge: #b388ff; }
 
@@ -1188,7 +1202,7 @@
 
 @keyframes sl-spin-ready {
   50% {
-    box-shadow: 0 5px 0 #a3470f, 0 0 0 7px color-mix(in srgb, var(--accent) 30%, transparent),
+    box-shadow: 0 5px 0 var(--sl-button-shadow), 0 0 0 7px color-mix(in srgb, var(--accent) 30%, transparent),
       0 0 26px 6px color-mix(in srgb, var(--accent) 55%, transparent);
   }
 }
@@ -1202,7 +1216,7 @@
   position: absolute;
   inset: -20%;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.45) 50%, transparent 60%);
+  background: linear-gradient(115deg, transparent 40%, rgb(var(--white-rgb) / 45%) 50%, transparent 60%);
   transform: translateX(-100%);
   animation: sl-shine 3s ease-in-out infinite;
 }
@@ -1222,8 +1236,8 @@
 }
 
 @keyframes sl-spin-push {
-  from { box-shadow: 0 2px 0 #a3470f, 0 0 0 0 color-mix(in srgb, var(--accent) 80%, transparent); }
-  to { box-shadow: 0 5px 0 #a3470f, 0 0 0 28px transparent; }
+  from { box-shadow: 0 2px 0 var(--sl-button-shadow), 0 0 0 0 color-mix(in srgb, var(--accent) 80%, transparent); }
+  to { box-shadow: 0 5px 0 var(--sl-button-shadow), 0 0 0 28px transparent; }
 }
 
 /* The bet bounces when it changes, and a chip flips over when it's picked */
@@ -1247,12 +1261,12 @@
 
 /* The user's last spins, beside the machine */
 .sl-side {
-  padding: 20px;
+  padding: var(--space-5);
 }
 
 .sl .sl-label {
-  margin: 0 0 12px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
@@ -1262,16 +1276,16 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .sl-history-item {
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  border-radius: 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1301,20 +1315,20 @@
 }
 
 .sl-history-symbols {
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   letter-spacing: 0.1em;
   white-space: nowrap;
 }
 
 .sl-history-net {
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 /* The rules and the pay table */
 .sl-rules {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .sl-rules summary {
@@ -1323,36 +1337,36 @@
 }
 
 .sl-rules .casino-rule-list {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .sl .casino-pay-table-wrap {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   overflow-x: auto;
 }
 
 .sl .casino-pay-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.95rem;
+  font-size: var(--font-5);
 }
 
 .sl .casino-pay-table th,
 .sl .casino-pay-table td {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   text-align: left;
   border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 .sl .casino-pay-table th {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   opacity: 0.7;
 }
 
 .casino-pay-symbols {
-  margin-right: 6px;
+  margin-right: var(--space-1);
   letter-spacing: 0.05em;
 }
 
@@ -1365,7 +1379,7 @@
   .sl {
     --sl-cell: clamp(48px, calc((100vh - 480px) / 3), 84px);
     --sl-cell: clamp(48px, calc((100dvh - 480px) / 3), 84px);
-    margin: 12px auto;
+    margin: var(--space-3) auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       "back"
@@ -1377,7 +1391,7 @@
   }
 
   .sl-side {
-    margin-top: 20px;
+    margin-top: var(--space-5);
   }
 
   /* No room beside the machine for the lever */
@@ -1390,23 +1404,24 @@
    stepper and Spin side by side with the quick bets under them */
 @media (max-width: 600px) {
   .sl {
-    --sl-cell: clamp(48px, calc((100vh - 520px) / 3), 84px);
-    --sl-cell: clamp(48px, calc((100dvh - 520px) / 3), 84px);
-    margin-top: 8px;
+    --sl-cell-limit: clamp(68px, 16vw, 84px);
+    --sl-cell: clamp(48px, calc((100vh - 520px) / 3), var(--sl-cell-limit));
+    --sl-cell: clamp(48px, calc((100dvh - 520px) / 3), var(--sl-cell-limit));
+    margin-top: var(--space-2);
   }
 
   .sl-header {
-    margin-bottom: 8px;
+    margin-bottom: var(--space-2);
   }
 
   .sl-title {
-    font-size: 1.35rem;
+    font-size: calc(var(--font-5) * 1.35);
   }
 
 
-  .sl-header .casino-btn {
-    padding: 6px 12px;
-    font-size: 0.85rem;
+  .sl-header .btn {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--font-3);
   }
 
   .sl-deck {
@@ -1414,34 +1429,27 @@
     grid-template-areas:
       "bet spin"
       "chips chips";
-    gap: 10px 16px;
+    gap: var(--space-2) var(--space-4);
   }
 
   .sl-spin {
     width: auto;
     min-width: 110px;
     height: 52px;
-    padding: 0 22px;
-    border-radius: 999px;
-  }
-}
-
-@media (max-width: 420px) {
-  .sl {
-    --sl-cell: clamp(48px, calc((100vh - 520px) / 3), 68px);
-    --sl-cell: clamp(48px, calc((100dvh - 520px) / 3), 68px);
+    padding: 0 calc(var(--space-5) + var(--space-0-5));
+    border-radius: var(--radius-full);
   }
 
   .sl-machine {
-    padding: 0 10px 14px;
+    padding: 0 var(--space-2) var(--space-3);
   }
 
   .sl-marquee {
-    margin: 0 -10px 14px;
+    margin: 0 calc(-1 * var(--space-2)) var(--space-3);
   }
 
   .sl-marquee-text {
-    font-size: 1.1rem;
+    font-size: var(--font-6);
   }
 
   /* The cabinet's sides are too thin for bulbs */
@@ -1451,13 +1459,13 @@
 
   .sl-cabinet {
     grid-template-columns: 22px minmax(0, 1fr) 22px;
-    gap: 4px;
+    gap: var(--space-1);
   }
 
   .sl-line-number {
     width: 20px;
     height: 20px;
-    font-size: 0.65rem;
+    font-size: calc(var(--font-5) * 0.65);
   }
 }
 

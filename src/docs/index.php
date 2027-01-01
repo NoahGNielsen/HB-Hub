@@ -14,7 +14,7 @@ include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/top.php';
 ?>
                     <div class="docs-sections">
                         <?php foreach (HBHUB_DOCS_SECTIONS as $docsSectionKey => $docsSection): ?>
-                            <section class="docs-section-card" aria-labelledby="docs-section-<?= htmlspecialchars($docsSectionKey) ?>">
+                            <section class="card" aria-labelledby="docs-section-<?= htmlspecialchars($docsSectionKey) ?>">
                                 <h2 id="docs-section-<?= htmlspecialchars($docsSectionKey) ?>"><span aria-hidden="true"><?= $docsSection['icon'] ?></span> <?= htmlspecialchars($docsSection['title']) ?></h2>
                                 <ul>
                                     <?php foreach ($docsSection['pages'] as $docsCardPath => [$docsCardTitle, $docsCardSummary]): ?>

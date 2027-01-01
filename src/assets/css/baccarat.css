@@ -3,17 +3,17 @@
 .bac {
   --bac-card-w: 64px;
   --bac-card-h: 90px;
-  --bac-card-face: #fdfdfd;
-  --bac-card-red: #c8323c;
-  --bac-card-black: #1a1d23;
-  --bac-win: #2fa36b;
-  --bac-lose: #d64545;
+  --bac-card-face: var(--playing-card-face);
+  --bac-card-red: var(--playing-card-red);
+  --bac-card-black: var(--playing-card-black);
+  --bac-win: var(--success);
+  --bac-lose: var(--loss);
   --bac-player-text: color-mix(in srgb, var(--bac-player) 80%, var(--text));
   --bac-banker-text: color-mix(in srgb, var(--bac-banker) 80%, var(--text));
   --bac-tie-text: color-mix(in srgb, var(--bac-tie) 80%, var(--text));
   max-width: 1040px;
-  margin: 32px auto;
-  padding: 0 16px;
+  margin: var(--space-8) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -22,11 +22,11 @@
 }
 
 .bac-header {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .bac-heading {
@@ -34,8 +34,8 @@
 }
 
 .bac-title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -43,7 +43,7 @@
 
 .bac-meta {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -53,17 +53,17 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The join code: a click copies it */
 .bac-code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -76,11 +76,11 @@
 
 .bac-code:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .bac-code-label {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -88,14 +88,14 @@
 }
 
 .bac-code-value {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
 }
 
 .bac-code-copied {
   color: var(--bac-win);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -105,10 +105,10 @@
 
 /* The shoe was shuffled: hard to miss, and it pulses once when it appears */
 .bac-shoe-notice {
-  margin: 0 0 16px;
-  padding: 12px 16px;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-left: 6px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--accent) 16%, var(--secondary));
   font-weight: 700;
   line-height: 1.45;
@@ -132,13 +132,13 @@
 /* The table: what's happening at the top, the Player and the Banker in the middle, the seats along the bottom */
 .bac-table {
   min-height: 440px;
-  padding: 24px 20px 20px;
+  padding: var(--space-6) var(--space-5) var(--space-5);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  border-radius: 28px;
+  gap: var(--space-4);
+  border-radius: calc(var(--radius-lg) + var(--space-3));
   background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--secondary)), var(--secondary) 70%);
 }
 
@@ -147,27 +147,27 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   text-align: center;
 }
 
 .bac-status-text {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-6);
   font-weight: 700;
 }
 
 .bac-timer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bac-timer-track {
   width: 160px;
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--background);
 }
 
@@ -184,7 +184,7 @@
 
 .bac-timer-text {
   min-width: 3ch;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -195,21 +195,21 @@
   max-width: 640px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .bac-hand {
   --side: var(--bac-player);
   --side-text: var(--bac-player-text);
   min-height: calc(var(--bac-card-h) + 92px);
-  padding: 12px;
+  padding: var(--space-3);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   border: 3px solid color-mix(in srgb, var(--side) 55%, transparent);
-  border-radius: 18px;
+  border-radius: calc(var(--radius-lg) + var(--space-0-5));
   background: color-mix(in srgb, var(--side) 12%, var(--background));
   transition: opacity 0.3s ease, box-shadow 0.3s ease;
 }
@@ -232,9 +232,9 @@
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--side-text);
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -242,10 +242,10 @@
 
 .bac-total {
   min-width: 1.6em;
-  padding: 1px 10px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--side);
-  color: #fff;
+  color: var(--white);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   text-align: center;
@@ -259,7 +259,7 @@
   min-height: 1.2em;
   margin: 0;
   color: var(--side-text);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
@@ -276,9 +276,9 @@
   width: var(--bac-card-w);
   height: var(--bac-card-h);
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bac-card-face);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px var(--shadow);
   color: var(--bac-card-black);
 }
 
@@ -292,27 +292,27 @@
 
 .bac-card-corner {
   position: absolute;
-  top: 5px;
-  left: 6px;
+  top: calc(var(--space-1) + var(--space-px));
+  left: var(--space-1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 800;
   line-height: 1;
 }
 
 .bac-card-pip {
   position: absolute;
-  right: 7px;
-  bottom: 5px;
-  font-size: 1.9rem;
+  right: calc(var(--space-1) + var(--space-px));
+  bottom: calc(var(--space-1) + var(--space-px));
+  font-size: calc(var(--font-5) * 1.9);
   line-height: 1;
 }
 
 .bac-card.is-back {
   border: 3px solid var(--bac-card-face);
-  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, #000) 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, var(--black)) 6px 12px);
 }
 
 .bac-card.is-new {
@@ -329,11 +329,11 @@
 /* Who won, in their color */
 .bac-result {
   margin: 0;
-  padding: 6px 20px;
-  border-radius: 999px;
-  background: var(--bac-tie);
-  color: #fff;
-  font-size: 1.1rem;
+  padding: var(--space-1) var(--space-5);
+  border-radius: var(--radius-full);
+  background: var(--success-solid);
+  color: var(--white);
+  font-size: var(--font-6);
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -353,21 +353,21 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 10px;
-  font-size: 0.8rem;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-2);
 }
 
 .bac-shoe-track {
   position: relative;
   width: 140px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--background);
 }
 
 .bac-shoe-bar {
   height: 100%;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: color-mix(in srgb, var(--text) 45%, transparent);
   transform-origin: left;
   transition: transform 0.3s ease;
@@ -375,7 +375,7 @@
 
 .bac-shoe-cut {
   position: absolute;
-  top: -3px;
+  top: calc(-1 * var(--space-0-5));
   width: 2px;
   height: 12px;
   background: var(--accent);
@@ -402,22 +402,22 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .bac-seat {
   min-width: 0;
   min-height: 130px;
-  padding: 10px 6px;
+  padding: var(--space-2) var(--space-1);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-1);
   border: 2px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 .bac-seat.is-you {
@@ -436,7 +436,7 @@
 
 .bac-empty {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   opacity: 0.5;
 }
 
@@ -448,18 +448,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-1);
   list-style: none;
 }
 
 .bac-bet {
-  --side: var(--bac-tie);
-  padding: 2px 8px;
+  --side: var(--success-solid);
+  padding: var(--space-0-5) var(--space-2);
   border: 2px solid var(--side);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--side);
-  color: #fff;
-  font-size: 0.75rem;
+  color: var(--white);
+  font-size: var(--font-1);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -479,7 +479,6 @@
 .bac-bet.is-playerPair,
 .bac-bet.is-bankerPair {
   background: transparent;
-  color: color-mix(in srgb, var(--side) 80%, var(--text));
 }
 
 .bac-bet.is-won {
@@ -493,7 +492,7 @@
 
 .bac-seat-net {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -508,11 +507,11 @@
 
 .bac-seat-bet {
   margin: 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -522,8 +521,8 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 6px;
-  font-size: 0.9rem;
+  gap: var(--space-1) var(--space-1);
+  font-size: var(--font-4);
   font-weight: 700;
 }
 
@@ -535,9 +534,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-2);
 }
 
 .bac-avatar img {
@@ -554,31 +553,28 @@
 }
 
 .bac-badge {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--background);
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .bac-badge.is-host {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* Betting */
 .bac-controls {
   min-height: 96px;
-  margin-top: 16px;
-  padding: 20px;
-  box-sizing: border-box;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-3);
 }
 
 .bac-message {
@@ -597,7 +593,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   text-align: center;
 }
 
@@ -607,20 +603,20 @@
 }
 
 .bac-bet-amount {
-  font-size: 1.3rem;
+  font-size: var(--font-7);
   font-variant-numeric: tabular-nums;
 }
 
 .bac-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
 
 .bac-bet-line .bac-hint {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 .bac-hint a {
@@ -638,23 +634,23 @@
   max-width: 620px;
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bac-spot {
   --side: var(--bac-tie);
   grid-column: span 2;
   min-height: 72px;
-  padding: 10px 6px;
+  padding: var(--space-2) var(--space-1);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   border: 3px solid var(--side);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--side) 14%, var(--background));
-  color: var(--text);
+  color: var(--white);
   font: inherit;
   cursor: pointer;
   transition: transform 0.1s ease;
@@ -665,7 +661,7 @@
   grid-column: span 3;
   min-height: 96px;
   background: var(--side);
-  color: #fff;
+  color: var(--white);
 }
 
 .bac-spot.is-player,
@@ -686,24 +682,23 @@
 
 .bac-spot.is-player .bac-spot-name,
 .bac-spot.is-banker .bac-spot-name {
-  font-size: 1.25rem;
+  font-size: var(--font-7);
 }
 
 .bac-spot-pays {
-  font-size: 0.75rem;
-  opacity: 0.8;
+  font-size: var(--font-1);
 }
 
 /* The chips on a spot, like a stack in the middle of it */
 .bac-spot-chips {
   min-width: 2.4em;
-  margin-top: 4px;
-  padding: 2px 8px;
-  border: 2px dashed rgba(255, 255, 255, 0.8);
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.85rem;
+  margin-top: var(--space-1);
+  padding: var(--space-0-5) var(--space-2);
+  border: 2px dashed rgb(var(--white-rgb) / 80%);
+  border-radius: var(--radius-full);
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-3);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -718,7 +713,7 @@
 
 .bac-spot:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: var(--space-0-5);
 }
 
 .bac-spot:disabled {
@@ -734,41 +729,41 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .bac-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 50px;
   height: 50px;
-  border: 4px dashed rgba(255, 255, 255, 0.8);
+  border: 4px dashed rgb(var(--white-rgb) / 80%);
   border-radius: 50%;
   background: var(--chip-color);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--chip-color);
-  color: #fff;
+  box-shadow: 0 2px 6px var(--shadow), 0 0 0 3px var(--chip-color);
+  color: var(--white);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease;
 }
 
 .bac-chip-10 { --chip-color: #5b6b82; }
-.bac-chip-50 { --chip-color: #2fa36b; }
+.bac-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .bac-chip-100 { --chip-color: #2f3a4a; }
 .bac-chip-500 { --chip-color: #8e44ad; }
-.bac-chip-1000 { --chip-color: #f2711c; }
-.bac-chip-all-in { --chip-color: #c0392b; font-size: 0.7rem; line-height: 1; } /* the last few chips, all at once */
+.bac-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
+.bac-chip-all-in { --chip-color: #c0392b; font-size: var(--font-1); line-height: 1; } /* the last few chips, all at once */
 
 /* The chip a tap puts down is lifted, with a ring round it */
 .bac-chip[aria-pressed="true"] {
   transform: translateY(-4px);
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35), 0 0 0 3px var(--chip-color), 0 0 0 6px var(--text);
+  box-shadow: 0 6px 12px var(--shadow-strong), 0 0 0 3px var(--chip-color), 0 0 0 6px var(--text);
 }
 
 .bac-chip:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 8px;
+  outline-offset: var(--space-2);
 }
 
 .bac-chip:disabled {
@@ -780,11 +775,11 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .bac-rules {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .bac-rules summary {
@@ -793,31 +788,27 @@
 }
 
 .bac-rules .casino-rule-list {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .bac-dialog {
-  width: min(420px, calc(100vw - 32px));
-  padding: 24px;
-  box-sizing: border-box;
+  width: min(420px, calc(100vw - var(--space-8)));
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 48px var(--shadow-strong);
 }
 
 .bac-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim);
 }
 
 .bac-dialog h2 {
-  margin: 0 0 8px;
-  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
 }
 
 .bac-dialog p {
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-5);
   line-height: 1.5;
   opacity: 0.85;
 }
@@ -829,7 +820,7 @@
 .bac-invite[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bac-invite p {
@@ -838,28 +829,28 @@
 
 .bac-invite-list {
   max-height: min(320px, 45dvh);
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .bac-invite-user {
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
-.bac-invite-user .casino-btn {
+.bac-invite-user .btn {
   flex: none;
-  padding: 6px 12px;
-  font-size: 0.9rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-4);
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .bac-seats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -869,11 +860,11 @@
   .bac {
     --bac-card-w: 48px;
     --bac-card-h: 68px;
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .bac-title {
-    font-size: 1.3rem;
+    font-size: var(--font-7);
   }
 
   .bac-header {
@@ -886,32 +877,32 @@
 
   .bac-table {
     min-height: 0;
-    padding: 16px 8px;
-    border-radius: var(--radius);
+    padding: var(--space-4) var(--space-2);
+    border-radius: var(--radius-lg);
   }
 
   .bac-coup {
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .bac-hand {
-    padding: 10px 4px;
+    padding: var(--space-2) var(--space-1);
   }
 
   .bac-hand-label {
-    font-size: 0.9rem;
+    font-size: var(--font-4);
     letter-spacing: 0.04em;
   }
 
   /* Your seat first and full width, the others two by two, the empty ones left out */
   .bac-seats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .bac-seat {
     min-height: 0;
-    padding: 8px 4px;
+    padding: var(--space-2) var(--space-1);
   }
 
   .bac-seat.is-you {
@@ -924,32 +915,32 @@
   }
 
   .bac-card-corner {
-    top: 4px;
-    left: 4px;
-    font-size: 0.85rem;
+    top: var(--space-1);
+    left: var(--space-1);
+    font-size: var(--font-3);
   }
 
   .bac-card-pip {
-    right: 5px;
-    bottom: 4px;
-    font-size: 1.4rem;
+    right: calc(var(--space-1) + var(--space-px));
+    bottom: var(--space-1);
+    font-size: var(--font-8);
   }
 
   .bac-controls {
-    padding: 16px 12px;
+    padding: var(--space-4) var(--space-3);
   }
 
   .bac-board {
-    gap: 6px;
+    gap: var(--space-1);
   }
 
   .bac-spot {
     min-height: 64px;
-    padding: 8px 2px;
+    padding: var(--space-2) var(--space-0-5);
   }
 
   .bac-spot-name {
-    font-size: 0.75rem;
+    font-size: var(--font-1);
   }
 
   .bac-spot.is-player,
@@ -959,13 +950,13 @@
 
   .bac-spot.is-player .bac-spot-name,
   .bac-spot.is-banker .bac-spot-name {
-    font-size: 1.05rem;
+    font-size: var(--font-5);
   }
 
   .bac-chip {
     width: 44px;
     height: 44px;
-    font-size: 0.75rem;
+    font-size: var(--font-1);
   }
 }
 

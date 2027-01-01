@@ -26,6 +26,45 @@
   display: none !important;
 }
 
+/* The game's own buttons. They were the casino's until the rest of the site went over to the shared .btn (mainStyle.css), which
+   has another size, hover and touch area. Nearly every popup here draws its own on top of these, so the game keeps them. */
+.casino-btn {
+  padding: 10px 18px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.casino-btn:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--background));
+}
+
+.casino-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.casino-btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.casino-btn-primary:hover {
+  background: var(--accent);
+  filter: brightness(1.08);
+}
+
+.casino-btn:disabled {
+  opacity: 0.5;
+  filter: none;
+  cursor: not-allowed;
+}
+
 /* The game's cursors on what has the normal ones from the site's stylesheets or the browser */
 .farm :is(a, .casino-btn:not(:disabled), .toast) {
   cursor: var(--farm-point);
@@ -1623,7 +1662,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   background: var(--secondary);
 }
 
@@ -2045,12 +2084,12 @@
 }
 
 :is(.farm-progress, .farm-tally) .farm-window-body {
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: url("/assets/games/unit-01/ground.svg") 40px -30px, var(--secondary);
 }
 
 .farm-turf + .farm-window-body {
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
 .farm-turf + .farm-window-body .farm-window-head {
@@ -4482,7 +4521,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   display: grid;
   grid-template: auto minmax(0, 1fr) auto / calc(var(--farm-tower) + 28px) minmax(0, 1fr);
   overflow: visible; /* the roof */
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background:
     linear-gradient(#c3ccd6, #8794a4) 0 0 / 100% 8px no-repeat,
     linear-gradient(rgba(16, 24, 32, 0.45), transparent 70px),
@@ -4917,7 +4956,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --pipe: linear-gradient(#6e7a88, #dfe5ea 28%, #8794a4 62%, #55606c);
   grid-column: 1 / -1;
   position: relative; /* over the silo's shadow */
-  border-radius: 0 0 var(--radius) var(--radius);
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
   padding-block: 14px;
   justify-items: center;
   border-top: none;

@@ -85,7 +85,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page" aria-labelledby="privacy-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
@@ -149,12 +149,13 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Konto og profil</h3>
                         <ul>
                             <li>Dit brugernavn og, hvis du tilføjer dem, profilbillede, bio, status (emoji, kort tekst og udløbstidspunkt), uddannelsesmærke og banner (to farver og en retning, et billede eller en GIF fra Giphy, som gemmes som GIF'ens id).</li>
+                            <li>Om en side-admin har givet dig mærket Game tester, som vises på din profil. Side-admins kan fjerne det igen.</li>
                             <li>Din klasse: det år, du startede på HTX, og din studieretning, eller at du ikke går på HTX. Din årgang beregnes ud fra startåret. Går du på HTX, bliver du automatisk medlem af din klasses gruppechat.</li>
-                            <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, om Casino og Spil er blokeret (af dig eller af en side-admin), og om dine spil tæller på ranglisterne, og hvor mange effekter spillene og casinoet viser (Effects).</li>
-                            <li>Hvornår kontoen blev oprettet, og hvornår du sidst var aktiv.</li>
+                            <li>Dine indstillinger, fx hvilke chats du har gjort lydløse, skjult eller blokeret, dine notifikationsvalg, om Casino og Spil er blokeret (af dig eller af en side-admin), og om dine spil tæller på ranglisterne, hvem der kan se din profil (Profile visibility), og hvor mange effekter spillene og casinoet viser (Effects).</li>
+                            <li>Hvornår kontoen blev oprettet, hvornår du sidst var aktiv, og hvornår din profil sidst blev ændret.</li>
                             <li>
                                 Kobler du en Discord-konto til: dens Discord-id og brugernavn. Brugernavnet vises i dine indstillinger
-                                og på din profil, medmindre du slår det fra under Discord login i kortet Security. Det opdateres, hver
+                                og på din profil (kun for brugere, der er logget ind), medmindre du slår det fra under Discord login i kortet Security. Det opdateres, hver
                                 gang du logger ind med Discord, og hver nat. Vi gemmer ikke din e-mail, dine venner, servere eller
                                 Discords adgangstoken, som kun bruges én gang og derefter annulleres. Fjerner du koblingen, slettes
                                 oplysningerne straks.
@@ -234,7 +235,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 Spøgelsesudelukkelse: en side-admin kan spøgelsesudelukke en konto, der bryder reglerne, uden at
                                 kontoen får besked. Kontoens aktivitet i chats gemmes som normalt, men markeres, så kun kontoen selv og
                                 side-admins kan se den. Personer, kontoen inviterer, ser ikke chatten, før en anden inviterer dem, eller
-                                de selv starter en chat med kontoen. Markeringerne bevares, hvis udelukkelsen ophæves. En ny konto (højst
+                                de selv starter en chat med kontoen. Profilen skjules også for søgemaskiner (se
+                                <a href="#public-profile">Din offentlige profil</a>). Markeringerne bevares, hvis udelukkelsen ophæves. En ny konto (højst
                                 3 dage gammel), der bruges i samme browser som en spøgelsesudelukket konto (cookien hbHubDevice), bliver
                                 selv spøgelsesudelukket, og adminloggen viser, hvilken konto den hænger sammen med.
                             </li>
@@ -340,8 +342,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 have, dvs. næste gang dit spil gemmes, efter at tilbuddet er taget eller udløbet, eller når du starter et nyt spil eller henter et fra en plads. Åbner du ikke spillet igen, bliver det altså liggende,
                                 til din konto slettes eller dit spil nulstilles. Der gemmes ingen historik over dine handler.
                             </li>
-                            <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau.</li>
-                            <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
+                            <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau. Er din profil offentlig, kan medaljerne og niveauet på den også ses uden en konto.</li>
+                            <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil, som også kan ses uden en konto, hvis profilen er offentlig. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
                             <li>
                                 Nedbrudsrapporter fra Ore Mining Inc., kun hvis du accepterer. Mens spillet er åbent, fører det en log i
                                 din browser over bl.a. gemninger, fejl, langsomme perioder, aktiv visning, aktive automatiseringer,
@@ -351,6 +353,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 med din konto, tidspunktet, din browsers user agent, loggen, dit gemte spil på det tidspunkt,
                                 skærmstørrelse, antal processorkerner, afrundet hukommelse og grafikkortets navn, som browseren oplyser
                                 det. Flere nedbrud samles i én rapport (op til 4 tidligere). Siger du nej, sendes intet, og loggen slettes.
+                                Side-admins kan markere en rapport som set, hvilket gemmer hvem og hvornår.
                             </li>
                             <li>Nedbrudsbeskeder fra browseren: er du logget ind, har du ikke slået <strong>Error reports</strong> fra under dine <a href="/settings#improve">indstillinger</a>, og understøtter din browser det (Chrome og visse andre), beder spillet browseren om automatisk at give besked, hvis fanen går ned. Beskeden er ikke knyttet til dig: vi gemmer kun årsagen, tidspunktet og browserens user agent, ikke din konto, IP-adresse eller dit spil, og en medsendt login-cookie læses ikke. Kun side-admins kan se beskederne.</li>
                         </ul>
@@ -378,7 +381,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Feedback og meddelelser</h3>
                         <p>
                             Feedback, du sender via Feedback-knappen, gemmes med din konto, tidspunktet, den side, du var på (kun
-                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan markere den som
+                            stien, fx <code>/chat/</code>), og om den kom fra en af vores testsider (og hvilken). Side-admins kan lægge den i
+                            mapper, de selv opretter, og markere den som set, i gang (med hvilken side-admin der arbejder på den) eller
                             færdig, hvilket gemmer hvem og hvornår, og eventuelt svare. Svaret sendes til dig som en notifikation
                             fra "An admin" og gemmes i notifikationen og i adminloggen.
                         </p>
@@ -403,7 +407,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             styling, som noget andet har lagt ind på siden (typisk en browserudvidelse), gemmes også de første
                             40 tegn af den, som browseren sender med. Derudover gemmes din konto (hvis du er logget
                             ind), din IP-adresse, din browsers user agent, og om rapporten kom fra en af vores testsider (og hvilken). Kun side-admins
-                            kan se rapporterne.
+                            kan se rapporterne, og de kan markere en rapport som set, hvilket gemmer hvem og hvornår.
                         </p>
                         <p>
                             Er du logget ind, kan du slå dette fra med <strong>Error reports</strong> under dine
@@ -496,6 +500,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h3>Ud fra en legitim interesse (art. 6, stk. 1, litra f)</h3>
                         <ul>
                             <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips og 3-timersopgavernes chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag (for en opgave: i den runde). Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>). Vores interesse er at beskytte brugerne og siden mod misbrug.</li>
+                            <li><strong>Offentlige profiler</strong>: din profil kan som standard ses uden en konto og findes via søgemaskiner, så andre kan finde dig og HB Hub. Det kan du til enhver tid slå fra (se <a href="#public-profile">Din offentlige profil</a>).</li>
                             <li><strong>Et trygt fællesskab</strong>: beskeder, udelukkelser og adminloggen, så admins kan gribe ind over for mobning og misbrug, og så det kan kontrolleres, hvad admins gør. Vores interesse er, at det er trygt at være her.</li>
                             <li><strong>Fair spil og ranglister</strong>: resultater, spilletid og de handlinger, spillene sender til kontrol, så snyd ikke tæller, og ranglisterne passer. Du kan selv vælge ranglisterne fra i dine <a href="/settings#block">indstillinger</a>.</li>
                             <li><strong>Forbedring af siden</strong>: feedback, fejlrapporter og sidevisningstal bruges til at finde fejl, forstå overbelastning og prioritere udviklingen. Fejlrapporter og optælling af dine sidevisninger kan du slå fra i dine <a href="/settings#improve">indstillinger</a>.</li>
@@ -517,7 +522,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                     <section id="see" aria-labelledby="privacy-see">
                         <h2 id="privacy-see">4. Hvem har adgang</h2>
                         <ul>
-                            <li><strong>Alle med en konto</strong> kan se din profil: navn, profilbillede, banner, bio, status, klasse (fx "2.X", "Graduate (X)" eller "Not HTX"), uddannelsesmærke, om du er side-admin, dit Discord-brugernavn (medmindre du har slået det fra), hvornår du sidst var online og blev medlem, dine placeringer på ranglisterne samt dine bidrag, tider, medaljer, titler og mærker i Ore Mining Inc. Spillere uden konto kan se Project Starbounds fremgang, men ikke hvem der har bidraget.</li>
+                            <li><strong>Alle på internettet</strong>, også uden en konto, kan som standard se en del af din profil, og den kan findes via søgemaskiner. Se <a href="#public-profile">Din offentlige profil</a> om, hvad de ser, og hvordan du slår det fra.</li>
+                            <li><strong>Alle med en konto</strong> kan se hele din profil: navn, profilbillede, banner, bio, status, klasse (fx "2.X", "Graduate (X)" eller "Not HTX"), uddannelsesmærke, om du er side-admin eller har mærket Game tester, dit Discord-brugernavn (medmindre du har slået det fra), hvornår du sidst var online og blev medlem, dine placeringer på ranglisterne samt dine bidrag, tider, medaljer, titler og mærker i Ore Mining Inc. Spillere uden konto kan se Project Starbounds fremgang, men ikke hvem der har bidraget.</li>
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
@@ -538,6 +544,26 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 dog anmode om at se de poster, der vedrører dig (se <a href="#admin-log">Adminlog</a>).
                             </li>
                         </ul>
+                        <h3 id="public-profile">Din offentlige profil</h3>
+                        <p>
+                            Uden en konto kan man se dit navn, profilbillede, banner, din bio og status, dit uddannelsesmærke, mærkerne
+                            Site admin og Game tester, dine mærker, medaljer og dit Anomaly-niveau fra Ore Mining Inc., og hvornår du
+                            blev medlem. Din klasse, dit Discord-brugernavn, og hvornår du sidst var online, vises kun for brugere, der
+                            er logget ind. Du bestemmer selv, hvem der kan åbne profilen, under <strong>Profile visibility</strong> i
+                            dine <a href="/settings#visibility">indstillinger</a>:
+                        </p>
+                        <ul>
+                            <li><strong>Public</strong> (standard): alle kan åbne den. Den står i en liste over profiler til søgemaskiner (adresse, dato for seneste ændring og profilbillede), så fx Google og Bing kan vise den i deres resultater.</li>
+                            <li><strong>Blocked from search engines</strong>: alle kan stadig åbne den, men den fjernes fra listen, og søgemaskiner får besked på ikke at vise den.</li>
+                            <li><strong>Require login</strong>: kun brugere, der er logget ind, kan åbne den og se dit profilbillede og banner. Alle andre sendes til login.</li>
+                        </ul>
+                        <p>
+                            En side-admin kan også ændre indstillingen for dig. Er en konto udelukket, spøgelsesudelukket eller
+                            slettet, fjernes profilen altid fra listen, og søgemaskiner får besked på ikke at vise den, uanset hvad
+                            der er valgt. Kontoen får ikke besked om det, og indstillingen gælder igen, hvis udelukkelsen ophæves. Har en søgemaskine allerede fundet din profil, kan der gå
+                            noget tid, før den forsvinder derfra, efter du har ændret indstillingen eller slettet din konto, og andre kan
+                            have gemt en kopi, mens den var offentlig. HB Hub kan ikke styre, hvad andre gør med det, der er offentligt.
+                        </p>
                         <p class="legal-note">
                             Beskeder er ikke end-to-end-krypterede. De sendes krypteret (HTTPS), men gemmes på serveren, så de kan
                             vises. Send derfor ikke noget, du ikke ønsker, at en admin kan læse.
@@ -546,7 +572,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
 
                     <section id="services" aria-labelledby="privacy-services">
                         <h2 id="privacy-services">5. Eksterne tjenester</h2>
-                        <p>Dine data sælges aldrig og deles ikke til markedsføring. Følgende tjenester indgår i driften af siden:</p>
+                        <p>Dine data sælges aldrig og deles ikke til markedsføring. Søgemaskiner kan læse <a href="#public-profile">offentlige profiler</a> ligesom alle andre på internettet. Følgende tjenester indgår i driften af siden:</p>
                         <ul>
                             <li><strong>Simply.com</strong> (Danmark) hoster hjemmesiden, databasen og de filer, der gemmes på serveren: vedhæftede filer, profilbilleder, bannerbilleder, gruppeikoner og kopierne af bandlyste billeder. Filerne ligger i en mappe, der ikke kan tilgås direkte udefra, og udleveres kun til dem, der må se dem. Alle data opbevares i EU.</li>
                             <li><strong>Giphy</strong> leverer GIF'er. Søgninger sendes via HB Hubs server, så Giphy ikke ved, hvem der søger, og resultaterne gemmes i 15 minutter uden oplysning om, hvem der søgte. Selve GIF'erne hentes direkte fra Giphy, som derfor ser din IP-adresse, når en GIF vises, også når du ser en profil med et GIF-banner.</li>
@@ -629,7 +655,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         </ul>
                         <p>
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
-                            Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, klasse,
+                            Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, Game tester-mærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
                             browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser og din Global Collection), dine beskeder i chatten, hvor langt du har læst i den, og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
                             Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, din figur i Pengeby, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes

@@ -57,7 +57,7 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
                     <div class="sudoku-board" role="grid" aria-label="Sudoku-bræt" data-sudoku-board></div>
                     <div class="sudoku-cover" data-sudoku-cover hidden>
                         <p data-sudoku-cover-text>Sat på pause</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-sudoku-resume>Fortsæt</button>
+                        <button type="button" class="btn btn-primary" data-sudoku-resume>Fortsæt</button>
                     </div>
                 </div>
                 <p class="sudoku-message" role="status" data-sudoku-message></p>
@@ -66,19 +66,19 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
             <div class="sudoku-controls">
                 <div class="sudoku-tools">
                     <button type="button" class="sudoku-tool" data-sudoku-tool="undo" aria-keyshortcuts="Control+Z">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                        <?= hbHubIcon('undo') ?>
                         <span>Fortryd</span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="erase" aria-keyshortcuts="Backspace">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H8l-5-5 10-10 8 8-7 7 M9 9l7 7"/></svg>
+                        <?= hbHubIcon('eraser') ?>
                         <span>Slet</span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="notes" aria-pressed="false" aria-keyshortcuts="N">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z M14 7l3 3"/></svg>
+                        <?= hbHubIcon('pencil') ?>
                         <span>Noter <b class="sudoku-tool-state" data-sudoku-notes-state>fra</b></span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="hint">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+                        <?= hbHubIcon('hint') ?>
                         <span>Hint</span>
                     </button>
                 </div>
@@ -93,17 +93,17 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
             </div>
         </div>
 
-        <section class="casino-card sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
+        <section class="card sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
             <h2 id="sudoku-result-title">Løst!</h2>
             <p class="sudoku-result-text" data-sudoku-result-text></p>
             <div class="casino-actions">
                 <?php foreach (SUDOKU_GUEST_LEVELS as $key => $name): ?>
-                    <button type="button" class="casino-btn<?= $key === 'medium' ? ' casino-btn-primary' : '' ?>" data-sudoku-new="<?= $key ?>">Nyt <?= $name ?>-spil</button>
+                    <button type="button" class="btn <?= $key === 'medium' ? 'btn-primary' : 'btn-secondary' ?>" data-sudoku-new="<?= $key ?>">Nyt <?= $name ?>-spil</button>
                 <?php endforeach; ?>
             </div>
         </section>
 
-        <section class="casino-card casino-rules" aria-labelledby="sudoku-rules-title">
+        <section class="card casino-rules" aria-labelledby="sudoku-rules-title">
             <h2 id="sudoku-rules-title">Sådan spiller du</h2>
             <!-- The rules of this browser-only version, written out here instead of the members' rules.php (which is
                  about their server-checked game and its leaderboard). Change them with sudokuGuest.js -->
@@ -123,8 +123,8 @@ const SUDOKU_GUEST_LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => '
                 <h2 id="sudoku-confirm-title">Start et nyt spil?</h2>
                 <p data-sudoku-confirm-text>Det spil, du er i gang med, forsvinder.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">Nyt spil</button>
-                    <button type="submit" class="casino-btn" value="no">Spil videre</button>
+                    <button type="submit" class="btn btn-primary" value="yes">Nyt spil</button>
+                    <button type="submit" class="btn btn-secondary" value="no">Spil videre</button>
                 </div>
             </form>
         </dialog>

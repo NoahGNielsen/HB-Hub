@@ -1,7 +1,7 @@
 <?php
 // The frontpage: what HB Hub is, for visitors, with its own top bar (homeNav.php) instead of the app's nav panel
-// (navPanel.php). Logged in users are sent straight on to the chat, unless the address has ?home (what double clicking
-// the HB Hub logo on the chat page opens, navBrand.js), and then get a way back into the app instead of Log ind / Opret
+// (navPanel.php). Logged in users are sent straight on to the chat, unless the address has ?home
+// (a double click on the logo on the chat page, navBrand.js), and then get a way back into the app instead of Log ind / Opret
 // konto. Like every public page (the ones you can see without logging in) it's in Danish; the app behind the login is
 // in English.
 $hbHubSessionOptional = true; // the frontpage is open to everyone
@@ -23,6 +23,8 @@ if ($hbHubUser !== null && !isset($_GET['home'])) {
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/wallet.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/baccarat/round.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/matador/board.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/guestGames/guestGames.php';
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/docs/pages.php';
 $siteConfig ??= require dirname($_SERVER['DOCUMENT_ROOT']) . '/hbHubSiteConfig.php';
 
 $homeUser = $hbHubUser ?? null;
@@ -37,6 +39,21 @@ $homeGamesOpen = (int) ($siteConfig['games_access'] ?? 2) === 1;
 function homeKroner(int $amount): string
 {
     return number_format($amount, 0, ',', '.');
+}
+
+// The "Gratis spil" section: a tile for every free game that's open (/play/...), with a link to its rules, and then the
+// rules of the games that need an account. They're for visitors who'd rather try a game or read its rules first, and they
+// give search engines a direct way to each of those pages. Made from HBHUB_GUEST_GAMES and HBHUB_DOCS_SECTIONS, so a
+// new game is here by itself.
+$homePlayGames = array_filter(HBHUB_GUEST_GAMES, 'hbHubGuestGameIsOpen');
+$homeRules = []; // path => name, the rules pages that aren't on one of the tiles
+foreach (['games', 'casino'] as $homeSection) {
+    // The first page of each is about the casino or the games as a whole, so it's left out
+    foreach (array_slice(HBHUB_DOCS_SECTIONS[$homeSection]['pages'], 1, null, true) as $homePath => $homePage) {
+        if (!in_array($homePath, array_column($homePlayGames, 'docs'), true)) {
+            $homeRules[$homePath] = $homePage[0];
+        }
+    }
 }
 
 // The section icons next to Chat, Casino and Games are 48 x 48 copies (icons/small/) of the 192 x 192 ones the rest of
@@ -82,6 +99,11 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
     }
     $homeChessSquares[] = ['class' => $homeClass, 'piece' => $homePieceHtml];
 }
+
+// The page's stylesheets, put in the page itself by header.php so the first paint doesn't wait on them. Has to run
+// before any output, as it sends a header.
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/inlineStyles.php';
+$headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
 ?>
 <!DOCTYPE html>
 <html lang="da" class="home">
@@ -92,7 +114,6 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
     $headerKeywords = ['HANSENBERG chat', 'HTX klassechat', 'skolechat', 'klassechat', 'Matador online', 'UNO online', 'skak online'];
     include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/header.php';
     ?>
-    <link rel="stylesheet" href="/assets/css/homepage.css?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/css/homepage.css') ?>">
     <title>HB Hub - Chat, casino og spil for elever på HANSENBERG</title>
     <meta name="description" content="HB Hub er lavet af en elev til eleverne på HANSENBERG Tekniske Gymnasium (HTX): klassechats, private beskeder, casino med legechips, og Matador, skak, UNO og Wordle.">
     <meta property="og:title" content="HB Hub - Hele skolen samlet ét sted">
@@ -108,7 +129,7 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
 <body class="home-body">
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <!-- Hero: always dark, like the app's bars. "home-front-hero" takes the shared hero's orange glow away
              (credits.php keeps it), so the only thing moving up here is the group chat. -->
         <section class="home-hero home-front-hero" aria-labelledby="home-title">
@@ -121,11 +142,11 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
                     </p>
                     <div class="home-hero-actions">
                         <?php if ($homeUser === null): ?>
-                            <a class="home-btn home-btn-primary home-btn-lg" href="/onboarding">Opret konto</a>
-                            <a class="home-btn home-btn-glass home-btn-lg" href="/login">Jeg har allerede en konto</a>
+                            <a class="btn btn-pill btn-primary btn-lg" href="/onboarding">Opret konto</a>
+                            <a class="btn btn-pill btn-secondary btn-lg" href="/login">Jeg har allerede en konto</a>
                         <?php else: ?>
                             <p class="home-welcome">Velkommen tilbage, <?= htmlspecialchars($homeUser['userName']) ?>.</p>
-                            <a class="home-btn home-btn-primary home-btn-lg" href="/chat/">Videre til dine chats</a>
+                            <a class="btn btn-pill btn-primary btn-lg" href="/chat/">Videre til dine chats</a>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -181,7 +202,7 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
              turns with Chat. -->
         <section class="home-feature home-feature-flip home-about" id="om" aria-labelledby="home-about-title">
             <div class="home-feature-text">
-                <p class="home-kicker"><img src="/assets/images/icons/small/user.png" width="18" height="18" alt="Person-ikon" aria-hidden="true">Om HB Hub</p>
+                <p class="home-kicker"><img src="/assets/images/icons/user.svg" width="18" height="18" alt="Person-ikon" aria-hidden="true">Om HB Hub</p>
                 <h2 id="home-about-title">Et sted kun for eleverne på HANSENBERG.</h2>
                 <p>
                     HB Hub er en chat- og spilside for eleverne på HANSENBERG Tekniske Gymnasium (HTX) i Kolding. Din
@@ -211,7 +232,7 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
         <!-- Chat -->
         <section class="home-feature" id="chat" aria-labelledby="home-chat-title">
             <div class="home-feature-text">
-                <p class="home-kicker"><img src="/assets/images/icons/small/chat.png" width="18" height="18" alt="Chat-ikon" aria-hidden="true">Chat</p>
+                <p class="home-kicker"><img src="/assets/images/icons/chat.svg" width="18" height="18" alt="Chat-ikon" aria-hidden="true">Chat</p>
                 <h2 id="home-chat-title">Privat, i grupper eller med hele klassen.</h2>
                 <p>
                     Skriv privat, eller lav grupper til klassen, projektet og dem, du spiser frokost med. Svar på
@@ -253,7 +274,7 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
         <!-- Casino -->
         <section class="home-feature home-feature-flip" id="casino" aria-labelledby="home-casino-title">
             <div class="home-feature-text">
-                <p class="home-kicker"><img src="/assets/images/icons/small/dice.png" width="18" height="18" alt="Terning-ikon" aria-hidden="true">Casino<?php if (!$homeCasinoOpen): ?><span class="home-soon">Kommer snart</span><?php endif; ?></p>
+                <p class="home-kicker"><img src="/assets/images/icons/dice.svg" width="18" height="18" alt="Terning-ikon" aria-hidden="true">Casino<?php if (!$homeCasinoOpen): ?><span class="home-soon">Kommer snart</span><?php endif; ?></p>
                 <h2 id="home-casino-title">Spil om chips, ikke penge.</h2>
                 <p>
                     Du starter med <?= homeKroner(HBHUB_CASINO_START_CHIPS) ?> chips og kan hente mindst
@@ -321,7 +342,7 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
         <!-- Games -->
         <section class="home-feature" id="games" aria-labelledby="home-games-title">
             <div class="home-feature-text">
-                <p class="home-kicker"><img src="/assets/images/icons/small/controler.png" width="18" height="18" alt="Controller-ikon" aria-hidden="true">Spil<?php if (!$homeGamesOpen): ?><span class="home-soon">Kommer snart</span><?php endif; ?></p>
+                <p class="home-kicker"><img src="/assets/images/icons/gamepad.svg" width="18" height="18" alt="Controller-ikon" aria-hidden="true">Spil<?php if (!$homeGamesOpen): ?><span class="home-soon">Kommer snart</span><?php endif; ?></p>
                 <h2 id="home-games-title">Brætspil, uden at finde æsken frem.</h2>
                 <p>
                     Klassiske bræt- og kortspil, du kan spille med vennerne, daglige udfordringer og andre spil til
@@ -362,6 +383,43 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
             </div>
         </section>
 
+        <!-- The free games: straight to playing, no account. The covers are the ones from /play. -->
+        <?php if ($homePlayGames !== []): ?>
+            <section class="home-play" id="play" aria-labelledby="home-play-title">
+                <div class="home-play-intro">
+                    <div class="home-feature-text">
+                        <p class="home-kicker"><img src="/assets/images/icons/play.svg" width="18" height="18" alt="Afspil-ikon" aria-hidden="true">Gratis spil</p>
+                        <h2 id="home-play-title">Prøv et spil, helt uden konto.</h2>
+                    </div>
+                    <div class="home-feature-text">
+                        <p>
+                            Vælg et spil, og gå i gang med det samme, lige i browseren. Det koster ingenting, og
+                            casinospillene bruger kun legechips.
+                        </p>
+                        <a class="home-link" href="/play">Mere om de gratis spil</a>
+                    </div>
+                </div>
+                <ul class="home-play-games">
+                    <?php foreach ($homePlayGames as $homeKey => $homeGame): ?>
+                        <li>
+                            <img src="/assets/images/games/play/<?= htmlspecialchars($homeKey) ?>.webp" width="640" height="360" alt="" loading="lazy" decoding="async">
+                            <a class="home-play-name" href="<?= htmlspecialchars($homeGame['path']) ?>"><?= htmlspecialchars($homeGame['name']) ?></a>
+                            <a class="home-play-rules" href="<?= htmlspecialchars($homeGame['docs']) ?>" aria-label="Regler for <?= htmlspecialchars($homeGame['name']) ?>">Regler</a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($homeRules !== []): ?>
+                    <p class="home-play-more">
+                        De andre spil kræver en konto, men du kan læse reglerne først:
+                        <?php foreach (array_keys($homeRules) as $homeIndex => $homePath): ?>
+                            <?= $homeIndex > 0 && $homeIndex === count($homeRules) - 1 ? 'og ' : '' ?><a href="<?= htmlspecialchars($homePath) ?>"><?= htmlspecialchars($homeRules[$homePath]) ?></a><?= $homeIndex === count($homeRules) - 1 ? '.' : ($homeIndex < count($homeRules) - 2 ? ',' : '') ?>
+
+                        <?php endforeach; ?>
+                    </p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
+
         <!-- Safety -->
         <section class="home-safety" id="safety" aria-labelledby="home-safety-title">
             <div class="home-safety-intro">
@@ -370,32 +428,32 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
             </div>
             <ul class="home-safety-list">
                 <li>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v2"/></svg>
+                    <?= hbHubIcon('lock') ?>
                     <h3>Totrinslogin</h3>
                     <p>Log ind med en ekstra kode fra din godkendelsesapp. Du sætter det op ved at scanne en QR-kode.</p>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                    <?= hbHubIcon('clock') ?>
                     <h3>Sluk for det i skoletiden</h3>
                     <p>Slå Casino og Spil fra mellem kl. 8 og 15, eller helt. Vil du slå det til igen, skal du vente lidt.</p>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <?= hbHubIcon('shield') ?>
                     <h3>Svær at hacke</h3>
                     <p>Krav om stærke adgangskoder og en spærring efter for mange forkerte forsøg, uden at du selv bliver låst ude.</p>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg>
+                    <?= hbHubIcon('key') ?>
                     <h3>Din adgangskode er kun din</h3>
                     <p>Adgangskoder bliver hashet og gemmes IKKE som tekst. Ingen kan se din adganskode, heller ikke admins.</p>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8l-5 4 5 4"/><path d="M16 8l5 4-5 4"/><path d="M13.5 5l-3 14"/></svg>
+                    <?= hbHubIcon('code') ?>
                     <h3>Open source</h3>
                     <p>Al koden er offentlig, så du behøver ikke bare stole på os. <a href="https://github.com/NoahGNielsen/HB-Hub?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Se selv på GitHub</a>.</p>
                 </li>
                 <li>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+                    <?= hbHubIcon('trash') ?>
                     <h3>Din konto, dit valg</h3>
                     <p>Du kan til enhver tid slette din konto og dens data under indstillinger.</p>
                 </li>
@@ -408,14 +466,14 @@ for ($homeIndex = 0; $homeIndex < 64; $homeIndex++) {
                 <h2 id="home-cta-title">Din klasse er her allerede.</h2>
                 <p>Det tager under et minut at oprette en konto, og så misser du ikke det næste spil.</p>
                 <div class="home-hero-actions">
-                    <a class="home-btn home-btn-primary home-btn-lg" href="/onboarding">Opret konto</a>
-                    <a class="home-btn home-btn-glass home-btn-lg" href="/login">Log ind</a>
+                    <a class="btn btn-pill btn-primary btn-lg" href="/onboarding">Opret konto</a>
+                    <a class="btn btn-pill btn-secondary btn-lg" href="/login">Log ind</a>
                 </div>
             <?php else: ?>
                 <h2 id="home-cta-title">Har du misset noget?</h2>
                 <p>Helt sikkert. Kom ind og se, hvad der er sket.</p>
                 <div class="home-hero-actions">
-                    <a class="home-btn home-btn-primary home-btn-lg" href="/chat/">Åbn HB Hub</a>
+                    <a class="btn btn-pill btn-primary btn-lg" href="/chat/">Åbn HB Hub</a>
                 </div>
             <?php endif; ?>
         </section>

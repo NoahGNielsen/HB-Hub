@@ -39,7 +39,7 @@ $pengebyTheme = 'wp-content/themes/pengeby2018/'; // the game's own stylesheets,
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= $pengebyTheme ?>css/normalize.css">
     <link rel="stylesheet" href="<?= $pengebyTheme ?>style.css">
-    <link rel="stylesheet" href="<?= $pengebyTheme ?>gamestyle.css">
+    <link rel="stylesheet" href="<?= $pengebyAsset('/assets/games/pengebyGame/' . $pengebyTheme . 'gamestyle.css') ?>">
     <link rel="stylesheet" href="<?= $pengebyAsset('/assets/css/pengebyFrame.css') ?>">
     <!-- First, before the game's scripts: the settings they read as they load -->
     <script src="<?= $pengebyAsset('/assets/js/pengebyFrame.js') ?>"></script>

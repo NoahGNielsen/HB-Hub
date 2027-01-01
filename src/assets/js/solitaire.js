@@ -596,7 +596,8 @@
             button.setAttribute('aria-label', `Draw a card (${game.stock.length} left)`);
             piles.stock.replaceChildren(button);
         } else if (game.waste.length) {
-            const button = slotElement('↻', 'Turn the waste back over', true);
+            const button = slotElement('', 'Turn the waste back over', true);
+            button.classList.add('ui-rotate');
             button.dataset.solStock = '';
             piles.stock.replaceChildren(button);
         } else {

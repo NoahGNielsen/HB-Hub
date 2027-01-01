@@ -39,10 +39,10 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino games sudoku" data-sudoku data-sudoku-state="<?= htmlspecialchars(json_encode($sudokuState)) ?>">
-        <a class="casino-back" href="/games/">&larr; Games</a>
+        <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <div class="casino-title-row">
             <h1>Sudoku</h1>
-            <a class="casino-btn" href="/games/sudoku/leaderboard" data-sudoku-leaderboard>Leaderboard</a>
+            <a class="btn btn-compact btn-game btn-secondary" href="/games/sudoku/leaderboard" data-sudoku-leaderboard>Leaderboard</a>
         </div>
         <p class="casino-intro">
             Fill in the board so every row, column and 3&times;3 box has the numbers 1 to 9 once each. A new puzzle every
@@ -69,7 +69,7 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
                     <div class="sudoku-board" role="grid" aria-label="Sudoku board" data-sudoku-board></div>
                     <div class="sudoku-cover" data-sudoku-cover hidden>
                         <p data-sudoku-cover-text>Paused</p>
-                        <button type="button" class="casino-btn casino-btn-primary" data-sudoku-resume>Carry on</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-sudoku-resume>Carry on</button>
                     </div>
                 </div>
                 <p class="sudoku-message" role="status" data-sudoku-message></p>
@@ -78,19 +78,19 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
             <div class="sudoku-controls">
                 <div class="sudoku-tools">
                     <button type="button" class="sudoku-tool" data-sudoku-tool="undo" aria-keyshortcuts="Control+Z">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+                        <?= hbHubIcon('undo') ?>
                         <span>Undo</span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="erase" aria-keyshortcuts="Backspace">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20H8l-5-5 10-10 8 8-7 7 M9 9l7 7"/></svg>
+                        <?= hbHubIcon('eraser') ?>
                         <span>Erase</span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="notes" aria-pressed="false" aria-keyshortcuts="N">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z M14 7l3 3"/></svg>
+                        <?= hbHubIcon('pencil') ?>
                         <span>Notes <b class="sudoku-tool-state" data-sudoku-notes-state>off</b></span>
                     </button>
                     <button type="button" class="sudoku-tool" data-sudoku-tool="hint">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>
+                        <?= hbHubIcon('hint') ?>
                         <span>Hint</span>
                     </button>
                 </div>
@@ -105,28 +105,28 @@ foreach (HBHUB_SUDOKU_LEVELS as $info) {
             </div>
         </div>
 
-        <section class="casino-card sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
+        <section class="card card-game sudoku-result" aria-labelledby="sudoku-result-title" data-sudoku-result hidden>
             <h2 id="sudoku-result-title">Solved!</h2>
             <p class="sudoku-result-text"><span data-sudoku-result-text></span> <a href="/games/sudoku/leaderboard" data-sudoku-result-board>See the leaderboard</a></p>
             <div class="casino-actions">
                 <?php foreach ($sudokuLevels as $key => $name): ?>
-                    <button type="button" class="casino-btn<?= $key === 'medium' ? ' casino-btn-primary' : '' ?>" data-sudoku-new="<?= $key ?>">New <?= $name ?> game</button>
+                    <button type="button" class="btn btn-compact btn-game <?= $key === 'medium' ? 'btn-primary' : 'btn-secondary' ?>" data-sudoku-new="<?= $key ?>">New <?= $name ?> game</button>
                 <?php endforeach; ?>
             </div>
         </section>
 
-        <section class="casino-card casino-rules" aria-labelledby="sudoku-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="sudoku-rules-title">
             <h2 id="sudoku-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/sudoku/rules.php'; ?>
         </section>
 
-        <dialog class="games-dialog" data-sudoku-confirm aria-labelledby="sudoku-confirm-title">
+        <dialog class="card games-dialog" data-sudoku-confirm aria-labelledby="sudoku-confirm-title">
             <form method="dialog">
                 <h2 id="sudoku-confirm-title">Start a new game?</h2>
                 <p data-sudoku-confirm-text>The game you're playing now will be gone.</p>
                 <div class="casino-actions">
-                    <button type="submit" class="casino-btn casino-btn-primary" value="yes">New game</button>
-                    <button type="submit" class="casino-btn" value="no">Keep playing</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-primary" value="yes">New game</button>
+                    <button type="submit" class="btn btn-compact btn-game btn-secondary" value="no">Keep playing</button>
                 </div>
             </form>
         </dialog>

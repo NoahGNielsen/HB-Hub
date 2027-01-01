@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">502</p>
         <h1>Ugyldigt svar fra serveren</h1>
         <p class="status-message">Serveren fik et ugyldigt svar, mens den behandlede din forespørgsel. Prøv igen.</p>

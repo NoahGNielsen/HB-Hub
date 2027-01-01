@@ -1,4 +1,4 @@
-Last updated 30/12-26
+Last updated 01/01-27
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -84,7 +84,7 @@ src/                     web root (everything here is uploaded)
   chat/, casino/, games/, admin/, userMgmt/, otherPages/   the pages and their JSON endpoints
   legal/                 terms, privacy, code-of-conduct, do-not-sell, credits (must match the code - see Rules)
   docs/                  public help docs (/docs/), a page per feature/game; list in assets/php/docs/pages.php +
-                         sitemap.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
+                         sitemap-pages.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
   assets/php/            all shared PHP (libraries, not pages); game logic in casino/<game>/ and games/<game>/
   assets/js/, assets/css/  one file per page/feature
   assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope),
@@ -110,6 +110,12 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   headers (`private, max-age=31536000, immutable` + ETag, only after the access check and once the file is found),
   so a new link to one must carry `&v=<id>`. A new script that sends pictures goes in both `FilesMatch` exclusion
   lists in `src/.htaccess`.
+- **Sitemaps**: `sitemap.xml` is only the index. The pages (and their lastmod) are in `sitemap-pages.xml`, kept by hand;
+  `/sitemap-profiles.xml` is made from the database (`otherPages/sitemapProfiles.php`). Anything that changes what
+  visitors see on a profile sets `userProfileChangedTimestamp` (`hbHubProfileChanged()`), which is its lastmod there.
+- **Profiles are open to visitors** (`otherPages/profile.php`, `avatar.php`, `banner.php`) unless the user's
+  `profileVisibility` says otherwise (`hbHubProfileVisibility()`). Something new on a profile that says who or where
+  someone is should stay behind `!$profileIsVisitor`, like the class, Discord username and online dot.
 - **Ghost bans** (top of `chat.php`): any new query that shows chat content to users must filter them
   (`chatGhostVisibleSql()`, `cm.memberIsGhost = 0`).
 - **Game state** for Matador/Blackjack/Baccarat/UNO is JSON in `roomState` and holds hidden info (card order, the hole
@@ -124,7 +130,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
-- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): being built on the `farming-game` branch, the plan is
+- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): in beta since January 2027, new work on it is done on the `farming-game` branch, and the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
   change goes in both, and then run `python tools/farm/parity.py`: it plays random games through both and says which move went wrong. A
@@ -140,6 +146,16 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   [config-examples/hbHubSiteConfig.example.php](config-examples/hbHubSiteConfig.example.php) with a
   `// Default: ... | explanation` comment, is read with a fallback (`$siteConfig['key'] ?? default`), and goes in
   [docs/config.md](docs/config.md) if it's a main one.
+
+## Design
+
+- Use the shared tokens in `src/assets/css/mainStyle.css` for colors, sizes, spacing and radii. Never hardcode hex colors or pixel values in UI rules. Keep illustration details local.
+- The [type, radius and spacing scales](docs/design-tokens.md) are closed. Adding a token requires approval from both August and Noah. Otherwise use the nearest existing step. Name tokens by size and keep the minimum touch target separate from spacing.
+- Use `--background` and `--secondary` for surfaces, `--text` and `--primary` for text, and `--accent` for bright highlights. Use `--white` for labels on orange, red and green buttons, avatars and badges. Pair it with `--accent-solid`, `--danger-solid` or `--success-solid`. Use `--badge-red-solid` for red counts and badges. Use `--accent-solid-hover` and `--danger-solid-hover` for the corresponding button hover states. Check text contrast of at least 4.5:1 in every state, except white on the orange: `--accent-solid` is the bright `--accent` itself (about 3:1) because the owner wants the site's own orange on avatars, buttons and badges, so don't darken it again. The same goes for white on `--badge-red-solid`, which is the bright `--badge-red` itself (about 3.9:1).
+- Use only these max-width breakpoints for shared layouts. Use 600px for compact spacing and forms, 760px for the navigation and 960px for a single column. Write them literally in media queries because CSS custom properties cannot supply the condition.
+- Give touch targets at least 44 × 44 px. Give every interactive element a visible `:focus-visible` style. Keep the skip link first in the tab order and respect `prefers-reduced-motion`.
+- Use SVG icons from one consistent set. Do not introduce PNG or emoji icons.
+- Games may style their own content. Use shared components for the surrounding buttons, tabs, popups and settings.
 
 ## Conventions
 
@@ -158,7 +174,8 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   `/games/ore-mining-inc/`, ...; "SHORT ADDRESSES" in `.htaccess`): always link to those. A new page in `otherPages/`
   or `userMgmt/` needs adding to both lists of names there.
 - **Security**: all SQL via prepared statements; escape output with `htmlspecialchars`. The CSP in `src/.htaccess`
-  allows no inline scripts/styles and only Giphy/Google Fonts as externals. Uploaded images exclude SVG.
+  allows no inline scripts/styles and only Giphy/Google Fonts as externals. The exception is the frontpage's CSS, which
+  is inlined and allowed by its hash (`assets/php/inlineStyles.php`, which has a copy of the CSP: change both). Uploaded images exclude SVG.
 - **Concurrency**: anything that changes shared game/wallet state runs in a transaction and locks the row first
   (`SELECT ... FOR UPDATE`). Moves carry an id so a double click only counts once.
 - **Polling**: only while the page is visible. The nav bar's numbers, casino chips and browser notifications share one
@@ -178,7 +195,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
   data; functions have short docblocks. The codebase is heavily commented in a conversational tone - match it.
 - **UI text**: public pages (the ones you can see without logging in) are in **Danish**: the frontpage, login and
   onboarding, `legal/`, the help docs (`docs/`), the free games' wrapper at `/play` (`assets/php/guestGames/`, the
-  guest Sudoku), the error pages, the nav bar/footer/cookie notice, and the games' `rules.php` files (shown in the docs,
+  guest Sudoku), a profile when a visitor opens it (`profileText()`), the error pages, the nav bar/footer/cookie notice, and the games' `rules.php` files (shown in the docs,
   so in the games too). They set `lang="da"` and `$headerLocale = 'da_DK'` before `header.php`, and write numbers the
   Danish way (`number_format($n, 0, ',', '.')`). Everything behind the login (the app, the games' own UI) is
   **English** (except Matador's Danish game terms), so docs refer to its buttons by their English names, in bold.

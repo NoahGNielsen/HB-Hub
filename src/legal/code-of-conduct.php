@@ -11,7 +11,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php'; // only for hbHubLegalDanishDate()
 
-const HBHUB_CONDUCT_UPDATED = '30 December 2026';
+const HBHUB_CONDUCT_UPDATED = '1 January 2027';
 ?>
 <!DOCTYPE html>
 <html lang="da" class="home">
@@ -25,7 +25,7 @@ const HBHUB_CONDUCT_UPDATED = '30 December 2026';
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page" aria-labelledby="conduct-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
@@ -123,8 +123,9 @@ const HBHUB_CONDUCT_UPDATED = '30 December 2026';
                     <section id="profile" aria-labelledby="conduct-profile">
                         <h2 id="conduct-profile">5. Din profil</h2>
                         <p>
-                            Dit navn, profilbillede, banner, din bio og status kan ses af alle på HB Hub, og de samme regler gælder
-                            for dem som for beskeder. Dit navn behøver ikke at være dit rigtige, men efterlign ikke andre, og
+                            Dit navn, profilbillede, banner, din bio og status kan ses af alle på HB Hub og, medmindre du slår det fra
+                            under <a href="/settings#visibility">indstillinger</a>, også af alle andre på internettet. De samme regler
+                            gælder for dem som for beskeder. Skriv ikke noget om dig selv eller andre, som fremmede ikke må se. Dit navn behøver ikke at være dit rigtige, men efterlign ikke andre, og
                             angiv din rigtige klasse og dit rigtige uddannelsesmærke. Navne, bioer, statusser og kælenavne må kun
                             indeholde latinske bogstaver (herunder æ, ø og å), tal, tegnsætning og emoji og må ikke indeholde
                             blokerede links.

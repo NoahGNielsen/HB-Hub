@@ -11,18 +11,18 @@
   --mt-g7: #f2cf3a;
   --mt-g8: #8e5bd1;
   /* The players' pieces, by seat */
-  --mt-p1: #e5484d;
+  --mt-p1: var(--badge-red);
   --mt-p2: #3e7bfa;
   --mt-p3: #30a46c;
   --mt-p4: #f5a524;
-  --mt-house: #2fa36b;
-  --mt-hotel: #d64545;
+  --mt-house: var(--success);
+  --mt-hotel: var(--loss);
   --mt-line: color-mix(in srgb, var(--text) 22%, transparent);
   --mt-field: var(--secondary);
-  --mt-board: color-mix(in srgb, #2fa36b 12%, var(--background));
+  --mt-board: color-mix(in srgb, var(--success) 12%, var(--background));
   max-width: 1600px;
-  margin: 24px auto;
-  padding: 0 16px;
+  margin: var(--space-6) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -36,7 +36,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .mt-heading {
@@ -44,8 +44,8 @@
 }
 
 .mt-title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -53,7 +53,7 @@
 
 .mt-meta {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -61,20 +61,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Invite, Sound, Save & stop and Leave game: icons, with their names in title and aria-label */
-.mt-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .mt-icon {
   width: 20px;
   height: 20px;
@@ -86,21 +76,21 @@
 }
 
 /* The sound and pause buttons show the icon for how it is now (aria-pressed, set by matadorGame.js) */
-.mt-icon-btn[aria-pressed="true"] .mt-icon-sound-off,
-.mt-icon-btn[aria-pressed="false"] .mt-icon-sound-on,
-.mt-icon-btn[aria-pressed="true"] .mt-icon-pause,
-.mt-icon-btn[aria-pressed="false"] .mt-icon-resume {
+.btn-icon[aria-pressed="true"] .mt-icon-sound-off,
+.btn-icon[aria-pressed="false"] .mt-icon-sound-on,
+.btn-icon[aria-pressed="true"] .mt-icon-pause,
+.btn-icon[aria-pressed="false"] .mt-icon-resume {
   display: none;
 }
 
 /* The join code: a click copies it */
 .mt-code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -113,11 +103,11 @@
 
 .mt-code:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .mt-code-label {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -125,13 +115,13 @@
 }
 
 .mt-code-value {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
 }
 
 .mt-code-copied {
   color: var(--mt-house);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -152,7 +142,7 @@
     "board side";
   justify-content: center;
   align-items: start;
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
 }
 
 /* The board with the zoom buttons under it, far enough down to be just out of view (the board's column leaves 24px
@@ -163,7 +153,7 @@
 }
 
 .mt-board-area .games-zoom {
-  margin-top: 28px;
+  margin-top: var(--space-6);
 }
 
 /* Text, pieces and the middle of the board are sized in cqi: hundredths of the board's width. This is also the frame
@@ -173,7 +163,7 @@
   min-width: 0;
   container-type: inline-size;
   overflow: auto;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   scrollbar-width: thin;
 }
 
@@ -195,16 +185,16 @@
 .mt-board {
   width: 100%;
   aspect-ratio: 1;
-  padding: 3px;
+  padding: var(--space-0-5);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: 1.55fr repeat(9, 1fr) 1.55fr;
   grid-template-rows: 1.55fr repeat(9, 1fr) 1.55fr;
-  gap: 2px;
-  border-radius: 12px;
+  gap: var(--space-0-5);
+  border-radius: var(--radius-md);
   background: var(--mt-line);
   /* Follows the board's size, so the names fit their fields however big it is */
-  font-size: clamp(0.45rem, calc(100cqi / 73), 0.95rem);
+  font-size: clamp(calc(var(--font-5) * 0.45), calc(100cqi / 73), var(--font-5));
 }
 
 .mt-r-1 { grid-row: 1; }
@@ -244,13 +234,13 @@
   position: relative;
   min-width: 0;
   min-height: 0;
-  padding: 3px;
+  padding: var(--space-0-5);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   overflow: hidden;
   border: none;
   background: var(--mt-field);
@@ -272,18 +262,18 @@
 .mt-field:focus-visible {
   z-index: 1;
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: calc(-1 * var(--space-0-5));
 }
 
-.mt-side-bottom:has(.mt-field-colour) { padding-top: calc(var(--mt-bar) + 2px); }
-.mt-side-top:has(.mt-field-colour) { padding-bottom: calc(var(--mt-bar) + 2px); }
-.mt-side-left:has(.mt-field-colour) { padding-right: calc(var(--mt-bar) + 2px); }
-.mt-side-right:has(.mt-field-colour) { padding-left: calc(var(--mt-bar) + 2px); }
+.mt-side-bottom:has(.mt-field-colour) { padding-top: calc(var(--mt-bar) + var(--space-0-5)); }
+.mt-side-top:has(.mt-field-colour) { padding-bottom: calc(var(--mt-bar) + var(--space-0-5)); }
+.mt-side-left:has(.mt-field-colour) { padding-right: calc(var(--mt-bar) + var(--space-0-5)); }
+.mt-side-right:has(.mt-field-colour) { padding-left: calc(var(--mt-bar) + var(--space-0-5)); }
 
 .mt-field-colour {
   position: absolute;
   background: var(--mt-colour);
-  box-shadow: 0 0 0 1px color-mix(in srgb, #000 15%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--black) 15%, transparent);
 }
 
 .mt-side-bottom .mt-field-colour { inset: 0 0 auto; height: var(--mt-bar); }
@@ -313,7 +303,7 @@
   display: block;
   width: 6cqi;
   height: 6cqi;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  filter: drop-shadow(0 1px 2px var(--shadow));
 }
 
 /* Fængsel (bottom left; corners stay put in Kaos): as on the real board, the cell sits in the inner corner and the
@@ -328,13 +318,13 @@
 .mt-jail-cell {
   position: absolute;
   inset: 0 0 var(--mt-visit) var(--mt-visit);
-  padding: 2px;
+  padding: var(--space-0-5);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: var(--space-px);
   background: var(--mt-field);
   box-shadow: -1px 1px 0 var(--mt-line);
 }
@@ -345,7 +335,7 @@
 }
 
 .mt-jail-cell .mt-field-name {
-  font-size: 0.85em;
+  font-size: var(--font-relative-caption);
 }
 
 .mt-jail-visit {
@@ -367,7 +357,7 @@
 }
 
 .mt-field-tokens.is-visit {
-  inset: auto 2px 0 2px;
+  inset: auto var(--space-0-5) 0 var(--space-0-5);
   height: var(--mt-visit);
   flex-wrap: nowrap;
   align-items: center;
@@ -416,7 +406,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: var(--space-px);
   pointer-events: none;
 }
 
@@ -431,8 +421,8 @@
 
 .mt-building {
   flex: none;
-  border: 1px solid rgba(0, 0, 0, 0.45);
-  border-radius: 1px;
+  border: 1px solid rgb(var(--black-rgb) / 45%);
+  border-radius: var(--space-px);
 }
 
 .mt-building.is-house {
@@ -456,11 +446,11 @@
 /* The pieces */
 .mt-field-tokens {
   position: absolute;
-  inset: auto 2px 2px;
+  inset: auto var(--space-0-5) var(--space-0-5);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   pointer-events: none;
 }
 
@@ -469,10 +459,10 @@
   width: clamp(9px, 2.15cqi, 22px);
   height: clamp(9px, 2.15cqi, 22px);
   box-sizing: border-box;
-  border: 2px solid #fff;
+  border: 2px solid var(--white);
   border-radius: 50%;
   background: var(--mt-seat);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 1px 3px rgb(var(--black-rgb) / 45%);
 }
 
 .mt-seat-1 { --mt-seat: var(--mt-p1); }
@@ -497,15 +487,15 @@
   grid-row: 2 / 11;
   grid-column: 2 / 11;
   min-height: 0;
-  padding: 12px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
   overflow: hidden;
   background: var(--mt-board);
-  font-size: 1rem;
+  font-size: var(--font-5);
   text-align: center;
 }
 
@@ -514,21 +504,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   transform: rotate(-8deg);
 }
 
 .mt-logo {
   margin: 0;
-  padding: 2px 16px;
-  border: 3px solid #fff;
-  border-radius: 8px;
+  padding: var(--space-0-5) var(--space-4);
+  border: 3px solid var(--white);
+  border-radius: var(--radius-sm);
   background: #c8102e;
-  color: #fff;
-  font-size: clamp(1.1rem, 5.5cqi, 3.6rem);
+  color: var(--white);
+  font-size: clamp(var(--font-6), 5.5cqi, calc(var(--font-5) * 3.6));
   font-weight: 900;
   letter-spacing: 0.08em;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 14px var(--shadow-soft);
 }
 
 /* Classic Edition's logo (game.php): the usual red MATADOR plate, with a cream ribbon tucked under its bottom edge
@@ -544,21 +534,21 @@
 
 .mt-edition-ribbon {
   margin: -0.3em 0 0;
-  padding: 2px;
-  border-radius: 3px;
+  padding: var(--space-0-5);
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: #c9a227;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 3px 10px var(--shadow-soft);
 }
 
 .mt-edition-ribbon span {
   display: block;
-  padding: 3px 14px 1px;
+  padding: var(--space-0-5) var(--space-3) var(--space-px);
   border: 1px solid #8a6d12;
-  border-radius: 2px;
+  border-radius: calc(var(--radius-xs) / 2);
   background: #fbf3dc;
   color: #c8102e;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(0.6rem, 2.2cqi, 1.4rem);
+  font-size: clamp(calc(var(--font-5) * 0.6), 2.2cqi, var(--font-8));
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -577,7 +567,7 @@
   display: flex;
   align-items: center;
   gap: 0.04em;
-  padding: 4px 14px;
+  padding: var(--space-1) var(--space-3);
   background: #1a1a1a;
   border-color: #c8102e;
   border-style: dashed;
@@ -587,7 +577,7 @@
 
 .mt-logo-kaos span {
   display: inline-block;
-  color: #fff;
+  color: var(--white);
   text-shadow: 2px 2px 0 #c8102e;
   animation: mt-kaos-wobble 3.2s ease-in-out infinite;
 }
@@ -611,19 +601,19 @@
 /* The "Kaos Edition" tape, tilted the other way and overlapping the plate's bottom edge */
 .mt-edition-tape {
   margin: -0.35em 0 0;
-  padding: 3px 14px;
+  padding: var(--space-0-5) var(--space-3);
   transform: rotate(7deg);
   background: repeating-linear-gradient(-45deg, #ffd400 0 10px, #1a1a1a 10px 20px);
   border: 2px solid #1a1a1a;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 3px 10px var(--shadow);
 }
 
 .mt-edition-tape span {
   display: block;
-  padding: 1px 10px;
+  padding: var(--space-px) var(--space-2);
   background: #ffd400;
   color: #1a1a1a;
-  font-size: clamp(0.6rem, 2.2cqi, 1.4rem);
+  font-size: clamp(calc(var(--font-5) * 0.6), 2.2cqi, var(--font-8));
   font-weight: 900;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -674,7 +664,7 @@
   position: relative;
   z-index: 1;
   display: inline-block;
-  color: #fff;
+  color: var(--white);
   text-shadow: 0 0 0.18em rgba(127, 219, 255, 0.85), 0 2px 0 #0b2545;
 }
 
@@ -706,19 +696,19 @@
   margin: -0.2em 0 0;
   transform: rotate(4deg);
   border: 2px solid #0b2545;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
   background: #f4fbff;
-  box-shadow: inset 0 3px 0 #3ddc97, inset 0 -3px 0 #3ddc97, 0 3px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 3px 0 #3ddc97, inset 0 -3px 0 #3ddc97, 0 3px 10px var(--shadow);
 }
 
 .mt-edition-flask span {
   display: flex;
   align-items: center;
   gap: 0.4em;
-  padding: 4px 14px 3px 10px;
+  padding: var(--space-1) var(--space-3) var(--space-0-5) var(--space-2);
   color: #0b2545;
   font-family: 'Segoe UI', Arial, sans-serif;
-  font-size: clamp(0.6rem, 2.2cqi, 1.4rem);
+  font-size: clamp(calc(var(--font-5) * 0.6), 2.2cqi, var(--font-8));
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -742,7 +732,7 @@
 
 
 .mt-die {
-  font-size: clamp(2.4rem, 9.6cqi, 6.4rem);
+  font-size: clamp(calc(var(--font-5) * 2.4), 9.6cqi, calc(var(--font-5) * 6.4));
   line-height: 1;
 }
 
@@ -765,7 +755,7 @@
 
 .mt-status {
   margin: 0;
-  font-size: clamp(0.85rem, 2.6cqi, 1.7rem);
+  font-size: clamp(var(--font-3), 2.6cqi, calc(var(--font-5) * 1.7));
   font-weight: 700;
 }
 
@@ -773,14 +763,14 @@
 .mt-timer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .mt-timer-bar {
   width: clamp(70px, 23cqi, 250px);
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: color-mix(in srgb, var(--text) 15%, transparent);
 }
 
@@ -793,7 +783,7 @@
 }
 
 .mt-timer-text {
-  font-size: clamp(0.7rem, 1.95cqi, 1.25rem);
+  font-size: clamp(var(--font-1), 1.95cqi, var(--font-7));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -814,13 +804,13 @@
 /* A Prøv lykken card looks like a paper card on the dark page */
 .mt-card {
   max-width: max(260px, 50cqi);
-  padding: 10px 14px;
+  padding: var(--space-2) var(--space-3);
   border: 2px solid #d9b44a;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: #fff8dc;
   color: #2b2410;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-  font-size: clamp(0.7rem, 2.05cqi, 1.3rem);
+  box-shadow: 0 4px 14px rgb(var(--black-rgb) / 20%);
+  font-size: clamp(var(--font-1), 2.05cqi, var(--font-7));
 }
 
 .mt-card.is-new {
@@ -845,7 +835,7 @@
 }
 
 .mt-card-title {
-  margin-bottom: 4px !important;
+  margin-bottom: var(--space-1) !important;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -857,8 +847,8 @@
 }
 
 .mt-card-who {
-  margin-top: 6px !important;
-  font-size: 0.85em;
+  margin-top: var(--space-1) !important;
+  font-size: var(--font-relative-caption);
   opacity: 0.7;
 }
 
@@ -868,41 +858,30 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.mt-panel {
-  padding: 18px 20px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-4);
 }
 
 .mt-panel-title {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
 .mt-panel-row {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .mt-panel-row .mt-panel-title {
   margin: 0;
 }
 
-.mt-small-btn {
-  padding: 6px 12px;
-  font-size: 0.85rem;
-}
-
 .mt-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
@@ -912,9 +891,9 @@
 }
 
 .mt-message {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   color: var(--mt-hotel);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -925,7 +904,7 @@
 .mt-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .mt-action-text {
@@ -934,30 +913,24 @@
   line-height: 1.45;
 }
 
-.mt-action-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 /* The players */
 .mt-players {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
 }
 
 .mt-player {
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: var(--space-1) var(--space-2);
   border: 2px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -987,7 +960,7 @@
 }
 
 .mt-player-status {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
@@ -999,28 +972,28 @@
 }
 
 .mt-player-money span {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   opacity: 0.7;
 }
 
-.mt-player .casino-btn {
-  margin-left: 26px;
+.mt-player .btn {
+  margin-left: calc(var(--space-6) + var(--space-0-5));
 }
 
 .mt-badge {
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.7rem;
+  padding: var(--space-px) var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-1);
   font-weight: 700;
   vertical-align: middle;
 }
 
 /* Trades: the button under the moves, or the player's own offer while it's out */
 .mt-trade-bar {
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
@@ -1030,18 +1003,18 @@
 }
 
 .mt-trade-out {
-  padding: 10px 12px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  border-radius: 10px;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .mt-trade-out-text {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   line-height: 1.45;
 }
 
@@ -1052,14 +1025,14 @@
 /* The chat, the newest last */
 .mt-chat {
   max-height: 240px;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   padding: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   line-height: 1.4;
 }
 
@@ -1068,8 +1041,8 @@
 }
 
 .mt-chat-item {
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
   overflow-wrap: anywhere;
 }
@@ -1077,8 +1050,8 @@
 .mt-chat-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: var(--space-1);
+  font-size: var(--font-2);
 }
 
 .mt-chat-head .mt-token {
@@ -1097,7 +1070,7 @@
 }
 
 .mt-chat-text {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
 }
 
 /* Another player's message that @mentions the user (mentions.css has the @Name itself) */
@@ -1107,7 +1080,7 @@
 }
 
 .mt-chat-form {
-  margin-top: 10px;
+  margin-top: var(--space-2);
 }
 
 .mt-chat + .mt-hint {
@@ -1122,14 +1095,14 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.4;
 }
 
 .mt-log li {
-  padding-bottom: 6px;
+  padding-bottom: var(--space-1);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
@@ -1144,20 +1117,20 @@
 }
 
 .mt-rules .casino-rule-list {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  gap: 6px;
+  margin-top: var(--space-2);
+  font-size: var(--font-3);
+  gap: var(--space-1);
   line-height: 1.45;
 }
 
 /* A property's card */
 .mt-deed {
-  width: min(360px, calc(100vw - 32px));
+  width: min(360px, calc(100vw - var(--space-8)));
 }
 
 .mt-deed-head {
-  margin: -24px -24px 12px;
-  padding: 16px 24px 12px;
+  margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) var(--space-3);
+  padding: var(--space-4) var(--space-6) var(--space-3);
   border-bottom: 1px solid var(--mt-line);
   text-align: center;
   background: var(--mt-colour, color-mix(in srgb, var(--text) 8%, var(--secondary)));
@@ -1173,8 +1146,8 @@
 }
 
 .mt-deed-kind {
-  margin: 0 0 2px !important;
-  font-size: 0.75rem;
+  margin: 0 0 var(--space-0-5) !important;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1183,20 +1156,20 @@
 
 .mt-deed-table {
   width: 100%;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-variant-numeric: tabular-nums;
 }
 
 .mt-deed-table th {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   font-weight: 500;
   text-align: left;
 }
 
 .mt-deed-table td {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   font-weight: 700;
   text-align: right;
 }
@@ -1207,7 +1180,7 @@
 }
 
 .mt-deed-owner {
-  margin: 0 0 8px !important;
+  margin: 0 0 var(--space-2) !important;
   font-weight: 600;
 }
 
@@ -1217,36 +1190,36 @@
 
 /* Offering a trade */
 .mt-trade {
-  width: min(640px, calc(100vw - 32px));
+  width: min(640px, calc(100vw - var(--space-8)));
 }
 
 .mt-trade[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .mt-trade-sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .mt-trade-side {
   min-width: 0;
   margin: 0;
-  padding: 12px;
+  padding: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
 .mt-trade-side legend {
   float: left;
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .mt-trade-fields {
@@ -1254,18 +1227,18 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .mt-trade-amount {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
-.mt-trade-amount .casino-input {
+.mt-trade-amount .input {
   background: var(--secondary);
 }
 
@@ -1273,14 +1246,14 @@
 .mt-offer[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .mt-offer-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .mt-offer-head h2 {
@@ -1296,13 +1269,13 @@
 .mt-offer-sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .mt-offer-side {
   min-width: 0;
-  padding: 12px;
-  border-radius: 10px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
   background: var(--background);
 }
 
@@ -1312,7 +1285,7 @@
 }
 
 .mt-offer-side .casino-label {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
 }
 
 .mt-offer .mt-hint {
@@ -1322,14 +1295,14 @@
 /* The minimized offers, in the bottom right corner of the screen */
 .mt-offer-tray {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: var(--space-4);
+  bottom: var(--space-4);
   z-index: 150;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - var(--space-8));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .mt-offer-tray[hidden] {
@@ -1338,14 +1311,14 @@
 
 .mt-offer-chip {
   max-width: 100%;
-  padding: 10px 14px;
+  padding: var(--space-2) var(--space-3);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   border: 2px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--secondary);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 20px var(--shadow-soft);
   color: var(--text);
   font: inherit;
   font-weight: 700;
@@ -1372,7 +1345,7 @@
 .mt-invite[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .mt-invite p {
@@ -1381,24 +1354,24 @@
 
 .mt-invite-list {
   max-height: min(320px, 45dvh);
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .mt-invite-user {
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 /* The room's settings */
 .mt-settings .casino-choices {
-  margin: 14px 0;
+  margin: var(--space-3) 0;
 }
 
 .mt-settings .casino-choices:disabled .casino-choice {
@@ -1414,7 +1387,7 @@
 }
 
 /* One column: the name and buttons, then the board, then the panels */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .mt-layout {
     grid-template-columns: minmax(0, min(1100px, max(360px, calc(100dvh - var(--nav-top-h, 60px) - 48px))));
     grid-template-rows: auto;
@@ -1425,30 +1398,30 @@
   }
 
   .mt-board {
-    font-size: clamp(0.4rem, calc(100cqi / 64), 0.95rem);
+    font-size: clamp(calc(var(--font-5) * 0.4), calc(100cqi / 64), var(--font-5));
   }
 
   .mt-board-area .games-zoom {
-    margin-top: 12px;
+    margin-top: var(--space-3);
   }
 }
 
 @media (max-width: 600px) {
   .mt {
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .mt-title {
-    font-size: 1.3rem;
+    font-size: var(--font-7);
   }
 
   .mt-board {
-    padding: 2px;
-    gap: 1px;
+    padding: var(--space-0-5);
+    gap: var(--space-px);
   }
 
   .mt-field {
-    padding: 1px;
+    padding: var(--space-px);
   }
 
   .mt-field-price {

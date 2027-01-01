@@ -30,6 +30,7 @@
 // navPanel.php (Tasks in the top bar, and its panel) and navUpdates.php ("tasks" in the nav polling: just the number and
 // the ring on Tasks, hbHubTasksSummary(), unless the tasks are being shown). The view itself is hbHubTasksViewHtml(), the
 // same everywhere, and tasks.js keeps it up to date.
+require_once __DIR__ . '/../icons.php';
 require_once __DIR__ . '/access.php';
 require_once __DIR__ . '/wallet.php';
 require_once __DIR__ . '/../games/access.php';
@@ -566,7 +567,7 @@ function hbHubTasksRowHtml(?array $task): string
     return '<li class="' . $classes . '" data-task="' . htmlspecialchars($task['key']) . '">'
         . '<span class="tasks-task-ring">'
         . hbHubTasksRingSvg($task['progress'] / $task['goal'], 'tasks-ring', 'data-task-ring')
-        . '<svg class="tasks-task-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+        . hbHubIcon('check', 'tasks-task-tick')
         . '</span>'
         . '<span class="tasks-task-text">'
         . '<span class="tasks-task-meta" data-task-count>' . hbHubTasksCountText($task) . '</span>'
@@ -608,7 +609,7 @@ function hbHubTasksViewHtml(?array $state, string $titleHtml = ''): string
 
     $timer = '<p class="tasks-timer" role="timer" data-tasks-timer>' . ($state === null ? 'Loading…' : 'New tasks in ' . hbHubTasksCountdown($state['seconds'])) . '</p>';
     $streak = '<p class="tasks-streak' . (($state['streak']['days'] ?? 0) > 0 ? ' is-on' : '') . (($state['streak']['today'] ?? false) ? ' is-today' : '') . '" data-tasks-streak>'
-        . '<svg class="tasks-streak-flame" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.2-1.6 5-3.2 7A7 7 0 0 0 12 21.5a7 7 0 0 0 6.6-9.3c-.6 1.6-1.8 2.6-3.1 2.8 1-3.8-.5-8.6-3.5-12.5z"/></svg>'
+        . hbHubIcon('flame', 'tasks-streak-flame')
         . '<span data-tasks-streak-text>' . ($state === null ? '' : hbHubTasksStreakText($state['streak'])) . '</span></p>';
     $top = $titleHtml === ''
         ? '<div class="tasks-top">' . $timer . $streak . '</div>'

@@ -1,7 +1,12 @@
 /* The guest games (/play/, assets/php/guestGames/): the "playing as a guest" bar at the top of a game (top.php), the
    text about the game under it and the sign-up popup (bottom.php), and the list of free games (guestGames/index.php).
-   Loaded on top of the game's own stylesheets (and casino.css, for .casino-btn), under the frontpage's top bar
+   Loaded on top of the game's own stylesheets, under the frontpage's top bar
    (homepage.css). */
+
+body.home-body {
+  --guest-detail-size: 0.92rem;
+  --guest-card-size: 1.25rem;
+}
 
 .guest-visually-hidden {
   position: absolute;
@@ -12,29 +17,36 @@
   white-space: nowrap;
 }
 
+/* These boards can be wider than a phone. Keep the page in the viewport and let the
+   Minesweeper board use its own horizontal scrollbar. The usual .casino max-width still applies. */
+.home-body > main.minesweeper,
+.home-body > main.blockfall {
+  width: 100%;
+}
+
 /* The breadcrumbs (homepage.css) in a game's page, as close to its title as the members' back link (.casino-back) */
 main > .home-crumbs {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 /* ---------- The bar at the top of a game ---------- */
 .guest-bar {
-  margin: 0 0 20px;
-  padding: 12px 16px;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 16px;
+  gap: var(--space-2) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--accent) 8%, var(--secondary));
 }
 
 .guest-bar-text {
   flex: 1 1 260px;
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--guest-detail-size);
   line-height: 1.45;
 }
 
@@ -42,7 +54,7 @@ main > .home-crumbs {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -55,30 +67,56 @@ main > .home-crumbs {
 .guest-bar-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
-.guest-bar-actions .casino-btn {
-  padding: 7px 14px;
-  font-size: 0.9rem;
+/* Match the guest game frame without changing the app's casino controls. */
+:is(.guest-bar, .guest-prompt, .sudoku) .btn {
+  padding: var(--space-2) var(--space-4);
+  border-width: calc(var(--space-px) * 2);
+  border-radius: var(--radius-md);
+}
+
+:is(.guest-bar, .guest-prompt, .sudoku) .btn-secondary {
+  border-color: transparent;
+  background: var(--background);
+}
+
+:is(.guest-bar, .guest-prompt, .sudoku) .btn-secondary:hover {
+  background: color-mix(in srgb, var(--text) 8%, var(--background));
+}
+
+.sudoku > section.card {
+  padding: calc(var(--space-1) * 7) var(--space-8);
+}
+
+@media (max-width: 600px) {
+  .sudoku > section.card {
+    padding: calc(var(--space-4) + var(--space-1)) var(--space-4);
+  }
+}
+
+.guest-bar-actions .btn {
+  padding: calc(var(--space-2) - var(--space-px)) var(--space-3);
+  font-size: var(--font-4);
 }
 
 /* ---------- Under the game ---------- */
 .guest-about {
   max-width: 880px;
-  margin: 8px auto 48px;
-  padding: 0 16px;
+  margin: var(--space-2) auto calc(var(--space-6) * 2);
+  padding: 0 var(--space-4);
   box-sizing: border-box;
   line-height: 1.6;
 }
 
 .guest-about h2 {
-  margin: 0 0 12px;
-  font-size: 1.3rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-7);
 }
 
 .guest-about p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   opacity: 0.85;
 }
 
@@ -87,8 +125,8 @@ main > .home-crumbs {
 }
 
 .guest-about-more {
-  margin: 24px 0 8px;
-  font-size: 1rem;
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--font-5);
 }
 
 .guest-about-games {
@@ -96,7 +134,7 @@ main > .home-crumbs {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: var(--space-2) var(--space-5);
   list-style: none;
 }
 
@@ -104,13 +142,11 @@ main > .home-crumbs {
 /* No padding on the dialog itself: guestPrompt.js counts a click on it (and not on .guest-prompt-body) as a click on
    the backdrop, which closes it */
 .guest-prompt {
-  width: min(460px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(460px, calc(100vw - var(--space-8)));
+  max-height: calc(100dvh - var(--space-8));
   padding: 0;
   overflow-y: auto;
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
 }
@@ -120,80 +156,86 @@ main > .home-crumbs {
 }
 
 .guest-prompt-body {
-  padding: 24px;
+  padding: var(--space-6);
 }
 
 .guest-prompt h2 {
-  margin: 0 0 10px;
-  font-size: 1.3rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
 }
 
 .guest-prompt p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   line-height: 1.5;
 }
 
 .guest-prompt-hint {
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.7;
 }
 
 .guest-prompt-actions {
-  margin-top: 16px;
+  margin-top: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* ---------- The list of free games (/play/) ---------- */
 .guest-hub {
   max-width: 1040px;
-  margin: 40px auto 56px;
-  padding: 0 16px;
+  margin: calc(var(--space-5) * 2) auto calc(var(--space-2) * 7);
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
 .guest-hub-games {
-  margin: 0 0 40px;
+  margin: 0 0 calc(var(--space-5) * 2);
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 16px;
+  gap: var(--space-4);
   list-style: none;
 }
 
-.guest-hub-game {
-  padding: 24px;
-  box-sizing: border-box;
+.guest-hub-games > .card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-2);
 }
 
-.guest-hub-game h2 {
+/* Exports of the existing games and casino library tiles, keyed by HBHUB_GUEST_GAMES. */
+.guest-hub-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+
+.guest-hub-games > .card h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--guest-card-size);
 }
 
 .guest-hub-kind {
   margin: 0;
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-.guest-hub-game p {
+.guest-hub-games > .card p {
   margin: 0;
   line-height: 1.5;
   opacity: 0.85;
 }
 
-.guest-hub-game .home-btn {
+.guest-hub-games > .card .btn {
   margin-top: auto;
   align-self: flex-start;
 }
@@ -204,12 +246,12 @@ main > .home-crumbs {
 }
 
 .guest-hub-text h2 {
-  margin: 0 0 12px;
-  font-size: 1.3rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-7);
 }
 
 .guest-hub-text p {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-3);
   opacity: 0.85;
 }
 

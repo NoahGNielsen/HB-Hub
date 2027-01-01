@@ -663,7 +663,7 @@
             name.textContent = user.userName;
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'casino-btn';
+            button.className = 'btn btn-compact btn-game btn-secondary';
             button.textContent = isSeated ? 'At the table' : 'Invite';
             button.disabled = isSeated;
             button.addEventListener('click', () => invite(user, button));

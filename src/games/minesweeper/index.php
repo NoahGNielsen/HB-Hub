@@ -49,12 +49,12 @@ if ($guestGame === null) {
         <?php if ($guestGame !== null): ?>
             <?= hbHubGuestBreadcrumbs($guestGame) ?>
         <?php else: ?>
-            <a class="casino-back" href="/games/">&larr; Games</a>
+            <a class="casino-back" href="/games/"><?= hbHubIcon('arrow-left') ?> Games</a>
         <?php endif; ?>
         <div class="casino-title-row">
             <h1>Minesweeper</h1>
             <?php if ($guestGame === null): ?>
-                <a class="casino-btn" href="/games/minesweeper/leaderboard" data-minesweeper-leaderboard>Leaderboard</a>
+                <a class="btn btn-compact btn-game btn-secondary" href="/games/minesweeper/leaderboard" data-minesweeper-leaderboard>Leaderboard</a>
             <?php endif; ?>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -76,15 +76,15 @@ if ($guestGame === null) {
             </div>
             <section id="footer">
                 <div id="size-btns">
-                    <div class="size-btn"><button type="button" id="size-9"><img src="/assets/games/minesweeper/images/easy.png" alt=""> Easy</button></div>
-                    <div class="size-btn"><button type="button" id="size-16"><img src="/assets/games/minesweeper/images/medium.png" alt=""> Medium</button></div>
-                    <div class="size-btn"><button type="button" id="size-30"><img src="/assets/games/minesweeper/images/hard.png" alt=""> Hard</button></div>
+                    <div><button type="button" id="size-9"><img src="/assets/games/minesweeper/images/easy.png" alt=""> Easy</button></div>
+                    <div><button type="button" id="size-16"><img src="/assets/games/minesweeper/images/medium.png" alt=""> Medium</button></div>
+                    <div><button type="button" id="size-30"><img src="/assets/games/minesweeper/images/hard.png" alt=""> Hard</button></div>
                 </div>
                 <div id="clock"><em>"Shift + Click"</em> or right click to toggle <img src="/assets/games/minesweeper/images/flag.png" alt="a flag"></div>
             </section>
         </div>
 
-        <section class="casino-card casino-rules" aria-labelledby="minesweeper-rules-title">
+        <section class="card card-game casino-rules" aria-labelledby="minesweeper-rules-title">
             <h2 id="minesweeper-rules-title">How to play</h2>
             <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/minesweeper/rules.php'; ?>
         </section>

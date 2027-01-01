@@ -1,6 +1,7 @@
 <?php
 // What a profile shows besides the name, picture and bio: the banner along the top, the status under the name and the
 // education badge. Set in settings (otherPages/settings.php), shown on profiles (otherPages/profile.php).
+// The Game tester badge is here too, but only a site admin can give it (admin/user.php).
 //
 // Saved in userSettings (database/defaultUserSettings.json):
 // - profileStatus: { emoji, text, expires } - one emoji and up to HBHUB_PROFILE_STATUS_TEXT_MAX characters on up to
@@ -10,6 +11,9 @@
 //   status (or the profile in settings) writes over it. Statuses from before this have no expires and don't clear.
 //   It's set in settings, or in the popup on your own profile (otherPages/profile.php, hbHubProfileSaveStatus()).
 // - profileEducation: which kind of education they're taking, a key of HBHUB_PROFILE_EDUCATIONS, or null
+// - profileVisibility: who can open the profile, see HBHUB_PROFILE_VISIBILITIES in userSettings.php
+// - gameTester: true when a site admin has given them the Game tester badge, otherwise false or missing. It's only a
+//   badge: it doesn't let them do anything other users can't.
 // - profileBanner: { color1, color2, gradientAngle } - the banner's gradient, made like a chat's background (Change
 //   background in the chat, chatBackgroundOf() in chat.php). "default" colors for the site's own one.
 //   gifId: a Giphy GIF id when the banner is a GIF (picked in settings through the chat's GIF search, /chat/gifs),
@@ -63,26 +67,57 @@ const HBHUB_PROFILE_EDUCATIONS = [
     'beauty' => ['✂️', 'Hair and beauty', 'Frisør'],
 ];
 
+// The rel of every link to something a user made on their profile (the links in their bio and status, their pictures):
+// search engines are told it's user-generated content (ugc) that HB Hub doesn't vouch for (nofollow), about the person whose
+// profile it is (me), and the page it opens can't reach this one (noopener).
+const HBHUB_PROFILE_LINK_REL = 'noopener nofollow ugc me';
+
 /**
- * A length of time as "5 minutes", "3 days", "1 year" etc., rounded down to the biggest whole unit.
+ * A length of time as "5 minutes", "3 days", "1 year" etc., rounded down to the biggest whole unit. In Danish with
+ * $danish, for the profile visitors see.
  */
-function hbHubProfileTimeSpan(int $seconds): string
+function hbHubProfileTimeSpan(int $seconds, bool $danish = false): string
 {
     $units = [
-        'year' => 365 * 86400,
-        'month' => 30 * 86400,
-        'week' => 7 * 86400,
-        'day' => 86400,
-        'hour' => 3600,
-        'minute' => 60,
+        [365 * 86400, 'year', 'years', 'år', 'år'],
+        [30 * 86400, 'month', 'months', 'måned', 'måneder'],
+        [7 * 86400, 'week', 'weeks', 'uge', 'uger'],
+        [86400, 'day', 'days', 'dag', 'dage'],
+        [3600, 'hour', 'hours', 'time', 'timer'],
+        [60, 'minute', 'minutes', 'minut', 'minutter'],
     ];
-    foreach ($units as $name => $length) {
+    foreach ($units as [$length, $one, $more, $oneDanish, $moreDanish]) {
         $count = intdiv($seconds, $length);
         if ($count >= 1) {
-            return $count . ' ' . $name . ($count === 1 ? '' : 's');
+            return $count . ' ' . ($danish ? ($count === 1 ? $oneDanish : $moreDanish) : ($count === 1 ? $one : $more));
         }
     }
-    return 'less than a minute';
+    return $danish ? 'mindre end et minut' : 'less than a minute';
+}
+
+/**
+ * A bio or a status text as HTML: escaped, with the http(s):// addresses in it as links (HBHUB_PROFILE_LINK_REL) that
+ * open in a new tab. The whole address is always the link's text, so it can't pretend to go somewhere else. A text from
+ * before the URL blacklist with a blacklisted address in it gets no links at all.
+ */
+function hbHubProfileTextHtml(string $text): string
+{
+    $html = '';
+    $offset = 0;
+    while (preg_match('%(?<![\w/])https?://[^\s<>"]+%iu', $text, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+        if ($offset === 0 && hbHubUrlBlacklisted($text)) {
+            return htmlspecialchars($text);
+        }
+        [$found, $start] = $match[0];
+        // Punctuation at the end belongs to the sentence, not the address, like in the chat (chatFormat.php)
+        $url = preg_replace('%[.,!?;:\'")\]*_~]+$%u', '', $found);
+        $html .= htmlspecialchars(substr($text, $offset, $start - $offset))
+            . (preg_match('~^https?://[^/?#]~i', $url) === 1
+                ? '<a href="' . htmlspecialchars($url) . '" target="_blank" rel="' . HBHUB_PROFILE_LINK_REL . '">' . htmlspecialchars($url) . '</a>'
+                : htmlspecialchars($url)); // just "https://" with no address after it
+        $offset = $start + strlen($url);
+    }
+    return $html . htmlspecialchars(substr($text, $offset));
 }
 
 /**
@@ -191,7 +226,7 @@ function hbHubProfileSaveStatus(PDO $db, int $userId, array $status): void
         $statement->execute([$userId]);
         $settings = hbHubUserSettings($statement->fetchColumn() ?: null);
         $settings['profileStatus'] = $status;
-        $db->prepare('UPDATE `HBHub-Users` SET userSettings = ? WHERE userId = ?')
+        $db->prepare('UPDATE `HBHub-Users` SET userSettings = ?, userProfileChangedTimestamp = NOW() WHERE userId = ?')
             ->execute([json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $userId]);
         $db->commit();
     } catch (Throwable $e) {
@@ -253,6 +288,30 @@ function hbHubProfileEducation(array $settings): ?array
 }
 
 /**
+ * Whether the user has the Game tester badge on their profile (gameTester in their settings).
+ */
+function hbHubProfileIsGameTester(array $settings): bool
+{
+    return ($settings['gameTester'] ?? false) === true;
+}
+
+/**
+ * Gives the user the Game tester badge, or takes it away. Only the admin panel does this (admin/user.php).
+ */
+function hbHubProfileSetGameTester(PDO $db, int $userId, bool $on): void
+{
+    hbHubChangeUserSettings($db, $userId, function (array $settings) use ($on): array {
+        if ($on) {
+            $settings['gameTester'] = true;
+        } else {
+            unset($settings['gameTester']);
+        }
+        return $settings;
+    });
+    hbHubProfileChanged($db, $userId);
+}
+
+/**
  * The banner's gradient from the user's settings as [color1, color2, angle], or null for the site's own one.
  *
  * @return ?array{0: string, 1: string, 2: int}
@@ -298,7 +357,7 @@ function hbHubProfileRemoveBannerGif(PDO $db, int $userId): void
         if (is_array($settings['profileBanner'] ?? null)) {
             $settings['profileBanner']['gifId'] = null;
         }
-        $db->prepare('UPDATE `HBHub-Users` SET userSettings = ? WHERE userId = ?')
+        $db->prepare('UPDATE `HBHub-Users` SET userSettings = ?, userProfileChangedTimestamp = NOW() WHERE userId = ?')
             ->execute([json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $userId]);
         $db->commit();
     } catch (Throwable $e) {
@@ -389,7 +448,7 @@ function hbHubProfileSetBanner(PDO $db, int $userId, mixed $file): ?string
             VALUES (?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$userId, $attachment['key'], HBHUB_PROFILE_BANNER_NAME, $attachment['type'], $attachment['kind'],
                 $attachment['size'], $attachment['storedSize'], $tickets, HBHUB_PROFILE_BANNER_NEVER]);
-        $db->prepare('UPDATE `HBHub-Users` SET userBannerAttachmentId = ? WHERE userId = ?')
+        $db->prepare('UPDATE `HBHub-Users` SET userBannerAttachmentId = ?, userProfileChangedTimestamp = NOW() WHERE userId = ?')
             ->execute([(int) $db->lastInsertId(), $userId]);
         $db->commit();
     } catch (Throwable $e) {
@@ -417,7 +476,7 @@ function hbHubProfileRemoveBanner(PDO $db, int $userId): void
     $statement = $db->prepare('SELECT userBannerAttachmentId FROM `HBHub-Users` WHERE userId = ?');
     $statement->execute([$userId]);
     $bannerId = $statement->fetchColumn();
-    $db->prepare('UPDATE `HBHub-Users` SET userBannerAttachmentId = NULL WHERE userId = ?')->execute([$userId]);
+    $db->prepare('UPDATE `HBHub-Users` SET userBannerAttachmentId = NULL, userProfileChangedTimestamp = NOW() WHERE userId = ?')->execute([$userId]);
     if ($bannerId !== false && $bannerId !== null) {
         hbHubChatAttachmentsRemove($db, 'a.attachmentId = ? AND a.userId = ?', [(int) $bannerId, $userId]);
     }

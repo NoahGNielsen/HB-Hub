@@ -109,7 +109,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard games">
-        <a class="casino-back" href="/games/growth-out-of-hand/">&larr; Growth out of hand</a>
+        <a class="casino-back" href="/games/growth-out-of-hand/"><?= hbHubIcon('arrow-left') ?> Growth out of hand</a>
         <h1>Growth out of hand leaderboard</h1>
         <p class="casino-intro">
             What all your farms have done together, in Story mode and Free play: the one you're playing and the ones in your save
@@ -118,7 +118,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             It's updated every time your game saves.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has earned any coins yet. <a href="/games/growth-out-of-hand/">Be the first!</a></p>
             <?php else: ?>

@@ -39,13 +39,13 @@ if ($guestGame === null) {
     hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
 }
 
-const MINER_VIEWS = [ // ?view= => [the menu's text (HTML), its address after the game's own]
+const MINER_VIEWS = [ // ?view= => [the menu's text, its address after the game's own]
     'ore' => ['Ore', ''],
     'darkMatter' => ['Dark Matter', '?view=darkMatter'],
     'antimatter' => ['Antimatter', '?view=antimatter'],
     'strangeMatter' => ['Strange Matter', '?view=strangeMatter'],
     'bigBounce' => ['Big Bounce', '?view=bigBounce'],
-    'starbound' => ['<span class="miner-menu-long">Project </span>Starbound', '?view=starbound'], // just "Starbound" in the bar on small screens
+    'starbound' => ['Project Starbound', '?view=starbound'],
     'anomalies' => ['Anomalies', '?view=anomalies'],
     'milkyWay' => ['Milky Way', '?view=milkyWay'],
     'shop' => ['Shard Shop', '?view=shop'],
@@ -104,22 +104,22 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <div class="casino-title-row">
             <h1>Ore Mining Inc.</h1>
             <div class="miner-title-actions">
-                <button type="button" class="casino-btn miner-sound" aria-pressed="true" data-miner-sound>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-sound" aria-pressed="true" data-miner-sound>
                     <svg class="miner-sound-icon is-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z M16 8.5a5 5 0 0 1 0 7 M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
                     <svg class="miner-sound-icon is-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z M16 9l6 6 M22 9l-6 6"/></svg>
                     <span class="games-visually-hidden">Sound</span>
                 </button>
                 <!-- On phones only the icons show; the words stay for screen readers -->
                 <?php if ($guestGame === null): ?>
-                    <a class="casino-btn miner-title-btn" href="/games/ore-mining-inc/leaderboard"><?= hbHubMinerIcon('podium', 'miner-title-icon') ?> <span class="miner-title-label">Leaderboard</span></a>
+                    <a class="btn btn-compact btn-game btn-secondary miner-title-btn" href="/games/ore-mining-inc/leaderboard"><?= hbHubMinerIcon('podium', 'miner-title-icon') ?> <span class="miner-title-label">Leaderboard</span></a>
                 <?php endif; ?>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="stats" aria-haspopup="dialog"><?= hbHubMinerIcon('stats', 'miner-title-icon') ?> <span class="miner-title-label">Stats</span></button>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="achievements" aria-haspopup="dialog">
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="stats" aria-haspopup="dialog"><?= hbHubMinerIcon('stats', 'miner-title-icon') ?> <span class="miner-title-label">Stats</span></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="achievements" aria-haspopup="dialog">
                     <?= hbHubMinerIcon('trophy', 'miner-title-icon') ?> <span class="miner-title-label">Achievements</span>
                     <span class="miner-title-count" data-miner-achievement-count>0 / <?= count(HBHUB_MINER_ACHIEVEMENTS) ?></span>
                 </button>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="settings" aria-haspopup="dialog"><?= hbHubMinerIcon('gear', 'miner-title-icon') ?> <span class="miner-title-label">Settings</span></button>
-                <button type="button" class="casino-btn miner-title-btn" data-miner-open="help" aria-haspopup="dialog"><?= hbHubMinerIcon('question', 'miner-title-icon') ?> <span class="miner-title-label">How to play</span></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="settings" aria-haspopup="dialog"><?= hbHubMinerIcon('gear', 'miner-title-icon') ?> <span class="miner-title-label">Settings</span></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary miner-title-btn" data-miner-open="help" aria-haspopup="dialog"><?= hbHubMinerIcon('question', 'miner-title-icon') ?> <span class="miner-title-label">How to play</span></button>
             </div>
         </div>
         <?php if ($guestGame !== null): ?>
@@ -138,9 +138,9 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <nav class="miner-menus" aria-label="Views" data-miner-menu>
             <?php foreach ([0, 1, 2] as $row): ?>
                 <?php $rowViews = array_filter(MINER_VIEWS, fn($view) => (MINER_LATER_VIEWS[$view] ?? 0) === $row, ARRAY_FILTER_USE_KEY); ?>
-                <div class="miner-menu<?= $row > 0 ? ' is-later' : '' ?>">
+                <div class="card miner-menu<?= $row > 0 ? ' is-later' : '' ?>">
                     <?php foreach ($rowViews as $view => [$text, $query]): ?>
-                        <a class="miner-menu-link is-<?= $view ?>" href="<?= htmlspecialchars($minerAddress . $query) ?>" data-miner-view-link="<?= $view ?>"<?= $view === $minerView ? ' aria-current="page"' : '' ?>>
+                        <a class="btn miner-menu-link is-<?= $view ?>" href="<?= htmlspecialchars($minerAddress . $query) ?>" data-miner-view-link="<?= $view ?>"<?= $view === $minerView ? ' aria-current="page"' : '' ?>>
                             <span class="miner-menu-text"><?= $text ?></span>
                             <?php if ($view !== 'ore'): ?>
                                 <?php if ($row === 0): ?><!-- only the matters show how much there is -->
@@ -161,19 +161,19 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <?php endif; ?>
         <!-- Only while the player is in an Anomaly (renderAnomalyBanner() in spaceOreMiner.js): which, how long it's
              been (or how long is left), the Antimatter towards its goal, and the ways out (keeping the run, or not) -->
-        <div class="miner-anomaly-banner" data-miner-anomaly-banner hidden>
+        <div class="card miner-anomaly-banner" data-miner-anomaly-banner hidden>
             <span class="miner-anomaly-banner-icon" data-miner-anomaly-banner-icon aria-hidden="true"></span>
             <p class="miner-anomaly-banner-text">
                 <strong data-miner-anomaly-banner-name></strong>
                 <span data-miner-anomaly-banner-info></span>
             </p>
-            <button type="button" class="casino-btn casino-btn-primary" data-miner-anomaly-save>Save and leave</button>
-            <button type="button" class="casino-btn" data-miner-anomaly-leave>Leave</button>
+            <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-anomaly-save>Save and leave</button>
+            <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-anomaly-leave>Leave</button>
         </div>
 
         <!-- Ore: the asteroid stays put, the store next to it scrolls -->
         <div class="miner-view miner-layout" data-miner-view="ore"<?= $minerView !== 'ore' ? ' hidden' : '' ?>>
-            <section class="casino-card miner-mine" aria-labelledby="miner-ore-title">
+            <section class="card card-game miner-mine" aria-labelledby="miner-ore-title">
                 <h2 id="miner-ore-title" class="games-visually-hidden">Your asteroid</h2>
                 <p class="miner-ore"><span class="miner-ore-number" data-miner-ore>0</span> <span class="miner-ore-unit">ore</span></p>
                 <p class="miner-rate"><span data-miner-rate>0</span> ore per second</p>
@@ -200,14 +200,14 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <p class="miner-save" role="status" data-miner-save>Loading your save…</p>
             </section>
 
-            <section class="casino-card miner-store" aria-labelledby="miner-store-title">
+            <section class="card card-game miner-store" aria-labelledby="miner-store-title">
                 <h2 id="miner-store-title" class="games-visually-hidden">Store</h2>
                 <div class="miner-store-part">
                     <h3 class="miner-store-title">Upgrades</h3>
                     <!-- Only the first row (the three cheapest) until the arrow under it is pointed at or clicked -->
                     <div class="miner-upgrades-box" data-miner-upgrades-box>
                         <ul class="miner-upgrades miner-ore-upgrades" id="miner-ore-upgrades" data-miner-upgrades></ul>
-                        <button type="button" class="miner-upgrades-more" aria-expanded="false" aria-controls="miner-ore-upgrades"
+                        <button type="button" class="btn btn-compact miner-upgrades-more" aria-expanded="false" aria-controls="miner-ore-upgrades"
                                 data-miner-upgrades-more hidden></button>
                     </div>
                     <p class="casino-hint miner-empty" data-miner-upgrades-empty>Mine some more ore and upgrades will show up here.</p>
@@ -217,25 +217,25 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <h3 class="miner-store-title">Buildings</h3>
                         <div class="miner-store-tools">
                             <!-- With Auto Buy: buys buildings and upgrades by itself while it's on (autoBuy() in spaceOreMiner.js) -->
-                            <button type="button" class="miner-amount miner-auto-switch" aria-pressed="false"
+                            <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount miner-auto-switch" aria-pressed="false"
                                     title="Buy buildings and upgrades by itself" data-miner-auto-switch hidden>
                                 Auto buy
                             </button>
                             <!-- With Long-Range Hot Keys: the 1-9 and 0 keys buy the last ten buildings instead of the first ten -->
-                            <button type="button" class="miner-amount miner-key-switch" aria-pressed="false" aria-keyshortcuts="K"
+                            <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount miner-key-switch" aria-pressed="false" aria-keyshortcuts="K"
                                     title="Make the 1-9 and 0 keys buy your last ten buildings instead of your first ten (K)" data-miner-key-switch hidden>
                                 Late-game keys
                             </button>
                             <!-- With Bulk Buying: A goes through these in turn (the hot keys at the bottom of spaceOreMiner.js).
                                  Max only shows with Max Buying. -->
                             <div class="miner-amounts" role="group" aria-label="How many to buy" data-miner-amounts hidden>
-                                <button type="button" class="miner-amount is-active" data-amount="1" aria-pressed="true" aria-keyshortcuts="A"
+                                <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount is-active" data-amount="1" aria-pressed="true" aria-keyshortcuts="A"
                                         title="Buy 1 at a time (A switches between the amounts)">×1</button>
-                                <button type="button" class="miner-amount" data-amount="10" aria-pressed="false" aria-keyshortcuts="A"
+                                <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount" data-amount="10" aria-pressed="false" aria-keyshortcuts="A"
                                         title="Buy 10 at a time (A switches between the amounts)">×10</button>
-                                <button type="button" class="miner-amount" data-amount="100" aria-pressed="false" aria-keyshortcuts="A"
+                                <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount" data-amount="100" aria-pressed="false" aria-keyshortcuts="A"
                                         title="Buy 100 at a time (A switches between the amounts)">×100</button>
-                                <button type="button" class="miner-amount" data-amount="max" aria-pressed="false" aria-keyshortcuts="A"
+                                <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount" data-amount="max" aria-pressed="false" aria-keyshortcuts="A"
                                         title="Buy as many as you can afford (A switches between the amounts)" hidden>Max</button>
                             </div>
                         </div>
@@ -248,10 +248,10 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <!-- Dark Matter: the Warp Jump and what Dark Matter buys. On top (miner-prestige-hero) the portal on one side and
              the jump on the other: the Dark Matter you have, how far along the next jump is and its button. The upgrades
              are under it, cheapest first. spaceOreMiner.js puts is-ready on the section when a jump can be done. -->
-        <section class="miner-view casino-card miner-prestige is-dark" aria-labelledby="miner-warp-title" data-miner-view="darkMatter" data-miner-warp-view<?= $minerView !== 'darkMatter' ? ' hidden' : '' ?>>
+        <section class="miner-view card card-game miner-prestige is-dark" aria-labelledby="miner-warp-title" data-miner-view="darkMatter" data-miner-warp-view<?= $minerView !== 'darkMatter' ? ' hidden' : '' ?>>
             <!-- Buying the Milky Way (HBHUB_MINER_MILKY_WAY_COST), once: only there until it's bought. spaceOreMiner.js
                  shows it and lights it up when there's enough Dark Matter. -->
-            <div class="miner-milky-unlock" data-miner-milky-unlock hidden>
+            <div class="card miner-milky-unlock" data-miner-milky-unlock hidden>
                 <?= hbHubMinerIcon('milkyWay', 'miner-milky-unlock-icon') ?>
                 <div class="miner-milky-unlock-main">
                     <h3 class="miner-milky-unlock-title">The Milky Way</h3>
@@ -260,12 +260,12 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         between galaxies, but never looked at your own.
                     </p>
                 </div>
-                <button type="button" class="miner-prestige-btn miner-milky-unlock-btn" data-miner-milky-buy disabled>
+                <button type="button" class="btn miner-prestige-btn miner-milky-unlock-btn" data-miner-milky-buy disabled>
                     <span class="miner-prestige-btn-text">Unlock</span>
                     <span class="miner-prestige-btn-gain"><?= number_format(HBHUB_MINER_MILKY_WAY_COST) ?> Dark Matter</span>
                 </button>
             </div>
-            <div class="miner-prestige-hero">
+            <div class="card miner-prestige-hero">
                 <!-- A dark core bending the light around it, with the rings of what it's pulling in -->
                 <div class="miner-prestige-art" aria-hidden="true">
                     <span class="miner-art-ring is-1"></span>
@@ -285,18 +285,18 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         </p>
                     </div>
                     <div class="miner-prestige-actions">
-                        <button type="button" class="miner-prestige-btn" data-miner-warp-button disabled>
+                        <button type="button" class="btn miner-prestige-btn" data-miner-warp-button disabled>
                             <span class="miner-prestige-btn-text">Warp Jump</span>
                             <span class="miner-prestige-btn-gain">+<span data-miner-warp="gain">0</span> Dark Matter</span>
                         </button>
                         <!-- With the Autopilot skill: Warp Jumps by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
-                        <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
+                        <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount miner-auto-prestige" aria-pressed="false"
                                 title="Warp Jump by itself whenever a jump would multiply your Dark Matter by at least the number next to it" data-miner-auto-warp hidden>
                             Autopilot
                         </button>
                         <!-- How many times as much Dark Matter a jump has to give before Autopilot makes it (4 to start with) -->
                         <label class="miner-auto-times" title="Autopilot waits until a jump would multiply your Dark Matter by at least this much" data-miner-auto-warp-times hidden>
-                            &times;<input type="number" min="2" step="any" value="4" inputmode="decimal" aria-label="Autopilot jumps at this many times your Dark Matter">
+                            &times;<input type="number" class="input input-compact" min="2" step="any" value="4" inputmode="decimal" aria-label="Autopilot jumps at this many times your Dark Matter">
                         </label>
                     </div>
                     <p class="miner-prestige-hint" data-miner-warp-hint></p>
@@ -338,8 +338,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
         <!-- Antimatter: the Big Crunch and what Antimatter buys, built like the Dark Matter view. Locked until there's Dark
              Matter to talk about: then only the picture, dimmed, and the lock show (is-locked on the section). -->
-        <section class="miner-view casino-card miner-prestige is-anti is-locked" aria-labelledby="miner-crunch-title" data-miner-view="antimatter" data-miner-crunch-view<?= $minerView !== 'antimatter' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-anti is-locked" aria-labelledby="miner-crunch-title" data-miner-view="antimatter" data-miner-crunch-view<?= $minerView !== 'antimatter' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- A white-hot point with the universe's rings falling into it -->
                 <div class="miner-prestige-art" aria-hidden="true">
                     <span class="miner-art-ring is-1"></span>
@@ -365,18 +365,18 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             </p>
                         </div>
                         <div class="miner-prestige-actions">
-                            <button type="button" class="miner-prestige-btn" data-miner-crunch-button disabled>
+                            <button type="button" class="btn miner-prestige-btn" data-miner-crunch-button disabled>
                                 <span class="miner-prestige-btn-text">Big Crunch</span>
                                 <span class="miner-prestige-btn-gain">+<span data-miner-crunch="gain">0</span> Antimatter</span>
                             </button>
                             <!-- With the Auto Crunch skill: Big Crunches by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
-                            <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
+                            <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount miner-auto-prestige" aria-pressed="false"
                                     title="Big Crunch by itself whenever a crunch would multiply the Antimatter you've earned by at least the number next to it" data-miner-auto-crunch hidden>
                                 Auto Crunch
                             </button>
                             <!-- The same for Auto Crunch and Antimatter -->
                             <label class="miner-auto-times" title="Auto Crunch waits until a crunch would multiply the Antimatter you've earned by at least this much" data-miner-auto-crunch-times hidden>
-                                &times;<input type="number" min="2" step="any" value="4" inputmode="decimal" aria-label="Auto Crunch crunches at this many times your Antimatter">
+                                &times;<input type="number" class="input input-compact" min="2" step="any" value="4" inputmode="decimal" aria-label="Auto Crunch crunches at this many times your Antimatter">
                             </label>
                         </div>
                         <p class="miner-prestige-hint" data-miner-crunch-hint></p>
@@ -423,8 +423,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
              it. Locked until the first Big Crunch. The tree (data-miner-tree) is drawn by spaceOreMiner.js from the
              skills' places in HBHUB_MINER_SKILLS: a button per skill, with the lines to the skills it needs behind them.
              Picking one shows it in data-miner-skill-info, over the tree next to it, with the button that learns it. -->
-        <section class="miner-view casino-card miner-prestige is-strange is-locked" aria-labelledby="miner-rip-title" data-miner-view="strangeMatter" data-miner-rip-view<?= $minerView !== 'strangeMatter' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-strange is-locked" aria-labelledby="miner-rip-title" data-miner-view="strangeMatter" data-miner-rip-view<?= $minerView !== 'strangeMatter' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- A wobbling strangelet with its three quarks flying round it, one on each orbit -->
                 <div class="miner-prestige-art" aria-hidden="true">
                     <span class="miner-art-ring is-1"><span class="miner-art-quark"></span></span>
@@ -450,17 +450,17 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             </p>
                         </div>
                         <div class="miner-prestige-actions">
-                            <button type="button" class="miner-prestige-btn" data-miner-rip-button disabled>
+                            <button type="button" class="btn miner-prestige-btn" data-miner-rip-button disabled>
                                 <span class="miner-prestige-btn-text">Big Rip</span>
                                 <span class="miner-prestige-btn-gain">+<span data-miner-rip="gain">0</span> Strange Matter</span>
                             </button>
                             <!-- With Auto Rip (a Bounce milestone): Big Rips by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
-                            <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
+                            <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount miner-auto-prestige" aria-pressed="false"
                                     title="Big Rip by itself whenever a rip would add at least the share of your Strange Matter next to it" data-miner-auto-rip hidden>
                                 Auto Rip
                             </button>
                             <label class="miner-auto-times" title="Auto Rip waits until a rip would add at least this share of the Strange Matter you've earned" data-miner-auto-rip-share hidden>
-                                +<input type="number" min="1" step="any" value="10" inputmode="decimal" aria-label="Auto Rip rips once it would add this many percent of your Strange Matter">%
+                                +<input type="number" class="input input-compact" min="1" step="any" value="10" inputmode="decimal" aria-label="Auto Rip rips once it would add this many percent of your Strange Matter">%
                             </label>
                         </div>
                         <p class="miner-prestige-hint" data-miner-rip-hint></p>
@@ -526,18 +526,18 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     </div>
                     <!-- The picked skill, laid over the tree next to it (placeSkillInfo() in spaceOreMiner.js). Hidden
                          until a skill is picked; closed with ×, Escape, a click outside it or a click on the skill again. -->
-                    <div class="miner-skill-info" role="region" aria-labelledby="miner-skill-name" data-miner-skill-info hidden>
+                    <div class="card miner-skill-info" role="region" aria-labelledby="miner-skill-name" data-miner-skill-info hidden>
                         <div class="miner-skill-info-head">
                             <span class="miner-skill-info-icon" data-miner-skill-icon></span>
                             <div class="miner-skill-info-title">
                                 <h4 class="miner-skill-info-name" id="miner-skill-name" data-miner-skill-name></h4>
                                 <p class="miner-skill-info-branch" data-miner-skill-branch></p>
                             </div>
-                            <button type="button" class="miner-popup-close" data-miner-skill-close aria-label="Close">&times;</button>
+                            <button type="button" class="btn btn-compact btn-icon miner-popup-close" data-miner-skill-close aria-label="Close">&times;</button>
                         </div>
                         <p class="miner-skill-info-text" data-miner-skill-text></p>
                         <p class="miner-skill-info-needs" data-miner-skill-needs></p>
-                        <button type="button" class="miner-prestige-btn miner-skill-learn" data-miner-skill-learn>
+                        <button type="button" class="btn miner-prestige-btn miner-skill-learn" data-miner-skill-learn>
                             <span class="miner-prestige-btn-text">Learn</span>
                             <span class="miner-prestige-btn-gain" data-miner-skill-cost></span>
                         </button>
@@ -549,8 +549,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <!-- Big Bounce: the fourth prestige (HBHUB_MINER_BOUNCE_*), built like the other three. Locked until the first
              Big Rip; the bar is the ore mined this run towards the goal. Under it how it works and the milestones, a
              card each (renderBounce() in spaceOreMiner.js). -->
-        <section class="miner-view casino-card miner-prestige is-bounce is-locked" aria-labelledby="miner-bounce-title" data-miner-view="bigBounce" data-miner-bounce-view<?= $minerView !== 'bigBounce' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-bounce is-locked" aria-labelledby="miner-bounce-title" data-miner-view="bigBounce" data-miner-bounce-view<?= $minerView !== 'bigBounce' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- A ball that falls, squashes on the floor and bounces back up, with its shadow -->
                 <div class="miner-prestige-art" aria-hidden="true">
                     <span class="miner-art-floor"></span>
@@ -573,12 +573,12 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             </p>
                         </div>
                         <div class="miner-prestige-actions">
-                            <button type="button" class="miner-prestige-btn" data-miner-bounce-button disabled>
+                            <button type="button" class="btn miner-prestige-btn" data-miner-bounce-button disabled>
                                 <span class="miner-prestige-btn-text">Big Bounce</span>
                                 <span class="miner-prestige-btn-gain">Bounce number <span data-miner-bounce="gain">1</span></span>
                             </button>
                             <!-- With Auto Bounce (the milestone at <?= HBHUB_MINER_BOUNCE_NODES['autoBounce']['at'] ?> bounces): Big Bounces by itself while it's on (autoPrestige() in spaceOreMiner.js) -->
-                            <button type="button" class="miner-amount miner-auto-prestige" aria-pressed="false"
+                            <button type="button" class="btn btn-compact btn-game btn-secondary miner-amount miner-auto-prestige" aria-pressed="false"
                                     title="Big Bounce by itself as soon as one can be done, at most every <?= intdiv(HBHUB_MINER_REBIRTH_MIN_SECONDS, 60) ?> minutes" data-miner-auto-bounce hidden>
                                 Auto Bounce
                             </button>
@@ -650,8 +650,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
              drawn as a rocket being built, the stage being built, its parts and its lock; under it what you can give, today's Starbound Shifts, every stage with
              its perk, and who gave the most and last. All filled in by spaceOreMiner.js (renderEngine()) from every
              save's answer. -->
-        <section class="miner-view casino-card miner-prestige is-engine" aria-labelledby="miner-engine-title" data-miner-view="starbound" data-miner-engine-view<?= $minerView !== 'starbound' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-engine" aria-labelledby="miner-engine-title" data-miner-view="starbound" data-miner-engine-view<?= $minerView !== 'starbound' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- The Engine as a rocket on its launch pad, one part for each stage (renderRocket() in spaceOreMiner.js).
                      Parts of stages done are in Project Starbound's paint (data-engine), the stage being built fills up from the
                      bottom as parts come in (a copy of it in data-miner-rocket-fill, clipped at the line, with the welder
@@ -872,7 +872,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                  stages last, a folding block per section. Each box has its icon on a tile in its head, like the Shard
                  Shop's items. -->
             <div class="miner-engine-grid" data-miner-engine-section hidden>
-                <section class="miner-engine-card is-wide is-give" aria-labelledby="miner-engine-give-title">
+                <section class="card miner-engine-card is-wide is-give" aria-labelledby="miner-engine-give-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('crates', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -885,7 +885,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <div class="miner-engine-gives">
                         <!-- From ore: one at a time, each dearer than the one before, with a dot for each of today's parts
                              (data-miner-engine-slots, filled in for the ones given) -->
-                        <div class="miner-engine-give is-ore">
+                        <div class="card miner-engine-give is-ore">
                             <div class="miner-engine-give-head">
                                 <?= hbHubMinerIcon('orePile', 'miner-engine-give-icon') ?>
                                 <div>
@@ -897,7 +897,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                 <ol class="miner-engine-slot-list" aria-hidden="true" data-miner-engine-slots></ol>
                                 <span class="miner-engine-slot-text" data-miner-engine="oreLeft"></span>
                             </div>
-                            <button type="button" class="miner-prestige-btn miner-engine-give-btn" data-miner-donate="ore" disabled>
+                            <button type="button" class="btn miner-prestige-btn miner-engine-give-btn" data-miner-donate="ore" disabled>
                                 <span class="miner-prestige-btn-text">Give 1 part</span>
                                 <span class="miner-prestige-btn-gain">for <span data-miner-engine="oreCostButton"></span> ore</span>
                             </button>
@@ -908,7 +908,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             </p>
                         </div>
                         <!-- From Strange Matter: as many as you like, picked with the - and + buttons, the box or Max -->
-                        <div class="miner-engine-give is-strange">
+                        <div class="card miner-engine-give is-strange">
                             <div class="miner-engine-give-head">
                                 <?= hbHubMinerIcon('strangelet', 'miner-engine-give-icon') ?>
                                 <div>
@@ -917,15 +917,15 @@ if ($guestGame === null && $minerErrorReportsOn) {
                                 </div>
                             </div>
                             <div class="miner-engine-stepper">
-                                <button type="button" class="miner-engine-step" aria-label="One part fewer" data-miner-donate-step="-1">&minus;</button>
+                                <button type="button" class="btn btn-compact miner-engine-step" aria-label="One part fewer" data-miner-donate-step="-1">&minus;</button>
                                 <label class="miner-engine-count">
                                     <span class="games-visually-hidden">Parts from Strange Matter</span>
-                                    <input type="number" min="1" step="1" value="1" inputmode="numeric" data-miner-donate-count>
+                                    <input type="number" class="input input-compact" min="1" step="1" value="1" inputmode="numeric" data-miner-donate-count>
                                 </label>
-                                <button type="button" class="miner-engine-step" aria-label="One part more" data-miner-donate-step="1">+</button>
-                                <button type="button" class="miner-engine-step is-max" data-miner-donate-max>Max</button>
+                                <button type="button" class="btn btn-compact miner-engine-step" aria-label="One part more" data-miner-donate-step="1">+</button>
+                                <button type="button" class="btn btn-compact miner-engine-step is-max" data-miner-donate-max>Max</button>
                             </div>
-                            <button type="button" class="miner-prestige-btn miner-engine-give-btn" data-miner-donate="strange" disabled>
+                            <button type="button" class="btn miner-prestige-btn miner-engine-give-btn" data-miner-donate="strange" disabled>
                                 <span class="miner-prestige-btn-text" data-miner-engine="strangeParts">Give 1 part</span>
                                 <span class="miner-prestige-btn-gain">for <span data-miner-engine="strangeCost"></span> Strange Matter</span>
                             </button>
@@ -934,7 +934,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     </div>
                 </section>
 
-                <section class="miner-engine-card is-shifts" aria-labelledby="miner-shifts-title">
+                <section class="card miner-engine-card is-shifts" aria-labelledby="miner-shifts-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('clipboard', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -947,7 +947,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <p class="miner-engine-small" data-miner-shifts-note></p>
                 </section>
 
-                <section class="miner-engine-card is-top" aria-labelledby="miner-engine-top-title">
+                <section class="card miner-engine-card is-top" aria-labelledby="miner-engine-top-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('podium', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -961,7 +961,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <?php endif; ?>
                 </section>
 
-                <section class="miner-engine-card is-feed" aria-labelledby="miner-engine-feed-title">
+                <section class="card miner-engine-card is-feed" aria-labelledby="miner-engine-feed-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('radar', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -973,7 +973,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 </section>
 
                 <!-- Every Engine done so far, once the Starforge's Alloy Bins are (the hall perk, renderEngineHall()) -->
-                <section class="miner-engine-card is-wide" aria-labelledby="miner-engine-hall-title" data-miner-engine-hall hidden>
+                <section class="card miner-engine-card is-wide" aria-labelledby="miner-engine-hall-title" data-miner-engine-hall hidden>
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('trophy', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -986,7 +986,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
                 <!-- A folding block per section (renderEngineStages()): the one being built open, the rest folded with how
                      far along they are on the outside -->
-                <section class="miner-engine-card is-wide is-stages" aria-labelledby="miner-engine-stages-title">
+                <section class="card miner-engine-card is-wide is-stages" aria-labelledby="miner-engine-stages-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('blueprint', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -1002,8 +1002,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
         <!-- Anomalies: the challenge runs, by tier (HBHUB_MINER_ANOMALY_TIERS), each with its rule, goal, parts, best time
              and badge, and a button to go in. Filled in by spaceOreMiner.js (renderAnomalies()). -->
-        <section class="miner-view casino-card miner-prestige is-anomaly" aria-labelledby="miner-anomalies-title" data-miner-view="anomalies"<?= $minerView !== 'anomalies' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-anomaly" aria-labelledby="miner-anomalies-title" data-miner-view="anomalies"<?= $minerView !== 'anomalies' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- A little universe with one rule changed: a galaxy in an orb, cut into bands that jerk out of line
                      every few seconds, a broken ring round it and dead pixels blinking on -->
                 <div class="miner-prestige-art" aria-hidden="true">
@@ -1024,7 +1024,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <ul class="miner-anomaly-badges" aria-label="Badges" data-miner-anomalies-badges></ul>
                     <p class="miner-prestige-hint" data-miner-anomalies-now></p>
                     <!-- With the Tool Racks perk: the last Anomaly or stack gone into, again (renderAgain()) -->
-                    <button type="button" class="casino-btn casino-btn-primary" data-miner-anomaly-again hidden>Again</button>
+                    <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-anomaly-again hidden>Again</button>
                     <!-- Until the player has earned HBHUB_MINER_ANOMALY_STRANGE Strange Matter, this shows in place of
                          everything under the hero (data-miner-anomalies-open, renderAnomalies()) -->
                     <p class="miner-locked" data-miner-anomalies-locked hidden>
@@ -1083,7 +1083,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                  (anomalyStats() in spaceOreMiner.js). -->
             <div class="miner-engine-grid miner-anomaly-grid">
                 <!-- The Anomalies saved to carry on later (renderSaved()) -->
-                <section class="miner-engine-card is-wide" aria-labelledby="miner-saved-title" data-miner-saved hidden>
+                <section class="card miner-engine-card is-wide" aria-labelledby="miner-saved-title" data-miner-saved hidden>
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('hourglass', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -1096,7 +1096,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 </section>
 
                 <!-- This week's Anomaly (renderWeekly()): a row per Anomaly in it with its rule, then its numbers -->
-                <section class="miner-engine-card miner-anomaly-weekly" aria-labelledby="miner-weekly-title">
+                <section class="card miner-engine-card miner-anomaly-weekly" aria-labelledby="miner-weekly-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('starChart', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -1109,7 +1109,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <dl class="miner-anomaly-stats" data-miner-weekly-stats></dl>
                     <p class="miner-engine-small" data-miner-weekly-best></p>
                     <div class="miner-anomaly-actions">
-                        <button type="button" class="casino-btn casino-btn-primary" data-miner-weekly-start>Go in</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-weekly-start>Go in</button>
                         <a class="miner-engine-more" href="/games/ore-mining-inc/leaderboard?board=weekly">Fastest this week &rarr;</a>
                     </div>
                     <p class="miner-engine-small">
@@ -1121,7 +1121,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
                 <!-- The stack builder (renderStack()): a tile to pick for each Anomaly that stacks, and the numbers of the
                      ones picked -->
-                <section class="miner-engine-card miner-anomaly-stack" aria-labelledby="miner-stack-title">
+                <section class="card miner-engine-card miner-anomaly-stack" aria-labelledby="miner-stack-title">
                     <div class="miner-engine-head">
                         <?= hbHubMinerIcon('books', 'miner-engine-head-icon') ?>
                         <div class="miner-engine-head-text">
@@ -1134,7 +1134,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <p class="miner-engine-note" data-miner-stack-text></p>
                     <dl class="miner-anomaly-stats" data-miner-stack-stats hidden></dl>
                     <div class="miner-anomaly-actions">
-                        <button type="button" class="casino-btn casino-btn-primary" data-miner-stack-start disabled>Go in</button>
+                        <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-stack-start disabled>Go in</button>
                     </div>
                     <p class="miner-engine-small">
                         Goal: the lowest of theirs. Parts and Afterglows: theirs added up, parts &times;<?= HBHUB_MINER_ANOMALY_STACK ?>
@@ -1171,7 +1171,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
             'neptune' => ['name' => 'Neptune', 'x' => -171, 'y' => 197.3, 'r' => 11, 'fact' => 'Diameter 49,244 km. The windiest planet in the solar system.', 'status' => 'Later in the Milky Way.'],
         ];
         ?>
-        <section class="miner-view casino-card miner-prestige is-milky is-locked" aria-labelledby="miner-milky-title" data-miner-view="milkyWay" data-miner-milky-view<?= $minerView !== 'milkyWay' ? ' hidden' : '' ?>>
+        <section class="miner-view card card-game miner-prestige is-milky is-locked" aria-labelledby="miner-milky-title" data-miner-view="milkyWay" data-miner-milky-view<?= $minerView !== 'milkyWay' ? ' hidden' : '' ?>>
             <div class="miner-mw-head">
                 <div class="miner-mw-head-main">
                     <h2 id="miner-milky-title" class="miner-mw-title">The Milky Way</h2>
@@ -1481,7 +1481,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     <button type="button" class="miner-mw-dig" data-miner-dig="earth" aria-label="Dig deeper" aria-describedby="miner-mw-depth"></button>
 
                     <!-- The planet's card (the planet level) -->
-                    <div class="miner-mw-card" data-mw-card>
+                    <div class="card miner-mw-card" data-mw-card>
                         <h3 class="miner-mw-card-name" data-mw-card-name>Earth</h3>
                         <p class="miner-mw-card-fact" data-mw-card-fact></p>
                         <p class="miner-mw-card-status" data-mw-card-status>
@@ -1493,13 +1493,13 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <div class="miner-mw-level-fill" data-mw-card-progress-fill></div>
                         </div>
                         <p class="miner-mw-card-next" data-mw-card-next hidden></p>
-                        <button type="button" class="miner-mw-btn is-primary" data-mw-go="inside" data-mw-card-enter>Look inside</button>
-                        <button type="button" class="miner-mw-btn" data-mw-back-earth hidden>Back to Earth</button>
+                        <button type="button" class="btn miner-mw-btn is-primary" data-mw-go="inside" data-mw-card-enter>Look inside</button>
+                        <button type="button" class="btn miner-mw-btn" data-mw-back-earth hidden>Back to Earth</button>
                     </div>
 
                     <!-- The depth panel (inside): how deep, the layer and how hard it is, the gauge (log scale: every
                          landmark of CONFIG.landmarks a tick, the layers as bands) and the next landmark -->
-                    <div class="miner-mw-panel" id="miner-mw-depth" data-mw-panel>
+                    <div class="card miner-mw-panel" id="miner-mw-depth" data-mw-panel>
                         <div class="miner-mw-panel-head">
                             <div>
                                 <div class="miner-mw-panel-label">Depth</div>
@@ -1520,12 +1520,12 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <span class="miner-mw-holes-count" data-mw-holes-count hidden></span>
                             <!-- The holes past each planet's cap ('boreholeCap'): an optional extra, never past HBHUB_MINER_BOREHOLE_SOFT -->
                             <span class="miner-mw-holes-extra" data-mw-holes-extra hidden></span>
-                            <button type="button" class="miner-mw-btn miner-mw-borehole" data-mw-borehole hidden>Start a new borehole</button>
+                            <button type="button" class="btn miner-mw-btn miner-mw-borehole" data-mw-borehole hidden>Start a new borehole</button>
                         </div>
                     </div>
 
                     <!-- A landmark passed, while the Milky Way is open (otherwise it's a message in the corner) -->
-                    <div class="miner-mw-toast" role="status" data-mw-toast hidden>
+                    <div class="card miner-mw-toast" role="status" data-mw-toast hidden>
                         <?= hbHubMinerIcon('landmark', 'miner-mw-toast-icon') ?>
                         <div class="miner-mw-toast-main">
                             <span class="miner-mw-toast-title" data-mw-toast-title></span>
@@ -1534,10 +1534,10 @@ if ($guestGame === null && $minerErrorReportsOn) {
                     </div>
 
                     <!-- The zoom levels -->
-                    <nav class="miner-mw-rail" aria-label="Zoom">
-                        <button type="button" class="miner-mw-rail-btn" data-mw-go="system"><span>Solar System</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
-                        <button type="button" class="miner-mw-rail-btn" data-mw-go="planet"><span data-mw-rail-planet>Earth</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
-                        <button type="button" class="miner-mw-rail-btn" data-mw-go="inside"><span data-mw-rail-inside>Inside Earth</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
+                    <nav class="card miner-mw-rail" aria-label="Zoom">
+                        <button type="button" class="btn miner-mw-rail-btn" data-mw-go="system"><span>Solar System</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
+                        <button type="button" class="btn miner-mw-rail-btn" data-mw-go="planet"><span data-mw-rail-planet>Earth</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
+                        <button type="button" class="btn miner-mw-rail-btn" data-mw-go="inside"><span data-mw-rail-inside>Inside Earth</span><span class="miner-mw-rail-dot" aria-hidden="true"></span></button>
                     </nav>
 
                     <div class="miner-mw-hint" data-mw-hint></div>
@@ -1546,24 +1546,24 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <!-- Three cards under the scene: the drills, the next layer perk, the atom. Each one's button opens its full
                      part under them (one at a time, closed when the page loads; data-mw-part in spaceOreMiner.js). -->
                 <div class="miner-mw-cards">
-                    <div class="miner-mw-info">
+                    <div class="card miner-mw-info">
                         <h3 class="miner-mw-info-title">Drills</h3>
                         <p class="miner-mw-info-text" data-mw-drills-text>Your drills dig on their own, even while you're away. Each kind of drill has its own skill tree.</p>
                         <p class="miner-mw-info-small">
                             Each click digs <span data-miner-milky="click">0 cm</span>. Your drills dig <span data-miner-milky="drills">0 m an hour</span>.
                         </p>
-                        <button type="button" class="miner-mw-btn is-primary miner-mw-info-btn" aria-expanded="false" aria-controls="miner-mw-part-drills" data-mw-part-toggle="drills">Open drills</button>
+                        <button type="button" class="btn miner-mw-btn is-primary miner-mw-info-btn" aria-expanded="false" aria-controls="miner-mw-part-drills" data-mw-part-toggle="drills">Open drills</button>
                     </div>
-                    <div class="miner-mw-info">
+                    <div class="card miner-mw-info">
                         <h3 class="miner-mw-info-title">Next perk</h3>
                         <p class="miner-mw-info-text" data-mw-perk-text></p>
                         <div class="miner-mw-info-foot">
                             <div class="miner-mw-perk-bar"><div class="miner-mw-perk-fill" data-mw-perk-bar></div></div>
                             <span class="miner-mw-info-small" data-mw-perk-left></span>
                         </div>
-                        <button type="button" class="miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-perks" data-mw-part-toggle="perks">All layer perks</button>
+                        <button type="button" class="btn miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-perks" data-mw-part-toggle="perks">All layer perks</button>
                     </div>
-                    <div class="miner-mw-info is-atom">
+                    <div class="card miner-mw-info is-atom">
                         <!-- The atom in small: Earth's shell, the Moon's and Mars's (each empty until its planet is open),
                              each electron filled in once it's learned -->
                         <svg class="miner-mw-atom" viewBox="-12 -12 108 108" aria-hidden="true">
@@ -1583,7 +1583,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                         <div class="miner-mw-info-main">
                             <h3 class="miner-mw-info-title">The atom</h3>
                             <p class="miner-mw-info-text" data-mw-atom-text></p>
-                            <button type="button" class="miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-atom" data-mw-part-toggle="atom">Open the atom</button>
+                            <button type="button" class="btn miner-mw-link" aria-expanded="false" aria-controls="miner-mw-part-atom" data-mw-part-toggle="atom">Open the atom</button>
                         </div>
                     </div>
                 </div>
@@ -1616,8 +1616,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             </p>
                             <p class="miner-atom-level" data-miner-electron="level"></p>
                             <div class="miner-atom-actions">
-                                <button type="button" class="casino-btn casino-btn-primary" data-miner-electron-learn hidden>Learn</button>
-                                <button type="button" class="casino-btn" data-miner-electron-excite hidden>Excite</button>
+                                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-electron-learn hidden>Learn</button>
+                                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-electron-excite hidden>Excite</button>
                             </div>
                             <p class="miner-atom-cap" data-miner-electron="cap" hidden>The next energy level needs a new planet</p>
                         </div>
@@ -1628,8 +1628,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
 
         <!-- The Shard Shop (HBHUB_MINER_SHOP): on top a big Star Shard and how many you have, then a list per section,
              filled in by spaceOreMiner.js (renderShop()) -->
-        <section class="miner-view casino-card miner-prestige is-shop" aria-labelledby="miner-shop-title" data-miner-view="shop"<?= $minerView !== 'shop' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-shop" aria-labelledby="miner-shop-title" data-miner-view="shop"<?= $minerView !== 'shop' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- A Star Shard glittering in a ring of its own light -->
                 <div class="miner-prestige-art" aria-hidden="true">
                     <span class="miner-art-ring is-1"></span>
@@ -1662,8 +1662,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
              asteroid wearing the skin picked, then the asteroid skins (HBHUB_MINER_SKINS, the ones not earned yet saying
              how to get them), the click effects (bought in the Shard Shop) with the sparks switch, and the backgrounds
              (HBHUB_MINER_BACKDROPS). The sparks and backgrounds only show once the Starforge's perks are done. -->
-        <section class="miner-view casino-card miner-prestige is-skins" aria-labelledby="miner-skins-title" data-miner-view="skins"<?= $minerView !== 'skins' ? ' hidden' : '' ?>>
-            <div class="miner-prestige-hero">
+        <section class="miner-view card card-game miner-prestige is-skins" aria-labelledby="miner-skins-title" data-miner-view="skins"<?= $minerView !== 'skins' ? ' hidden' : '' ?>>
+            <div class="card miner-prestige-hero">
                 <!-- The asteroid in the skin it's wearing, in a ring of its glow -->
                 <div class="miner-prestige-art" aria-hidden="true">
                     <span class="miner-art-ring is-1"></span>
@@ -1686,7 +1686,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
             <h3 class="miner-store-title">Click effects</h3>
             <ul class="miner-shop-list" data-miner-skins-list="effect"></ul>
             <label class="miner-sparks-switch" data-miner-sparks-box hidden>
-                <input type="checkbox" data-miner-sparks> Sparks when clicking the asteroid
+                <input type="checkbox" class="input" data-miner-sparks> Sparks when clicking the asteroid
             </label>
             <div data-miner-backdrops-box hidden>
                 <h3 class="miner-store-title">Background</h3>
@@ -1702,34 +1702,34 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <ol class="miner-toasts" data-miner-toasts aria-live="polite"></ol>
 
         <!-- The popups from the buttons by the title. Clicking outside one closes it. -->
-        <dialog class="games-dialog miner-popup" data-miner-popup="stats" aria-labelledby="miner-stats-title">
+        <dialog class="card games-dialog miner-popup" data-miner-popup="stats" aria-labelledby="miner-stats-title">
             <div class="miner-popup-body">
                 <div class="miner-popup-head">
                     <h2 id="miner-stats-title">Your stats</h2>
-                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                    <button type="button" class="btn btn-compact btn-icon miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <dl class="miner-numbers" data-miner-stats></dl>
                 <p class="miner-engine-small">Your asteroid skin, click effect and background are in the Skins view.</p>
             </div>
         </dialog>
 
-        <dialog class="games-dialog miner-popup" data-miner-popup="achievements" aria-labelledby="miner-achievements-title">
+        <dialog class="card games-dialog miner-popup" data-miner-popup="achievements" aria-labelledby="miner-achievements-title">
             <div class="miner-popup-body">
                 <div class="miner-popup-head">
                     <h2 id="miner-achievements-title">Achievements</h2>
                     <p class="miner-achievement-count" data-miner-achievement-count>0 / <?= count(HBHUB_MINER_ACHIEVEMENTS) ?></p>
-                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                    <button type="button" class="btn btn-compact btn-icon miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <ul class="miner-achievement-list" data-miner-achievements></ul>
             </div>
         </dialog>
 
         <!-- A drill's skill tree (HBHUB_MINER_DRILL_TREE), drawn by renderTree() in spaceOreMiner.js for the drill picked -->
-        <dialog class="games-dialog miner-popup miner-tree-popup" data-miner-popup="tree" aria-labelledby="miner-tree-title">
+        <dialog class="card games-dialog miner-popup miner-tree-popup" data-miner-popup="tree" aria-labelledby="miner-tree-title">
             <div class="miner-popup-body">
                 <div class="miner-popup-head">
                     <h2 id="miner-tree-title" data-miner-tree-title>Skill tree</h2>
-                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                    <button type="button" class="btn btn-compact btn-icon miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <p class="miner-tree-sub" data-miner-tree-sub></p>
                 <div class="miner-tree-layout">
@@ -1738,7 +1738,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
                             <svg class="miner-tree-lines" viewBox="0 0 780 520" preserveAspectRatio="none" aria-hidden="true" data-miner-tree-lines></svg>
                         </div>
                     </div>
-                    <div class="miner-tree-info" data-miner-tree-info aria-live="polite"></div>
+                    <div class="card miner-tree-info" data-miner-tree-info aria-live="polite"></div>
                 </div>
                 <ul class="miner-tree-legend" aria-label="What the colours mean">
                     <li class="is-owned">Owned</li>
@@ -1749,40 +1749,40 @@ if ($guestGame === null && $minerErrorReportsOn) {
         </dialog>
 
         <!-- Settings: kept in this browser only (localStorage, see SKIP_CONFIRM_KEYS in spaceOreMiner.js) -->
-        <dialog class="games-dialog miner-popup" data-miner-popup="settings" aria-labelledby="miner-settings-title">
+        <dialog class="card games-dialog miner-popup" data-miner-popup="settings" aria-labelledby="miner-settings-title">
             <div class="miner-popup-body">
                 <div class="miner-popup-head">
                     <h2 id="miner-settings-title">Settings</h2>
-                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                    <button type="button" class="btn btn-compact btn-icon miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <p>Skip the "are you sure?" box, so the button does it straight away:</p>
                 <label class="miner-sparks-switch miner-setting">
-                    <input type="checkbox" data-miner-skip="warp"> Skip the Warp Jump box
+                    <input type="checkbox" class="input" data-miner-skip="warp"> Skip the Warp Jump box
                 </label>
                 <label class="miner-sparks-switch miner-setting">
-                    <input type="checkbox" data-miner-skip="crunch"> Skip the Big Crunch box
+                    <input type="checkbox" class="input" data-miner-skip="crunch"> Skip the Big Crunch box
                 </label>
                 <label class="miner-sparks-switch miner-setting">
-                    <input type="checkbox" data-miner-skip="rip"> Skip the Big Rip box
+                    <input type="checkbox" class="input" data-miner-skip="rip"> Skip the Big Rip box
                 </label>
                 <fieldset class="miner-setting-group">
                     <legend>Big numbers</legend>
                     <label class="miner-sparks-switch miner-setting">
-                        <input type="radio" name="miner-notation" value="names" data-miner-notation checked> Names (1.23 million)
+                        <input type="radio" class="input" name="miner-notation" value="names" data-miner-notation checked> Names (1.23 million)
                     </label>
                     <label class="miner-sparks-switch miner-setting">
-                        <input type="radio" name="miner-notation" value="scientific" data-miner-notation> Scientific (1.23 &times; 10&#x2076;)
+                        <input type="radio" class="input" name="miner-notation" value="scientific" data-miner-notation> Scientific (1.23 &times; 10&#x2076;)
                     </label>
                 </fieldset>
                 <p class="miner-engine-small">These are saved in this browser, so they're back to the start on another computer.</p>
             </div>
         </dialog>
 
-        <dialog class="games-dialog miner-popup" data-miner-popup="help" aria-labelledby="miner-rules-title">
+        <dialog class="card games-dialog miner-popup" data-miner-popup="help" aria-labelledby="miner-rules-title">
             <div class="miner-popup-body">
                 <div class="miner-popup-head">
                     <h2 id="miner-rules-title">How to play</h2>
-                    <button type="button" class="miner-popup-close" data-miner-close aria-label="Close">&times;</button>
+                    <button type="button" class="btn btn-compact btn-icon miner-popup-close" data-miner-close aria-label="Close">&times;</button>
                 </div>
                 <p>
                     You're a lone miner on a tiny asteroid. Click it to chip off ore, spend the ore on machines that mine for you,
@@ -1792,54 +1792,54 @@ if ($guestGame === null && $minerErrorReportsOn) {
             </div>
         </dialog>
 
-        <dialog class="games-dialog miner-prestige-dialog is-dark" data-miner-warp-dialog aria-labelledby="miner-warp-dialog-title">
+        <dialog class="card games-dialog miner-prestige-dialog is-dark" data-miner-warp-dialog aria-labelledby="miner-warp-dialog-title">
             <h2 id="miner-warp-dialog-title">Warp to a new galaxy?</h2>
             <p data-miner-warp-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-warp-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-warp-confirm>Warp Jump</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-warp-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-warp-confirm>Warp Jump</button>
             </div>
         </dialog>
 
-        <dialog class="games-dialog miner-prestige-dialog is-anti" data-miner-crunch-dialog aria-labelledby="miner-crunch-dialog-title">
+        <dialog class="card games-dialog miner-prestige-dialog is-anti" data-miner-crunch-dialog aria-labelledby="miner-crunch-dialog-title">
             <h2 id="miner-crunch-dialog-title">Collapse the universe?</h2>
             <p data-miner-crunch-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-crunch-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-crunch-confirm>Big Crunch</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-crunch-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-crunch-confirm>Big Crunch</button>
             </div>
         </dialog>
 
-        <dialog class="games-dialog miner-prestige-dialog is-strange" data-miner-rip-dialog aria-labelledby="miner-rip-dialog-title">
+        <dialog class="card games-dialog miner-prestige-dialog is-strange" data-miner-rip-dialog aria-labelledby="miner-rip-dialog-title">
             <h2 id="miner-rip-dialog-title">Tear the multiverse apart?</h2>
             <p data-miner-rip-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-rip-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-rip-confirm>Big Rip</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-rip-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-rip-confirm>Big Rip</button>
             </div>
         </dialog>
 
         <!-- Always asked: a Big Bounce takes the Strange Matter and the skills too (unless the tree keeps them) -->
-        <dialog class="games-dialog miner-prestige-dialog is-bounce" data-miner-bounce-dialog aria-labelledby="miner-bounce-dialog-title">
+        <dialog class="card games-dialog miner-prestige-dialog is-bounce" data-miner-bounce-dialog aria-labelledby="miner-bounce-dialog-title">
             <h2 id="miner-bounce-dialog-title">Bounce the multiverse?</h2>
             <p data-miner-bounce-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-bounce-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-bounce-confirm>Big Bounce</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-bounce-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-bounce-confirm>Big Bounce</button>
             </div>
         </dialog>
 
-        <dialog class="games-dialog miner-prestige-dialog is-anomaly" data-miner-anomaly-dialog aria-labelledby="miner-anomaly-dialog-title">
+        <dialog class="card games-dialog miner-prestige-dialog is-anomaly" data-miner-anomaly-dialog aria-labelledby="miner-anomaly-dialog-title">
             <h2 id="miner-anomaly-dialog-title" data-miner-anomaly-dialog-title></h2>
             <p data-miner-anomaly-dialog-text></p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-anomaly-cancel>Not yet</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-anomaly-confirm></button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-anomaly-cancel>Not yet</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-anomaly-confirm></button>
             </div>
         </dialog>
 
         <!-- Shown the first time the Hot Key Panel upgrade is bought in this browser (showKeysHelp() in spaceOreMiner.js) -->
-        <dialog class="games-dialog" data-miner-keys-dialog aria-labelledby="miner-keys-dialog-title">
+        <dialog class="card games-dialog" data-miner-keys-dialog aria-labelledby="miner-keys-dialog-title">
             <h2 id="miner-keys-dialog-title">Hot keys unlocked</h2>
             <p>
                 <kbd>1</kbd>-<kbd>9</kbd> and <kbd>0</kbd> now buy the buildings in the store, <kbd>B</kbd> the best one you
@@ -1847,20 +1847,20 @@ if ($guestGame === null && $minerErrorReportsOn) {
             </p>
             <p><a href="/docs/games/ore-mining-inc#hot-keys" target="_blank" rel="noopener">See all the hot keys</a> (opens in a new tab)</p>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-keys-close>Got it</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-keys-close>Got it</button>
             </div>
         </dialog>
 
-        <dialog class="games-dialog" data-miner-other-tab aria-labelledby="miner-other-tab-title">
+        <dialog class="card games-dialog" data-miner-other-tab aria-labelledby="miner-other-tab-title">
             <h2 id="miner-other-tab-title">Playing somewhere else</h2>
             <p>You opened Ore Mining Inc. in another tab or on another device, so it's stopped here. Your game carries on there.</p>
             <div class="games-dialog-actions">
                 <?php if ($guestGame !== null): ?>
-                    <a class="casino-btn" href="/">Back to HB Hub</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/">Back to HB Hub</a>
                 <?php else: ?>
-                    <a class="casino-btn" href="/games/">Back to Games</a>
+                    <a class="btn btn-compact btn-game btn-secondary" href="/games/">Back to Games</a>
                 <?php endif; ?>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-reload>Play here instead</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-reload>Play here instead</button>
             </div>
         </dialog>
 
@@ -1868,7 +1868,7 @@ if ($guestGame === null && $minerErrorReportsOn) {
         <!-- Only shown after a crash: whether the reports the page found may be sent (see "Crash reports" in
              spaceOreMiner.js). What would be sent is under "What's in it", word for word. Not for guests, who
              can't send crash reports. -->
-        <dialog class="games-dialog miner-crash-dialog" data-miner-crash-dialog aria-labelledby="miner-crash-title">
+        <dialog class="card games-dialog miner-crash-dialog" data-miner-crash-dialog aria-labelledby="miner-crash-title">
             <h2 id="miner-crash-title">The game crashed last time</h2>
             <p data-miner-crash-text></p>
             <p>
@@ -1890,8 +1890,8 @@ if ($guestGame === null && $minerErrorReportsOn) {
                 <pre class="miner-crash-json" data-miner-crash-json></pre>
             </details>
             <div class="games-dialog-actions">
-                <button type="button" class="casino-btn" data-miner-crash-skip>Don't send</button>
-                <button type="button" class="casino-btn casino-btn-primary" data-miner-crash-send>Send crash report</button>
+                <button type="button" class="btn btn-compact btn-game btn-secondary" data-miner-crash-skip>Don't send</button>
+                <button type="button" class="btn btn-compact btn-game btn-primary" data-miner-crash-send>Send crash report</button>
             </div>
         </dialog>
         <?php endif; ?>

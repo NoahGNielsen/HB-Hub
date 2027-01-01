@@ -109,7 +109,7 @@ function leaderboardSortUrl(string $language, string $column, string $sort, stri
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard games wordle">
-        <a class="casino-back" href="/games/wordle/?lang=<?= $language ?>">&larr; Wordle</a>
+        <a class="casino-back" href="/games/wordle/?lang=<?= $language ?>"><?= hbHubIcon('arrow-left') ?> Wordle</a>
         <h1>Wordle leaderboard</h1>
         <p class="casino-intro">
             English and Danish have a leaderboard each. A streak is the days in a row someone guessed the word, and the
@@ -126,7 +126,7 @@ function leaderboardSortUrl(string $language, string $column, string $sort, stri
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="<?= HBHUB_WORDLE_LANGUAGES[$language] ?> leaderboard">
+        <section class="card card-game casino-board" aria-label="<?= HBHUB_WORDLE_LANGUAGES[$language] ?> leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has finished a <?= HBHUB_WORDLE_LANGUAGES[$language] ?> word yet. <a href="/games/wordle/?lang=<?= $language ?>">Be the first!</a></p>
             <?php else: ?>
@@ -138,7 +138,7 @@ function leaderboardSortUrl(string $language, string $column, string $sort, stri
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($language, $column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>

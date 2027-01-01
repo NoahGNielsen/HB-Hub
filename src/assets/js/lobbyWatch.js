@@ -36,15 +36,15 @@
         // alone never shows on a phone, so it looked like a button that just didn't work)
         let watch;
         if (room.id === seat) {
-            watch = element('a', 'casino-btn casino-btn-primary', 'Your game');
+            watch = element('a', 'btn btn-compact btn-game btn-primary', 'Your game');
             watch.href = gameUrl + '?' + new URLSearchParams({ room: String(room.id) });
         } else if (seat !== null) {
-            watch = element('button', 'casino-btn', 'In a game');
+            watch = element('button', 'btn btn-compact btn-game btn-secondary', 'In a game');
             watch.type = 'button';
             watch.disabled = true;
             watch.title = 'Leave your own game first to watch this one';
         } else {
-            watch = element('a', 'casino-btn', 'Watch');
+            watch = element('a', 'btn btn-compact btn-game btn-secondary', 'Watch');
             watch.href = gameUrl + '?' + new URLSearchParams({ watch: room.code });
         }
 

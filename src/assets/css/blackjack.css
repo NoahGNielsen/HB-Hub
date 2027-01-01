@@ -1,15 +1,24 @@
 /* A Blackjack table (casino/blackjack/table.php, drawn by blackjackTable.js). Loaded after casino.css. */
+:root {
+  --bj-banner-bg: rgba(10, 12, 18, 0.82);
+  --bj-banner-light: #fff6cf;
+  --bj-banner-gold: #ffd23f;
+  --bj-banner-shadow: #c98d0a;
+  --bj-banner-win: #7dffb0;
+  --bj-thanks-bg: rgba(10, 12, 18, 0.85);
+}
+
 .bj {
   --bj-card-w: 64px;
   --bj-card-h: 90px;
-  --bj-card-face: #fdfdfd;
-  --bj-card-red: #c8323c;
-  --bj-card-black: #1a1d23;
-  --bj-win: #2fa36b;
-  --bj-lose: #d64545;
+  --bj-card-face: var(--playing-card-face);
+  --bj-card-red: var(--playing-card-red);
+  --bj-card-black: var(--playing-card-black);
+  --bj-win: var(--success);
+  --bj-lose: var(--loss);
   max-width: 1040px;
-  margin: 32px auto;
-  padding: 0 16px;
+  margin: var(--space-8) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -18,11 +27,11 @@
 }
 
 .bj-header {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-4);
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .bj-heading {
@@ -30,8 +39,8 @@
 }
 
 .bj-title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -39,7 +48,7 @@
 
 .bj-meta {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -49,17 +58,17 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* The join code: a click copies it */
 .bj-code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -72,11 +81,11 @@
 
 .bj-code:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .bj-code-label {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -84,14 +93,14 @@
 }
 
 .bj-code-value {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
 }
 
 .bj-code-copied {
   color: var(--bj-win);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -103,13 +112,13 @@
 .bj-table {
   position: relative; /* for the win banner */
   min-height: 440px;
-  padding: 24px 20px 20px;
+  padding: var(--space-6) var(--space-5) var(--space-5);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  border-radius: 28px;
+  gap: var(--space-4);
+  border-radius: calc(var(--radius-lg) + var(--space-3));
   background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--accent) 12%, var(--secondary)), var(--secondary) 70%);
 }
 
@@ -117,20 +126,20 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bj-label {
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   font-weight: 700;
 }
 
 .bj-label .bj-total {
-  padding: 1px 10px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--background);
 }
 
@@ -140,7 +149,7 @@
 
 .bj-note {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
@@ -149,27 +158,27 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   text-align: center;
 }
 
 .bj-status-text {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--font-6);
   font-weight: 700;
 }
 
 .bj-timer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bj-timer-track {
   width: 160px;
   height: 6px;
   overflow: hidden;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--background);
 }
 
@@ -186,7 +195,7 @@
 
 .bj-timer-text {
   min-width: 3ch;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -197,21 +206,21 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 10px;
-  font-size: 0.8rem;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--font-2);
 }
 
 .bj-shoe-track {
   position: relative;
   width: 140px;
   height: 6px;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: var(--background);
 }
 
 .bj-shoe-bar {
   height: 100%;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
   background: color-mix(in srgb, var(--text) 45%, transparent);
   transform-origin: left;
   transition: transform 0.3s ease;
@@ -219,7 +228,7 @@
 
 .bj-shoe-cut {
   position: absolute;
-  top: -3px;
+  top: calc(-1 * var(--space-0-5));
   width: 2px;
   height: 12px;
   background: var(--accent);
@@ -242,9 +251,9 @@
   width: var(--bj-card-w);
   height: var(--bj-card-h);
   box-sizing: border-box;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--bj-card-face);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px var(--shadow);
   color: var(--bj-card-black);
 }
 
@@ -258,27 +267,27 @@
 
 .bj-card-corner {
   position: absolute;
-  top: 5px;
-  left: 6px;
+  top: calc(var(--space-1) + var(--space-px));
+  left: var(--space-1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 800;
   line-height: 1;
 }
 
 .bj-card-pip {
   position: absolute;
-  right: 7px;
-  bottom: 5px;
-  font-size: 1.9rem;
+  right: calc(var(--space-1) + var(--space-px));
+  bottom: calc(var(--space-1) + var(--space-px));
+  font-size: calc(var(--font-5) * 1.9);
   line-height: 1;
 }
 
 .bj-card.is-back {
   border: 3px solid var(--bj-card-face);
-  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, #000) 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, var(--black)) 6px 12px);
 }
 
 .bj-card.is-new {
@@ -306,7 +315,7 @@
   box-sizing: border-box;
   border: 3px solid var(--bj-card-face);
   border-radius: inherit;
-  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, #000) 6px 12px);
+  background: repeating-linear-gradient(45deg, var(--accent) 0 6px, color-mix(in srgb, var(--accent) 70%, var(--black)) 6px 12px);
   opacity: 0;
   animation: bj-flip-cover 0.9s both;
 }
@@ -356,8 +365,8 @@
 @keyframes bj-tense-total {
   50% {
     transform: scale(1.12);
-    background: var(--bj-lose);
-    color: #fff;
+    background: var(--badge-red-solid);
+    color: var(--white);
   }
 }
 
@@ -367,15 +376,15 @@
   top: 42%;
   left: 50%;
   z-index: 3;
-  padding: 14px 32px;
+  padding: var(--space-3) var(--space-8);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  border-radius: 20px;
-  background: rgba(10, 12, 18, 0.82);
-  box-shadow: 0 0 0 2px #e8b931, 0 0 40px rgba(232, 185, 49, 0.55);
-  color: #fff;
+  gap: var(--space-0-5);
+  border-radius: var(--radius-lg);
+  background: var(--bj-banner-bg);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 40px rgba(232, 185, 49, 0.55);
+  color: var(--white);
   text-align: center;
   white-space: nowrap;
   pointer-events: none;
@@ -390,28 +399,28 @@
 }
 
 .bj-banner-title {
-  font-size: clamp(1.6rem, 6vw, 2.8rem);
+  font-size: clamp(var(--font-8), 6vw, calc(var(--font-5) * 2.8));
   font-weight: 900;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  background: linear-gradient(180deg, #fff6cf, #ffd23f 55%, #c98d0a);
+  background: linear-gradient(180deg, var(--bj-banner-light), var(--bj-banner-gold) 55%, var(--bj-banner-shadow));
   background-clip: text;
   color: transparent;
 }
 
 .bj-banner-amount {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 800;
-  color: #7dffb0;
+  color: var(--bj-banner-win);
   font-variant-numeric: tabular-nums;
 }
 
 .bj-banner.is-five {
-  box-shadow: 0 0 0 3px #ffd23f, 0 0 60px rgba(255, 210, 63, 0.8);
+  box-shadow: 0 0 0 3px var(--bj-banner-gold), 0 0 60px rgba(255, 210, 63, 0.8);
 }
 
 .bj-banner.is-sweep {
-  box-shadow: 0 0 0 2px #7dffb0, 0 0 44px rgba(125, 255, 176, 0.5);
+  box-shadow: 0 0 0 2px var(--bj-banner-win), 0 0 44px rgba(125, 255, 176, 0.5);
 }
 
 @keyframes bj-banner-in {
@@ -443,9 +452,9 @@
 /* An emote floating up from the player who sent it, a little to one side (--drift) */
 .bj-emote-bubble {
   position: absolute;
-  font-size: 2.1rem;
+  font-size: calc(var(--font-5) * 2.1);
   line-height: 1;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 3px 6px var(--shadow-strong));
   transform: translate(-50%, -50%);
   animation: bj-emote-float 2.6s ease-out forwards;
 }
@@ -473,19 +482,19 @@
 
 /* A tipped chip on its way to the dealer (moved by blackjackTable.js) */
 .bj-tip-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   position: absolute;
   width: 32px;
   height: 32px;
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  border: 3px dashed rgba(255, 255, 255, 0.8);
+  border: 3px dashed rgb(var(--white-rgb) / 80%);
   border-radius: 50%;
   background: var(--chip-color);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--chip-color);
-  color: #fff;
-  font-size: 0.65rem;
+  box-shadow: 0 3px 8px var(--shadow-strong), 0 0 0 2px var(--chip-color);
+  color: var(--white);
+  font-size: calc(var(--font-5) * 0.65);
   font-weight: 800;
   transform: translate(-50%, -50%);
 }
@@ -494,13 +503,13 @@
 .bj-dealer-thanks {
   position: absolute;
   max-width: min(280px, 80%);
-  padding: 6px 14px;
+  padding: var(--space-1) var(--space-3);
   overflow: hidden;
-  border-radius: 999px;
-  background: rgba(10, 12, 18, 0.85);
-  box-shadow: 0 0 0 2px #e8b931;
-  color: #fff;
-  font-size: 0.85rem;
+  border-radius: var(--radius-full);
+  background: var(--bj-thanks-bg);
+  box-shadow: 0 0 0 2px var(--gold);
+  color: var(--white);
+  font-size: var(--font-3);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -531,19 +540,19 @@
 
 /* What the dealer has been tipped at this table */
 .bj-tip-jar {
-  margin: -2px 0 0;
-  padding: 2px 12px;
+  margin: calc(-1 * var(--space-0-5)) 0 0;
+  padding: var(--space-0-5) var(--space-3);
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, #e8b931 22%, var(--background));
-  font-size: 0.8rem;
+  gap: var(--space-1);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--gold) 22%, var(--background));
+  font-size: var(--font-2);
   font-variant-numeric: tabular-nums;
 }
 
 .bj-tip-jar-label {
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -569,7 +578,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-3);
   list-style: none;
 }
 
@@ -577,15 +586,15 @@
   flex: 1 1 150px;
   max-width: 240px;
   min-height: 170px;
-  padding: 12px 8px;
+  padding: var(--space-3) var(--space-2);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
+  gap: var(--space-1);
   border: 2px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
 }
 
 .bj-seat.is-you {
@@ -607,7 +616,7 @@
 
 .bj-empty {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   opacity: 0.5;
 }
 
@@ -615,17 +624,17 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .bj-hand {
-  padding: 4px;
+  padding: var(--space-1);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
 }
 
 /* Which of a split player's hands is being played */
@@ -637,8 +646,8 @@
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  font-size: 0.85rem;
+  gap: var(--space-2);
+  font-size: var(--font-3);
 }
 
 .bj-total {
@@ -652,23 +661,23 @@
 
 .bj-hand-result {
   margin: 0;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--background);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
 .bj-hand.is-win .bj-hand-result,
 .bj-hand.is-blackjack .bj-hand-result {
-  background: var(--bj-win);
-  color: #fff;
+  background: var(--success-solid);
+  color: var(--white);
 }
 
 .bj-hand.is-lose .bj-hand-result,
 .bj-hand.is-bust .bj-hand-result {
-  background: var(--bj-lose);
-  color: #fff;
+  background: var(--badge-red-solid);
+  color: var(--white);
 }
 
 /* Until the next hand is dealt, the last one stays on the table, faded */
@@ -682,18 +691,18 @@
 
 .bj-seat-note {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 600;
   opacity: 0.85;
 }
 
 .bj-seat-bet {
   margin: 0;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.85rem;
+  padding: var(--space-0-5) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-3);
   font-weight: 700;
 }
 
@@ -703,8 +712,8 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 4px 6px;
-  font-size: 0.9rem;
+  gap: var(--space-1) var(--space-1);
+  font-size: var(--font-4);
   font-weight: 700;
 }
 
@@ -716,9 +725,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-2);
 }
 
 .bj-avatar img {
@@ -734,31 +743,28 @@
 }
 
 .bj-badge {
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: var(--space-px) var(--space-2);
+  border-radius: var(--radius-full);
   background: var(--background);
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .bj-badge.is-host {
-  background: var(--accent);
-  color: #fff;
+  background: var(--accent-solid);
+  color: var(--white);
 }
 
 /* What the player can do now */
 .bj-controls {
   min-height: 96px;
-  margin-top: 16px;
-  padding: 20px;
-  box-sizing: border-box;
+  margin-top: var(--space-4);
+  padding: var(--space-5);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-3);
 }
 
 .bj-message {
@@ -777,7 +783,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   text-align: center;
 }
 
@@ -787,20 +793,20 @@
 }
 
 .bj-bet-amount {
-  font-size: 1.3rem;
+  font-size: var(--font-7);
   font-variant-numeric: tabular-nums;
 }
 
 .bj-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
 
 .bj-bet-line .bj-hint {
   display: block;
-  margin-top: 2px;
+  margin-top: var(--space-0-5);
 }
 
 .bj-hint a {
@@ -812,31 +818,31 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .bj-chip {
-  --chip-color: var(--accent);
+  --chip-color: var(--accent-solid);
   width: 54px;
   height: 54px;
-  border: 4px dashed rgba(255, 255, 255, 0.8);
+  border: 4px dashed rgb(var(--white-rgb) / 80%);
   border-radius: 50%;
   background: var(--chip-color);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3), 0 0 0 3px var(--chip-color);
-  color: #fff;
+  box-shadow: 0 2px 6px var(--shadow), 0 0 0 3px var(--chip-color);
+  color: var(--white);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 800;
   cursor: pointer;
   transition: transform 0.1s ease;
 }
 
-.bj-chip-10 { --chip-color: #3a7bd5; }
-.bj-chip-50 { --chip-color: #2fa36b; }
+.bj-chip-10 { --chip-color: #3473cc; color: var(--white); }
+.bj-chip-50 { --chip-color: var(--success-solid); color: var(--white); }
 .bj-chip-100 { --chip-color: #2f3a4a; }
 .bj-chip-500 { --chip-color: #8e44ad; }
-.bj-chip-1000 { --chip-color: #f2711c; }
-.bj-chip-all-in { --chip-color: #c0392b; font-size: 0.7rem; line-height: 1; } /* the last few chips, all at once */
+.bj-chip-1000 { --chip-color: var(--accent-solid); color: var(--white); }
+.bj-chip-all-in { --chip-color: #c0392b; font-size: var(--font-1); line-height: 1; } /* the last few chips, all at once */
 
 .bj-chip:hover:not(:disabled) {
   transform: translateY(-2px);
@@ -844,7 +850,7 @@
 
 .bj-chip:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 5px;
+  outline-offset: calc(var(--space-1) + var(--space-px));
 }
 
 .bj-chip:disabled {
@@ -856,18 +862,18 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 /* The emotes and the tips, under whatever the player can do now */
 .bj-social {
   width: 100%;
-  padding-top: 12px;
+  padding-top: var(--space-3);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 10px 24px;
+  gap: var(--space-2) var(--space-6);
   border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
@@ -875,7 +881,7 @@
 .bj-tips {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bj-emote {
@@ -885,7 +891,7 @@
   border: none;
   border-radius: 50%;
   background: var(--background);
-  font-size: 1.35rem;
+  font-size: calc(var(--font-5) * 1.35);
   line-height: 1;
   cursor: pointer;
   transition: transform 0.1s ease, opacity 0.2s;
@@ -897,7 +903,7 @@
 
 .bj-emote:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Just sent one: the next one has to wait a moment */
@@ -908,7 +914,7 @@
 }
 
 .bj-tips-label {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 600;
   opacity: 0.75;
 }
@@ -917,8 +923,8 @@
   width: 38px;
   height: 38px;
   border-width: 3px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 0 0 2px var(--chip-color);
-  font-size: 0.72rem;
+  box-shadow: 0 2px 4px var(--shadow), 0 0 0 2px var(--chip-color);
+  font-size: var(--font-1);
 }
 
 .bj-moves {
@@ -926,38 +932,37 @@
   max-width: 560px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .bj-move {
-  padding: 14px 8px;
+  padding: var(--space-3) var(--space-2);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-0-5);
   border: 2px solid transparent;
-  border-radius: 12px;
-  background: var(--accent);
-  color: #fff;
+  border-radius: var(--radius-md);
+  background: var(--accent-solid);
+  color: var(--white);
   font: inherit;
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   font-weight: 700;
   cursor: pointer;
 }
 
 .bj-move kbd {
   font: inherit;
-  font-size: 0.7rem;
-  opacity: 0.75;
+  font-size: var(--font-1);
 }
 
 .bj-move:hover:not(:disabled) {
-  filter: brightness(1.08);
+  background: var(--accent-solid-hover);
 }
 
 .bj-move:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .bj-move:disabled {
@@ -975,7 +980,7 @@
 }
 
 .bj-rules {
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 
 .bj-rules summary {
@@ -984,31 +989,27 @@
 }
 
 .bj-rules .casino-rule-list {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 .bj-dialog {
-  width: min(420px, calc(100vw - 32px));
-  padding: 24px;
-  box-sizing: border-box;
+  width: min(420px, calc(100vw - var(--space-8)));
   border: none;
-  border-radius: var(--radius);
-  background: var(--secondary);
   color: var(--text);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 16px 48px var(--shadow-strong);
 }
 
 .bj-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--scrim);
 }
 
 .bj-dialog h2 {
-  margin: 0 0 8px;
-  font-size: 1.2rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-7);
 }
 
 .bj-dialog p {
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-5);
   line-height: 1.5;
   opacity: 0.85;
 }
@@ -1020,7 +1021,7 @@
 .bj-invite[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .bj-invite p {
@@ -1029,25 +1030,25 @@
 
 .bj-invite-list {
   max-height: min(320px, 45dvh);
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .bj-invite-user {
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
-.bj-invite-user .casino-btn {
+.bj-invite-user .btn {
   flex: none;
-  padding: 6px 12px;
-  font-size: 0.9rem;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-4);
 }
 
 .bj-invite .bj-hint:empty {
@@ -1058,11 +1059,11 @@
   .bj {
     --bj-card-w: 48px;
     --bj-card-h: 68px;
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .bj-title {
-    font-size: 1.3rem;
+    font-size: var(--font-7);
   }
 
   .bj-header {
@@ -1075,21 +1076,21 @@
 
   .bj-table {
     min-height: 0;
-    padding: 16px 8px;
-    border-radius: var(--radius);
+    padding: var(--space-4) var(--space-2);
+    border-radius: var(--radius-lg);
   }
 
   /* Your seat first and full width, the others two by two with smaller cards, the empty ones left out */
   .bj-seats {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: var(--space-2);
   }
 
   .bj-seat {
     max-width: none;
     min-height: 0;
-    padding: 8px 4px;
+    padding: var(--space-2) var(--space-1);
   }
 
   .bj-seat.is-you {
@@ -1103,11 +1104,11 @@
   }
 
   .bj-seat:not(.is-you) .bj-card-corner {
-    font-size: 0.75rem;
+    font-size: var(--font-1);
   }
 
   .bj-seat:not(.is-you) .bj-card-pip {
-    font-size: 1.1rem;
+    font-size: var(--font-6);
   }
 
   .bj-seat.is-empty {
@@ -1115,34 +1116,34 @@
   }
 
   .bj-card-corner {
-    top: 4px;
-    left: 4px;
-    font-size: 0.85rem;
+    top: var(--space-1);
+    left: var(--space-1);
+    font-size: var(--font-3);
   }
 
   .bj-card-pip {
-    right: 5px;
-    bottom: 4px;
-    font-size: 1.4rem;
+    right: calc(var(--space-1) + var(--space-px));
+    bottom: var(--space-1);
+    font-size: var(--font-8);
   }
 
   .bj-controls {
-    padding: 16px 12px;
+    padding: var(--space-4) var(--space-3);
   }
 
   .bj-chip {
     width: 46px;
     height: 46px;
-    font-size: 0.8rem;
+    font-size: var(--font-2);
   }
 
   .bj-moves {
-    gap: 6px;
+    gap: var(--space-1);
   }
 
   .bj-move {
-    padding: 12px 4px;
-    font-size: 0.95rem;
+    padding: var(--space-3) var(--space-1);
+    font-size: var(--font-5);
   }
 }
 

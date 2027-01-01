@@ -34,7 +34,7 @@
                     copy.alt = shown.alt;
                 }
                 viewerPicture.replaceChildren(copy);
-                viewer.setAttribute('aria-label', link.getAttribute('aria-label').replace(/^View /, ''));
+                viewer.setAttribute('aria-label', link.getAttribute('aria-label').replace(/^(View|Vis) /, ''));
                 viewer.showModal();
             });
         }

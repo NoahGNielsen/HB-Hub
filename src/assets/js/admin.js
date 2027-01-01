@@ -1,4 +1,5 @@
-// Admin panel (admin/user.php, admin/person.php, admin/chat.php, admin/banned.php, admin/feedback.php and admin/announcements.php): before any of its forms is sent,
+// Admin panel (admin/user.php, admin/person.php, admin/chat.php, admin/banned.php, admin/feedback.php, admin/announcements.php, the lists, and
+// the Overview's Mark everything as seen): before any of its forms is sent,
 // a popup asks "are you sure?" (the button's or the form's data-confirm, like "Ban Name?", or the button's own text) and lets the admin type
 // a reason, which is sent along as the form's `reason` field and kept in the admin log with the action (adminLog.php).
 // When the form bans a user's banner picture (admin/user.php, data-banner-check), a PNG check copy of it goes along too.
@@ -6,6 +7,8 @@
 // which has to be filled in and is sent as `reply`. Those forms are hidden until this shows them, as they need the popup.
 // On admin/person.php the buttons that wouldn't change any ticked account are greyed out,
 // and the chat's Background card shows the gradient as it's picked. On admin/crashes.php, Copy everything copies a crash report. (The pictures in the lists load two at a time, from pictureQueue.js.)
+// A form with data-warning shows that text in the popup too (deleting a feedback folder that isn't empty), and one with
+// data-no-reason is sent without the popup.
 // Without JS the forms are sent straight away with no reason and there's no preview.
 (() => {
     const main = document.querySelector('main.admin');
@@ -13,24 +16,27 @@
 
     // Inside main, so it gets the settings page's fields and buttons (settings.css)
     const dialog = document.createElement('dialog');
-    dialog.className = 'admin-reason';
+    dialog.className = 'card admin-reason';
     dialog.setAttribute('aria-labelledby', 'admin-reason-title');
+    dialog.setAttribute('aria-describedby', 'admin-reason-warning');
     dialog.innerHTML = `
         <form class="admin-reason-form" method="dialog">
             <h2 class="admin-reason-title" id="admin-reason-title"></h2>
+            <p class="admin-reason-warning" id="admin-reason-warning"></p>
             <div class="settings-field">
                 <label class="settings-label" for="admin-reason-text"><span data-reason-label></span> <span class="settings-optional">(optional)</span></label>
-                <textarea id="admin-reason-text" rows="3" maxlength="500" aria-describedby="admin-reason-hint"></textarea>
+                <textarea class="input input-compact" id="admin-reason-text" rows="3" maxlength="500" aria-describedby="admin-reason-hint"></textarea>
                 <p class="settings-hint" id="admin-reason-hint"></p>
             </div>
             <div class="settings-actions">
-                <button type="button" class="settings-btn" data-reason-cancel>Cancel</button>
-                <button type="submit" class="settings-btn" data-reason-ok></button>
+                <button type="button" class="btn btn-compact btn-secondary" data-reason-cancel>Cancel</button>
+                <button type="submit" class="btn btn-compact btn-secondary" data-reason-ok></button>
             </div>
         </form>`;
     main.append(dialog);
     const title = dialog.querySelector('.admin-reason-title');
     const text = dialog.querySelector('textarea');
+    const warning = dialog.querySelector('.admin-reason-warning');
     const ok = dialog.querySelector('[data-reason-ok]');
     const fieldLabel = dialog.querySelector('[data-reason-label]');
     const optional = dialog.querySelector('.settings-optional');
@@ -43,7 +49,7 @@
     // Capture, so it runs before anything else listening for the form being sent
     document.addEventListener('submit', (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || form.method !== 'post' || !main.contains(form) || form.dataset.reasonGiven === '1') return;
+        if (!(form instanceof HTMLFormElement) || form.method !== 'post' || !main.contains(form) || form.dataset.reasonGiven === '1' || 'noReason' in form.dataset) return;
         event.preventDefault();
 
         const submitter = event.submitter instanceof HTMLButtonElement ? event.submitter : null;
@@ -64,10 +70,12 @@
             hint.textContent = 'Why you\'re doing it. It\'s saved in the admin log with what you did.';
             ok.textContent = label;
         }
+        warning.textContent = form.dataset.warning ?? '';
+        warning.hidden = !form.dataset.warning;
         optional.hidden = isReply;
         text.required = isReply;
-        const isDanger = submitter?.classList.contains('settings-btn-danger') ?? false;
-        ok.className = `settings-btn ${isDanger ? 'settings-btn-danger settings-btn-solid' : 'settings-btn-primary'}`;
+        const isDanger = submitter?.classList.contains('btn-danger') ?? false;
+        ok.className = `btn btn-compact ${isDanger ? 'btn-danger' : 'btn-primary'}`;
         text.value = '';
         dialog.showModal();
         text.focus();

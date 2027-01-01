@@ -83,8 +83,17 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     # 'wasm-unsafe-eval' lets the chat run the JPEG XL codec (WebAssembly, assets/js/vendor/jxl/) - it only allows
     # compiling WebAssembly, not eval() or inline scripts.
     # blob: lets the chat show a picture that's still being sent from the user's own device (a local object URL).
+    # A page that sends its own policy keeps it: the frontpage's also allows its inline CSS, by its hash
+    # (assets/php/inlineStyles.php, which has a copy of this policy, so a change here goes there too).
     Header always set X-XSS-Protection "0"
-    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://*.giphy.com; script-src 'self' 'wasm-unsafe-eval' 'report-sample'; style-src 'self' 'report-sample'; font-src 'self';"
+    Header always set Content-Security-Policy "default-src 'self'; img-src 'self' data: blob: https://*.giphy.com; script-src 'self' 'wasm-unsafe-eval' 'report-sample'; style-src 'self' 'report-sample'; font-src 'self';" "expr=-z resp('Content-Security-Policy')"
+
+    # The sitemaps have a policy of their own: browsers show an XML file with a built-in stylesheet, which counts as an
+    # inline one, so the policy above left them as one big lump of text. Nothing else in them can load or run.
+    # sitemap-profiles.xml is made by PHP, which sends the same policy itself (otherPages/sitemapProfiles.php).
+    <FilesMatch "^sitemap(-pages)?\.xml$">
+        Header always set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'"
+    </FilesMatch>
 
     # The test sites (dev.noahgajnielsen.dk from the dev branch, dev2.noahgajnielsen.dk from farming-game; the same list
     # as in assets/php/devSite.php) must never show up in search engines, so every answer from them (pages, pictures,
@@ -106,8 +115,8 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
         Header set Cache-Control "max-age=7776000, public"
     </FilesMatch>
 
-    # Dynamic Pages (HTML/PHP), robots.txt, llms.txt and the sitemap: Force browser to revalidate with 304 checks every time
-    <FilesMatch "^(?!(avatar|banner|icon|bannedPicture)\.php$)(.*\.(html|htm|php)|robots\.txt|llms\.txt|sitemap\.xml)$">
+    # Dynamic Pages (HTML/PHP), robots.txt, llms.txt and the sitemaps: Force browser to revalidate with 304 checks every time
+    <FilesMatch "^(?!(avatar|banner|icon|bannedPicture)\.php$)(.*\.(html|htm|php)|robots\.txt|llms\.txt|sitemap(-pages)?\.xml)$">
         Header set Cache-Control "no-cache"
     </FilesMatch>
 </IfModule>
@@ -210,6 +219,8 @@ ErrorDocument 504 /assets/php/statusCodesPages/504.php
     RewriteRule ^nav-updates$ otherPages/navUpdates.php [L]
     RewriteRule ^watchdog$ otherPages/watchdog.php [L]
     RewriteRule ^device-check$ otherPages/deviceCheck.php [L]
+    # The sitemap of everyone's public profile, made from the database (sitemap.xml points at it)
+    RewriteRule ^sitemap-profiles\.xml$ otherPages/sitemapProfiles.php [L]
     RewriteRule ^(login|onboarding|discord)$ userMgmt/$1.php [L]
 
     # Without the slash Apache would add it itself, to the folder's real name, so it's added here first.

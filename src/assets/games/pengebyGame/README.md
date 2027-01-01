@@ -3,7 +3,7 @@
 This folder is the game behind `games/pengeby/`: the original Danish **Pengeby** from Danske Bank, the browser game
 where kids make a character, earn coins doing jobs around town and learn to spend and save them (pengeby.dk, built by
 Zupa and tekstur, about 2019: `game.js` says version 1.3, PixiJS 5.2.0). Pengeby and all of its art, sound and code
-belong to Danske Bank; HB Hub hosts this copy so the game can still be played, and changes none of its code.
+belong to Danske Bank; HB Hub hosts this copy so the game can still be played, and changes none of the game's own code.
 
 `games/pengeby/play.php` is the page the game runs in (pengeby.dk's `index.html`, rewritten for HB Hub's CSP), shown in
 an iframe on `games/pengeby/`. It sets `<base href="/assets/games/pengebyGame/">`, because the game asks for its files with
@@ -30,7 +30,7 @@ addresses relative to the page.
 
 ## What HB Hub changed
 
-None of the game's code. Only:
+None of the game's own code. Only:
 
 - `wp-content/themes/pengeby2018/img/dk/sign.png`, `bubble.png` and `gotogame.png`: the archive's were other
   countries' (the sign said "RAHAMAA", the bubble and the play button were in Estonian), so HB Hub drew Danish ones on
@@ -52,6 +52,9 @@ None of the game's code. Only:
 - PixiJS draws without a graphics card too: `pengebyFrame.js` sets its `FAIL_IF_MAJOR_PERFORMANCE_CAVEAT` setting to
   false before the game starts. It's true by default, which stopped the game on an empty blue screen in browsers with
   graphics acceleration off. With no WebGL at all the game isn't started, and the page says why.
+- Two lines of PixiJS (`pixi.js`, in the URL polyfill's `Url.prototype.format()`), which GitHub's code scanning flagged
+  (`js/incomplete-sanitization`): every `#` in an address's query is escaped, and every `%3A` in its `user:password` part
+  is turned back into `:`, not just the first. Do it again if the file is replaced.
 
 ## What's missing
 

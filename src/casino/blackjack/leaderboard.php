@@ -96,7 +96,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard">
-        <a class="casino-back" href="/casino/blackjack/">&larr; Blackjack</a>
+        <a class="casino-back" href="/casino/blackjack/"><?= hbHubIcon('arrow-left') ?> Blackjack</a>
         <h1>Blackjack leaderboard</h1>
         <p class="casino-intro">
             Wins count blackjacks too. A hand you split counts once: won, lost or a draw by the chips it made overall.
@@ -104,7 +104,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             Everyone's chips are on the <a href="/casino/leaderboard">casino leaderboard</a>.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has played a hand yet. <a href="/casino/blackjack/">Be the first!</a></p>
             <?php else: ?>
@@ -116,7 +116,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>

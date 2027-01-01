@@ -17,7 +17,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">503</p>
         <h1><?= $siteMaintenance ? 'Lukket for vedligeholdelse' : 'Tjenesten er utilgængelig' ?></h1>
         <p class="status-message"><?= htmlspecialchars($siteMaintenance ? $siteConfig['site_maintenance_message'] : 'Siden er midlertidigt utilgængelig. Prøv igen senere.') ?></p>

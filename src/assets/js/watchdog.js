@@ -24,7 +24,7 @@
 // - 'csp': something the Content-Security-Policy blocked (securitypolicyviolation), with the directive.
 // Left out: browser extensions' own errors (chrome-extension:// and the like, and Safari's user scripts, whose file is
 // just "user-script"), fonts from other sites that the CSP blocked (ours are all self-hosted, so those come from
-// extensions too), inline styles the CSP blocked that weren't in one of our own files (the site has none, so they're
+// extensions too), inline styles the CSP blocked that weren't in one of our own files (the frontpage's is allowed, so they're
 // ad blockers' and cookie banners' from extensions, like "#didomi-popup"), what apps' built-in browsers put on every
 // page (IGNORED_HOSTS: Facebook's and Instagram's pcm.js), the trackers built into Slope's game that the CSP blocks on
 // purpose (IGNORED_HOSTS too, for every kind of error), cross-origin scripts' "Script error."
@@ -376,7 +376,7 @@
         if (isIgnored(blocked)) return;
         if (blocked !== null) cspBlocked.add(blocked);
         const directive = event.effectiveDirective || event.violatedDirective;
-        // The site has no inline styles, so one the CSP blocked that wasn't in one of our own files (no file, or another
+        // The frontpage's inline style is allowed by its hash, so one the CSP blocked that wasn't in one of our own files (no file, or another
         // site's) was put there by an extension (ad blockers' hiding rules, cookie banners like "#didomi-popup")
         const ownFile = addressOf(event.sourceFile);
         if (!isAddress && directive?.startsWith('style-src') && (ownFile === null || /^https?:/i.test(ownFile))) return;
@@ -385,7 +385,7 @@
         // a sourceFile for isExtension() to catch. If our own code ever linked an outside font, its stylesheet would still
         // show up here as style-src.
         if (directive === 'font-src' && isAddress && /^https?:\/\//i.test(blocked ?? '')) return;
-        // The site has no inline styles or scripts, so a blocked one was put there by something else. The CSP has
+        // The site has no inline scripts, and its one inline style is allowed, so a blocked one was put there by something else. The CSP has
         // 'report-sample', so the browser gives its first 40 characters (event.sample), which usually says what did it
         // (".darkreader ...", a translator's class names)
         const sample = typeof event.sample === 'string' && event.sample.trim() !== '' ? ': ' + event.sample : '';

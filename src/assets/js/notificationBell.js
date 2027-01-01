@@ -15,7 +15,7 @@
     function showUnread(unread) {
         count.hidden = unread === 0;
         count.textContent = unread > 9 ? '9+' : String(unread);
-        icon.src = '/assets/images/icons/' + (unread > 0 ? 'notification.png' : 'no-notification.png');
+        icon.src = '/assets/images/icons/' + (unread > 0 ? 'bell-ring.svg' : 'bell.svg');
         bell.setAttribute('aria-label', 'Notifications' + (unread > 0 ? ' (' + unread + ' new)' : ''));
     }
 

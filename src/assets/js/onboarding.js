@@ -347,5 +347,6 @@
     else scheduleNameCheck();
     if (description) checkDescription();
     updatePassword();
-    showStep(Math.min(Math.max(Number(form.dataset.startStep) || 1, 1), steps.length) - 1);
+    // Leave the first Tab for the skip link. Only move focus when changing steps.
+    showStep(Math.min(Math.max(Number(form.dataset.startStep) || 1, 1), steps.length) - 1, false);
 })();

@@ -321,7 +321,7 @@
         // in view until then)
         const hasTimer = hbHubEffects.level === 'maxPerformance';
         const box = document.createElement('div');
-        box.className = 'toast';
+        box.className = 'card toast';
         box.setAttribute('role', 'status');
         box.append(make('p', '', 'toast-message'));
         const done = () => {

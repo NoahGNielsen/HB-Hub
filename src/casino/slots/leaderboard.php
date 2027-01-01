@@ -100,7 +100,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard">
-        <a class="casino-back" href="/casino/slots/">&larr; Slots</a>
+        <a class="casino-back" href="/casino/slots/"><?= hbHubIcon('arrow-left') ?> Slots</a>
         <h1>Slots leaderboard</h1>
         <p class="casino-intro">
             A spin is a win when it paid back more than its bet, and a loss when it paid back less.
@@ -108,7 +108,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
             Everyone's chips are on the <a href="/casino/leaderboard">casino leaderboard</a>.
         </p>
 
-        <section class="casino-card casino-board" aria-label="Leaderboard">
+        <section class="card card-game casino-board" aria-label="Leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has spun yet. <a href="/casino/slots/">Be the first!</a></p>
             <?php else: ?>
@@ -120,7 +120,7 @@ function leaderboardSortUrl(string $column, string $sort, string $dir): string
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>

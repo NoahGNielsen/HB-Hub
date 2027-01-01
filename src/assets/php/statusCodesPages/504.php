@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">504</p>
         <h1>Serveren svarede ikke i tide</h1>
         <p class="status-message">Serveren var for længe om at svare. Prøv igen senere.</p>

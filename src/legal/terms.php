@@ -35,7 +35,7 @@ function termsNumber(int $number): string
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page" aria-labelledby="terms-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
@@ -132,6 +132,14 @@ function termsNumber(int $number): string
                                 sider (se <a href="#behave">Adfærd</a>), et navn må ikke være en e-mailadresse, og et brugernavn skal være på mindst 3 tegn.
                             </li>
                             <li>
+                                <strong>Din profil er offentlig som standard.</strong> Den kan ses uden en konto og findes via
+                                søgemaskiner, men uden din klasse, dit Discord-brugernavn, og hvornår du sidst var online. Du kan
+                                skjule den for søgemaskiner eller kræve login under <strong>Profile visibility</strong> i dine
+                                <a href="/settings#visibility">indstillinger</a>, og det kan side-admins også gøre for dig. Profiler
+                                fra udelukkede, spøgelsesudelukkede og slettede konti skjules altid for søgemaskiner. Se
+                                <a href="/legal/privacy#public-profile">privatlivspolitikken</a>.
+                            </li>
+                            <li>
                                 <strong>Sikkerhed.</strong> Du er ansvarlig for det, du gør på din konto, og for at passe på adgangen til den. Del ikke din adgangskode,
                                 og lad ikke andre bruge, købe eller overtage kontoen. Vi anbefaler, at du slår totrinslogin til under
                                 <a href="/settings">indstillinger</a>. Har du mistanke om, at andre har adgang til din konto, skal du
@@ -176,7 +184,7 @@ function termsNumber(int $number): string
                         </p>
                         <p>
                             For at siden kan virke, giver du HB Hub en gratis og ikke-eksklusiv ret til at opbevare, kopiere og
-                            vise indholdet for de modtagere, det er tiltænkt, og til at komprimere eller konvertere det, så det
+                            vise indholdet for de modtagere, det er tiltænkt (for din profil alle på internettet, medmindre du har valgt andet), og til at komprimere eller konvertere det, så det
                             fylder mindre og kan vises i chatten (fx billeder til JPEG XL, videoer til WebM og andre filer til zip).
                             Retten gælder kun til at drive HB Hub, ikke til at sælge dit indhold eller bruge det i reklamer. Den
                             ophører, når indholdet slettes. Det, der bevares, når du sletter din konto, fx dine beskeder i andres
@@ -400,7 +408,8 @@ function termsNumber(int $number): string
                             <li>blokere Casino og Spil for kontoen. En sådan blokering kan kun ophæves af en admin,</li>
                             <li>
                                 spøgelsesudelukke kontoen midlertidigt eller permanent uden at give besked. Chatten virker normalt for
-                                personen, men alt, hvad de gør i den, er kun synligt for dem selv og side-admins. Nye konti (op til 3
+                                personen, men alt, hvad de gør i den, er kun synligt for dem selv og side-admins, og profilen
+                                skjules for søgemaskiner. Nye konti (op til 3
                                 dage gamle), der oprettes eller bruges i samme browser, spøgelsesudelukkes også,
                             </li>
                             <li>udelukke kontoen midlertidigt eller permanent. Udelukkelsen omfatter også den browser, kontoen er brugt i, og som regel kontoens profilbillede og evt. bannerbillede,</li>

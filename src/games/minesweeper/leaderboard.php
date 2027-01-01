@@ -107,7 +107,7 @@ function leaderboardSortUrl(string $sizeKey, string $column, string $sort, strin
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <main class="casino casino-leaderboard games">
-        <a class="casino-back" href="/games/minesweeper/">&larr; Minesweeper</a>
+        <a class="casino-back" href="/games/minesweeper/"><?= hbHubIcon('arrow-left') ?> Minesweeper</a>
         <h1>Minesweeper leaderboard</h1>
         <p class="casino-intro">
             Easy, Medium and Hard have a leaderboard each, of everyone who has won there. A time is from your first click
@@ -118,12 +118,12 @@ function leaderboardSortUrl(string $sizeKey, string $column, string $sort, strin
 
         <nav class="casino-board-links" aria-label="Difficulty">
             <?php foreach (HBHUB_MINESWEEPER_SIZES as $info): ?>
-                <a class="casino-btn<?= $info['key'] === $sizeKey ? ' casino-btn-primary' : '' ?>"
+                <a class="btn btn-compact btn-game <?= $info['key'] === $sizeKey ? 'btn-primary' : 'btn-secondary' ?>"
                    href="?<?= htmlspecialchars(http_build_query(['size' => $info['key'], 'sort' => $sort, 'dir' => $dir])) ?>"<?= $info['key'] === $sizeKey ? ' aria-current="page"' : '' ?>><?= $info['name'] ?></a>
             <?php endforeach; ?>
         </nav>
 
-        <section class="casino-card casino-board" aria-label="<?= $sizeName ?> leaderboard">
+        <section class="card card-game casino-board" aria-label="<?= $sizeName ?> leaderboard">
             <?php if ($rows === []): ?>
                 <p class="casino-hint">Nobody has won on <?= $sizeName ?> yet. <a href="/games/minesweeper/">Be the first!</a></p>
             <?php else: ?>
@@ -135,7 +135,7 @@ function leaderboardSortUrl(string $sizeKey, string $column, string $sort, strin
                                 <?php foreach (LEADERBOARD_COLUMNS as $column => [$heading]): ?>
                                     <th scope="col"<?= $column === $sort ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '' ?>>
                                         <a class="casino-sort<?= $column === $sort ? ' is-active' : '' ?>" href="<?= htmlspecialchars(leaderboardSortUrl($sizeKey, $column, $sort, $dir)) ?>">
-                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? ($dir === 'asc' ? '↑' : '↓') : '' ?></span>
+                                            <?= $heading ?><span class="casino-sort-arrow" aria-hidden="true"><?= $column === $sort ? hbHubIcon($dir === 'asc' ? 'arrow-up' : 'arrow-down') : '' ?></span>
                                         </a>
                                     </th>
                                 <?php endforeach; ?>

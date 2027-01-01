@@ -13,7 +13,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php'; // only for hbHubLegalDanishDate()
 
-const HBHUB_DO_NOT_SELL_UPDATED = '18 November 2026';
+const HBHUB_DO_NOT_SELL_UPDATED = '31 December 2026';
 
 // Global Privacy Control: browsers with it turned on send "Sec-GPC: 1" on every request
 $doNotSellHasGpc = trim($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
@@ -30,7 +30,7 @@ $doNotSellHasGpc = trim($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
 <body class="home-body">
     <?php $homeNavSectionBase = '/'; include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/homeNav.php'; ?>
 
-    <main>
+    <main id="main-content" tabindex="-1">
         <article class="legal-page" aria-labelledby="do-not-sell-title">
             <header class="legal-hero">
                 <div class="legal-hero-inner">
@@ -89,6 +89,12 @@ $doNotSellHasGpc = trim($_SERVER['HTTP_SEC_GPC'] ?? '') === '1';
                             <li>slår <strong>Error reports</strong> og <strong>Anonymous usage statistics</strong> (fejlrapporter og optælling af sidevisninger) fra som standard, hvis du opretter din konto med Global Privacy Control slået til i din browser (se <a href="/legal/privacy#gpc">privatlivspolitikken</a>),</li>
                             <li>giver ikke dine beskeder, din profil eller din spilhistorik til andre virksomheder til deres egne formål.</li>
                         </ul>
+                        <p>
+                            Din profil er dog offentlig som standard, så søgemaskiner som Google kan læse og vise den ligesom enhver
+                            anden offentlig side. De får intet andet end det, alle kan se, og HB Hub får ingen betaling for det. Du kan
+                            slå det fra under <strong>Profile visibility</strong> i dine <a href="/settings#visibility">indstillinger</a>
+                            (se <a href="/legal/privacy#public-profile">privatlivspolitikken</a>).
+                        </p>
                         <p>
                             Skulle det ændre sig, opdateres denne side og <a href="/legal/privacy">privatlivspolitikken</a> først,
                             og du får mulighed for at sige nej.

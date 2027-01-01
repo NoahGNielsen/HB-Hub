@@ -2019,13 +2019,13 @@ function chatPinItem(array $openChat, int $userId, array $pin): void
                                 <p class="chat-pin-text<?= $isLabel ? ' is-deleted' : '' ?>"><?= htmlspecialchars($preview) ?></p>
                                 <span class="chat-pin-bottom">
                                     <span class="chat-pin-by">Pinned by <?= htmlspecialchars($pinnedByName) ?> &middot; <?= chatMessageTime($pin['messagePinnedTimestamp']) ?></span>
-                                    <a class="chat-btn" href="#message-<?= $messageId ?>" data-pin-jump="<?= $messageId ?>">Jump</a>
+                                    <a class="btn btn-compact btn-secondary" href="#message-<?= $messageId ?>" data-pin-jump="<?= $messageId ?>">Jump</a>
                                     <?php if ($canUnpin): ?>
                                         <form action="/chat/" method="post">
                                             <input type="hidden" name="action" value="unpin">
                                             <input type="hidden" name="chat" value="<?= (int) $openChat['chatId'] ?>">
                                             <input type="hidden" name="pins" value="1">
-                                            <button type="submit" class="chat-btn is-danger" name="message" value="<?= $messageId ?>">Unpin</button>
+                                            <button type="submit" class="btn btn-compact btn-secondary is-danger" name="message" value="<?= $messageId ?>">Unpin</button>
                                         </form>
                                     <?php endif; ?>
                                 </span>
@@ -2102,10 +2102,10 @@ function chatRequestItem(array $request): void
                                 </span>
                                 <form class="chat-request-answer" action="/chat/" method="post">
                                     <input type="hidden" name="chat" value="<?= $request['chatId'] ?>">
-                                    <button type="submit" class="chat-btn is-danger" name="action" value="block"
+                                    <button type="submit" class="btn btn-compact btn-secondary is-danger" name="action" value="block"
                                             title="Decline, and stop <?= $isGroup ? 'whoever added you' : 'them' ?> sending you new requests">Block</button>
-                                    <button type="submit" class="chat-btn" name="action" value="decline">Decline</button>
-                                    <button type="submit" class="chat-new-btn" name="action" value="accept">Accept</button>
+                                    <button type="submit" class="btn btn-compact btn-secondary" name="action" value="decline">Decline</button>
+                                    <button type="submit" class="btn btn-compact btn-primary" name="action" value="accept">Accept</button>
                                 </form>
                             </li>
     <?php
@@ -2424,25 +2424,25 @@ if ($isPoll) {
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
     <!-- data-jxl-worker: the script that turns pictures into JPEG XL, and draws JPEG XL ones in browsers that can't (chat.js).
          data-video-worker: the one that turns videos into WebM + VP9 before they're sent. -->
-    <main class="chat<?= $openChat !== null ? ' has-open-chat' : '' ?>"
+    <main id="main-content" tabindex="-1" class="chat<?= $openChat !== null ? ' has-open-chat' : '' ?>"
           data-jxl-worker="/assets/js/chatJxlWorker.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/chatJxlWorker.js') ?>"
           data-video-worker="/assets/js/chatVideoWorker.js?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/js/chatVideoWorker.js') ?>">
         <h1 class="chat-visually-hidden">Chat</h1>
 
         <!-- Left: search, new chat and every chat the user is in -->
-        <aside class="chat-sidebar" aria-label="Your chats">
+        <aside class="card chat-sidebar" aria-label="Your chats">
             <form class="chat-search" action="/chat/" method="get" role="search">
                 <label class="chat-visually-hidden" for="chat-search">Search chats</label>
-                <input type="search" id="chat-search" name="q" placeholder="Search chats" autocomplete="off"
+                <input class="input input-compact input-solid" type="search" id="chat-search" name="q" placeholder="Search chats" autocomplete="off"
                        value="<?= htmlspecialchars($chatSearch) ?>">
             </form>
 
             <div class="chat-actions">
-                <button type="button" class="chat-new-btn" data-new-chat-open>New chat</button>
+                <button type="button" class="btn btn-compact btn-primary" data-new-chat-open>New chat</button>
                 <!-- Hidden while there are no message requests, chat.js polling shows it when one comes in -->
-                <button type="button" class="chat-requests-btn" data-requests-open
+                <button type="button" class="btn btn-compact btn-icon btn-secondary" data-requests-open
                         aria-label="Message requests (<?= count($chatRequests) ?>)" title="Message requests"<?= $chatRequests === [] ? ' hidden' : '' ?>>
-                    <img src="/assets/images/icons/notification.png" alt="">
+                    <img src="/assets/images/icons/bell-ring.svg" alt="">
                     <span class="chat-requests-count" aria-hidden="true" data-requests-count><?= count($chatRequests) > 9 ? '9+' : count($chatRequests) ?></span>
                 </button>
             </div>
@@ -2465,21 +2465,21 @@ if ($isPoll) {
                     <span class="chat-me-name"><?= htmlspecialchars($hbHubUser['userName']) ?></span>
                 </a>
                 <a class="chat-me-settings" href="/settings" aria-label="Settings" title="Settings">
-                    <img src="/assets/images/icons/settings.png" alt="">
+                    <img src="/assets/images/icons/settings.svg" alt="">
                 </a>
             </div>
         </aside>
 
         <!-- Right: the open chat -->
-        <section class="chat-window" aria-label="<?= $openChat !== null ? htmlspecialchars($openChat['chatTitle']) : 'No chat open' ?>">
+        <section class="card card-flush chat-window" aria-label="<?= $openChat !== null ? htmlspecialchars($openChat['chatTitle']) : 'No chat open' ?>">
             <?php if ($openChat === null): ?>
                 <div class="chat-placeholder">
-                    <img class="chat-placeholder-icon" src="/assets/images/icons/chat.png" alt="">
+                    <img class="chat-placeholder-icon" src="/assets/images/icons/chat.svg" alt="">
                     <p>Pick a chat on the left, or start a new one.</p>
                 </div>
             <?php else: ?>
                 <header class="chat-window-header">
-                    <a class="chat-back" href="/chat/" aria-label="Back to chats">&larr;</a>
+                    <a class="chat-back" href="/chat/" aria-label="Back to chats"><?= hbHubIcon('arrow-left') ?></a>
                     <?php if ($openChat['dmUserId'] !== null && !$openChat['dmUserBanned']): ?>
                         <!-- In a DM the picture and name both go to the other person's profile -->
                         <a class="chat-profile-link chat-window-profile" href="<?= htmlspecialchars(hbHubProfileUrl((int) $openChat['dmUserId'])) ?>" title="View profile">
@@ -2497,7 +2497,7 @@ if ($isPoll) {
                             <input type="hidden" name="chat" value="<?= $openChat['chatId'] ?>">
                             <input type="hidden" name="open" value="<?= $openChat['chatId'] ?>">
                             <label class="chat-visually-hidden" for="chat-window-name">Group name</label>
-                            <input type="text" id="chat-window-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off"
+                            <input class="input input-compact input-solid" type="text" id="chat-window-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off"
                                    value="<?= htmlspecialchars($openChat['chatName'] ?? '') ?>" placeholder="Named after its members"
                                    title="Enter saves, Escape cancels. Leave it empty to name the group after its members.">
                         </form>
@@ -2506,7 +2506,7 @@ if ($isPoll) {
                         <h2 class="chat-window-title"><?= htmlspecialchars($openChat['chatTitle']) ?></h2>
                     <?php endif; ?>
                     <!-- The pin opens the Pinned messages popup (chat.js), in every chat -->
-                    <button type="button" class="chat-icon-btn chat-pins-btn" aria-label="Pinned messages (<?= count($openChatPins) ?>)"
+                    <button type="button" class="btn btn-compact btn-icon btn-secondary" aria-label="Pinned messages (<?= count($openChatPins) ?>)"
                             title="Pinned messages" aria-haspopup="dialog" data-pins-open>
                         <img src="/assets/images/icons/pin.svg" alt="">
                     </button>
@@ -2514,12 +2514,12 @@ if ($isPoll) {
                         <!-- Groups: the person with a plus opens the Add to chat popup (any member can add people, but not
                              to a class chat), the person button the Members popup (chat.js) -->
                         <?php if ($openChat['chatClassKey'] === null): ?>
-                        <button type="button" class="chat-icon-btn chat-add-btn" aria-label="Add to chat" title="Add to chat"
+                        <button type="button" class="btn btn-compact btn-icon btn-secondary" aria-label="Add to chat" title="Add to chat"
                                 aria-haspopup="dialog" data-add-open>
-                            <img src="/assets/images/icons/addUser.svg" alt="">
+                            <img src="/assets/images/icons/user-plus.svg" alt="">
                         </button>
                         <?php endif; ?>
-                        <button type="button" class="chat-icon-btn chat-members-btn" aria-label="Members (<?= count($openChatMembers) ?>)"
+                        <button type="button" class="btn btn-compact btn-icon btn-secondary" aria-label="Members (<?= count($openChatMembers) ?>)"
                                 title="Members" aria-haspopup="dialog" data-members-open>
                             <img src="/assets/images/icons/members.svg" alt="">
                         </button>
@@ -2581,7 +2581,7 @@ if ($isPoll) {
                             <span>Replying to <strong data-reply-sender></strong></span>
                             <span class="chat-composer-reply-preview" data-reply-preview></span>
                         </span>
-                        <button type="button" class="chat-new-close" aria-label="Cancel reply" data-reply-cancel>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Cancel reply" data-reply-cancel><?= hbHubIcon('close') ?></button>
                     </div>
                     <!-- The attachments picked with Files (or pasted or dropped), waiting to be sent (chat.js): a row of tiles,
                          each with a preview, its name, how big it is in tickets and a × to take it out, and a + tile to add
@@ -2611,9 +2611,9 @@ if ($isPoll) {
                          the tickets popup, Files picks some to send. Files is greyed out while new attachments can't be sent.
                          Voice message is coming soon. -->
                     <div class="chat-attach">
-                        <button type="button" class="chat-icon-btn" aria-label="Attach" title="Attach"
+                        <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Attach" title="Attach"
                                 aria-haspopup="menu" aria-expanded="false" aria-controls="chat-attach-menu" data-attach-open>
-                            <img src="/assets/images/icons/addFile.svg" alt="">
+                            <img src="/assets/images/icons/plus-circle.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/icons/plus-circle.svg') ?>" alt="">
                         </button>
                         <div class="chat-menu chat-attach-menu" id="chat-attach-menu" role="menu" aria-label="Attach" hidden data-attach-menu>
                             <button type="button" role="menuitem" data-attach-tickets>Your attachments</button>
@@ -2635,14 +2635,14 @@ if ($isPoll) {
                         </div>
                     </div>
                     <label class="chat-visually-hidden" for="chat-message">Message</label>
-                    <textarea id="chat-message" name="message" rows="1" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" required data-format-target
+                    <textarea class="input input-compact input-solid" id="chat-message" name="message" rows="1" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" required data-format-target
                               data-mentions="<?= htmlspecialchars(json_encode($openChatMentionChoices, JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
-                              placeholder="Message <?= htmlspecialchars($openChat['chatTitle']) ?>" autofocus></textarea>
+                              placeholder="Message <?= htmlspecialchars($openChat['chatTitle']) ?>"></textarea>
                     <!-- Emoji picker: a popup above the button, filled by chat.js. Hidden on phones, which have emoji on their keyboard. -->
                     <div class="chat-emoji">
-                        <button type="button" class="chat-icon-btn" aria-label="Emoji" title="Emoji"
+                        <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Emoji" title="Emoji"
                                 aria-haspopup="dialog" aria-expanded="false" aria-controls="chat-emoji-picker" data-emoji-open>
-                            <img src="/assets/images/icons/smiley.svg" alt="">
+                            <img src="/assets/images/icons/emoji.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/icons/emoji.svg') ?>" alt="">
                         </button>
                         <div class="chat-emoji-picker" id="chat-emoji-picker" role="dialog" aria-label="Emoji" inert data-emoji-picker>
                             <div class="chat-emoji-tabs" role="toolbar" aria-label="Emoji categories" data-emoji-tabs></div>
@@ -2652,27 +2652,27 @@ if ($isPoll) {
                     <?php if ($chatGifsEnabled): ?>
                         <!-- Set by the GIF picker (chat.js), which then sends the form -->
                         <input type="hidden" name="gif" value="" autocomplete="off" data-gif-input>
-                        <button type="button" class="chat-icon-btn" aria-label="Send a GIF" title="GIF" aria-haspopup="dialog" data-gif-open>
-                            <img src="/assets/images/icons/gif.png" alt="">
+                        <button type="button" class="btn btn-compact btn-icon btn-ghost" aria-label="Send a GIF" title="GIF" aria-haspopup="dialog" data-gif-open>
+                            <img src="/assets/images/icons/gif-badge.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/icons/gif-badge.svg') ?>" alt="">
                         </button>
                     <?php endif; ?>
-                    <button type="submit" class="chat-send-btn">Send</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Send</button>
                 </form>
             <?php endif; ?>
         </section>
 
         <!-- New chat popup (chat.js): one user picked makes a DM, more make a group DM -->
-        <dialog class="chat-new" aria-labelledby="chat-new-title" data-new-chat data-members-max="<?= HBHUB_CHAT_MEMBERS_MAX ?>">
+        <dialog class="card chat-new" aria-labelledby="chat-new-title" data-new-chat data-members-max="<?= HBHUB_CHAT_MEMBERS_MAX ?>">
             <form class="chat-new-form" action="/chat/" method="post">
                 <input type="hidden" name="action" value="create">
 
                 <header class="chat-new-header">
                     <h2 id="chat-new-title">New chat</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-new-chat-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-new-chat-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <label class="chat-visually-hidden" for="chat-new-search">Search users</label>
-                <input type="search" id="chat-new-search" placeholder="Search users" autocomplete="off">
+                <input class="input input-compact input-solid" type="search" id="chat-new-search" placeholder="Search users" autocomplete="off">
 
                 <ul class="chat-new-picked" aria-label="Picked users" data-picked></ul>
 
@@ -2681,13 +2681,13 @@ if ($isPoll) {
 
                 <div class="chat-new-group" hidden data-group-fields>
                     <label for="chat-new-name">Group name <span class="chat-new-optional">(optional)</span></label>
-                    <input type="text" id="chat-new-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off">
+                    <input class="input input-compact input-solid" type="text" id="chat-new-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off">
                 </div>
 
                 <footer class="chat-new-footer">
                     <p class="chat-new-count" data-picked-count></p>
-                    <button type="button" class="chat-btn" data-new-chat-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn" disabled data-new-chat-submit>Start DM</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-new-chat-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary" disabled data-new-chat-submit>Start DM</button>
                 </footer>
             </form>
         </dialog>
@@ -2706,7 +2706,7 @@ if ($isPoll) {
             <button type="button" role="menuitem" data-menu-action="nickname" data-menu-dm>Give nickname</button>
             <!-- Mute chat opens its own small menu with how long for, a muted chat gets Unmute chat instead -->
             <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" aria-controls="chat-mute-menu" data-menu-mute>
-                Mute chat <span class="chat-menu-arrow" aria-hidden="true">&rsaquo;</span>
+                Mute chat <span class="chat-menu-arrow" aria-hidden="true"><?= hbHubIcon('chevron-right') ?></span>
             </button>
             <div class="chat-menu chat-submenu" id="chat-mute-menu" role="menu" aria-label="Mute chat" hidden data-mute-menu>
                 <?php foreach (HBHUB_CHAT_MUTE_OPTIONS as $minutes => $label): ?>
@@ -2791,7 +2791,7 @@ if ($isPoll) {
             </form>
 
             <!-- Edit message: chat.js fills in the message as it is now -->
-            <dialog class="chat-dialog chat-message-edit" aria-labelledby="chat-edit-title">
+            <dialog class="card chat-dialog chat-message-edit" aria-labelledby="chat-edit-title">
                 <form class="chat-requests-body" action="/chat/" method="post">
                     <input type="hidden" name="action" value="edit">
                     <input type="hidden" name="chat" value="<?= $openChat['chatId'] ?>">
@@ -2799,51 +2799,51 @@ if ($isPoll) {
 
                     <header class="chat-new-header">
                         <h2 id="chat-edit-title">Edit message</h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <label class="chat-visually-hidden" for="chat-edit-content">Message</label>
-                    <textarea id="chat-edit-content" name="content" rows="4" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" required data-format-target
+                    <textarea class="input input-compact input-solid" id="chat-edit-content" name="content" rows="4" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" required data-format-target
                               data-mentions="<?= htmlspecialchars(json_encode($openChatMentionChoices, JSON_INVALID_UTF8_SUBSTITUTE)) ?>"></textarea>
                     <p class="chat-dialog-hint">Enter to save, Shift+Enter for a new line. Right-click the text for formatting.</p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                        <button type="submit" class="chat-new-btn" data-edit-save>Save</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="btn btn-compact btn-primary" data-edit-save>Save</button>
                     </footer>
                 </form>
             </dialog>
 
             <!-- Link popup: the formatting menu's Link opens it (on the message box or Edit's), and Done puts
                  [text](address) in where the selection was (chat.js). A selected address starts in Link, other text in Text. -->
-            <dialog class="chat-dialog chat-link-edit" aria-labelledby="chat-link-title">
+            <dialog class="card chat-dialog chat-link-edit" aria-labelledby="chat-link-title">
                 <form class="chat-requests-body" action="/chat/" method="post" novalidate>
                     <header class="chat-new-header">
                         <h2 id="chat-link-title">Add link</h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <div class="chat-new-group">
                         <label for="chat-link-text">Text</label>
-                        <input type="text" id="chat-link-text" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" autocomplete="off"
+                        <input class="input input-compact input-solid" type="text" id="chat-link-text" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" autocomplete="off"
                                placeholder="What the link says" data-link-text>
                     </div>
                     <div class="chat-new-group">
                         <label for="chat-link-url">Link</label>
-                        <input type="text" id="chat-link-url" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" autocomplete="off"
+                        <input class="input input-compact input-solid" type="text" id="chat-link-url" maxlength="<?= HBHUB_CHAT_MESSAGE_MAX ?>" autocomplete="off"
                                inputmode="url" spellcheck="false" placeholder="https://" data-link-url>
                     </div>
                     <p class="chat-dialog-hint is-error" role="alert" hidden data-link-error></p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                        <button type="submit" class="chat-new-btn">Done</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="btn btn-compact btn-primary">Done</button>
                     </footer>
                 </form>
             </dialog>
 
             <!-- Delete message asks first, showing the message it's about -->
-            <dialog class="chat-dialog chat-message-delete" aria-labelledby="chat-delete-title">
+            <dialog class="card chat-dialog chat-message-delete" aria-labelledby="chat-delete-title">
                 <form class="chat-requests-body" action="/chat/" method="post">
                     <input type="hidden" name="action" value="deleteMessage">
                     <input type="hidden" name="chat" value="<?= $openChat['chatId'] ?>">
@@ -2851,15 +2851,15 @@ if ($isPoll) {
 
                     <header class="chat-new-header">
                         <h2 id="chat-delete-title">Delete message?</h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <p class="chat-dialog-text" data-delete-text>Everyone in the chat will see it as deleted. This can't be undone.</p>
                     <p class="chat-dialog-quote" data-delete-preview></p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                        <button type="submit" class="chat-new-btn is-danger">Delete message</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                        <button type="submit" class="btn btn-compact btn-danger">Delete message</button>
                     </footer>
                 </form>
             </dialog>
@@ -2867,11 +2867,11 @@ if ($isPoll) {
             <!-- Pinned messages popup (chat.js): the pin in the header opens it. The chat's pinned messages, the newest pin
                  first (chatPinItem()), each with Jump and, when the user can unpin it, Unpin. Polling keeps the list up
                  to date. The line at the top only shows after a pin that didn't fit (?pins=full). -->
-            <dialog class="chat-dialog chat-pins" aria-labelledby="chat-pins-title">
+            <dialog class="card chat-dialog chat-pins" aria-labelledby="chat-pins-title">
                 <div class="chat-requests-body">
                     <header class="chat-new-header">
                         <h2 id="chat-pins-title">Pinned messages <span class="chat-members-count" data-pins-count><?= count($openChatPins) ?></span></h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <p class="chat-dialog-hint is-error" role="alert" hidden data-pins-full>
@@ -2895,11 +2895,11 @@ if ($isPoll) {
                      Group admins also get Make admin (for members who accepted) and Kick next to normal members.
                      The group owner also gets Remove admin and Kick next to admins.
                      Site admins can right-click anyone else for their admin panel (data-member-user-id). -->
-                <dialog class="chat-dialog chat-members" aria-labelledby="chat-members-title">
+                <dialog class="card chat-dialog chat-members" aria-labelledby="chat-members-title">
                     <div class="chat-requests-body">
                         <header class="chat-new-header">
                             <h2 id="chat-members-title">Members <span class="chat-members-count"><?= count($openChatMembers) ?></span></h2>
-                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                         </header>
 
                         <ul class="chat-members-list">
@@ -2932,20 +2932,20 @@ if ($isPoll) {
                                     <?php endif; ?>
                                     <span class="chat-member-actions">
                                         <?php if (!chatIsMuted($openMembership)): ?>
-                                            <button type="button" class="chat-btn" data-member-nickname-open
+                                            <button type="button" class="btn btn-compact btn-secondary" data-member-nickname-open
                                                     data-member-id="<?= $memberUserId ?>" data-member-username="<?= htmlspecialchars($member['userName']) ?>"
                                                     data-member-nickname="<?= htmlspecialchars($member['memberNickname'] ?? '') ?>"
                                                     aria-label="Give <?= htmlspecialchars($member['memberName']) ?> a nickname">Nickname</button>
                                         <?php endif; ?>
                                         <?php if ($memberCanKick): ?>
                                             <?php if ($memberRole === HBHUB_CHAT_ROLE_MEMBER && $member['userAcknowledgedJoin']): ?>
-                                                <button type="button" class="chat-btn" data-member-action="makeAdmin"
+                                                <button type="button" class="btn btn-compact btn-secondary" data-member-action="makeAdmin"
                                                         data-member-id="<?= $memberUserId ?>" data-member-name="<?= htmlspecialchars($member['memberName']) ?>">Make admin</button>
                                             <?php elseif ($memberRole === HBHUB_CHAT_ROLE_ADMIN): ?>
-                                                <button type="button" class="chat-btn" data-member-action="removeAdmin"
+                                                <button type="button" class="btn btn-compact btn-secondary" data-member-action="removeAdmin"
                                                         data-member-id="<?= $memberUserId ?>" data-member-name="<?= htmlspecialchars($member['memberName']) ?>">Remove admin</button>
                                             <?php endif; ?>
-                                            <button type="button" class="chat-btn is-danger" data-member-action="kick"
+                                            <button type="button" class="btn btn-compact btn-secondary is-danger" data-member-action="kick"
                                                     data-member-id="<?= $memberUserId ?>" data-member-name="<?= htmlspecialchars($member['memberName']) ?>"
                                                     <?= !$member['userAcknowledgedJoin'] ? 'data-member-invited' : '' ?>>Kick</button>
                                         <?php endif; ?>
@@ -2967,7 +2967,7 @@ if ($isPoll) {
                 <!-- Add to chat popup (chat.js), for every member: search users and pick who to add, like New chat.
                      Who's in the group already (invited too) shows, but can't be picked. Not in a class chat. -->
                 <?php if ($openChat['chatClassKey'] === null): ?>
-                <dialog class="chat-new chat-add" aria-labelledby="chat-add-title" data-members-max="<?= HBHUB_CHAT_MEMBERS_MAX ?>"
+                <dialog class="card chat-new chat-add" aria-labelledby="chat-add-title" data-members-max="<?= HBHUB_CHAT_MEMBERS_MAX ?>"
                         data-member-ids="<?= implode(',', array_map('intval', array_column($openChatMembers, 'userId'))) ?>">
                     <form class="chat-new-form" action="/chat/" method="post">
                         <input type="hidden" name="action" value="add">
@@ -2975,11 +2975,11 @@ if ($isPoll) {
 
                         <header class="chat-new-header">
                             <h2 id="chat-add-title">Add to <?= htmlspecialchars($openChat['chatTitle']) ?></h2>
-                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                         </header>
 
                         <label class="chat-visually-hidden" for="chat-add-search">Search users</label>
-                        <input type="search" id="chat-add-search" placeholder="Search users" autocomplete="off">
+                        <input class="input input-compact input-solid" type="search" id="chat-add-search" placeholder="Search users" autocomplete="off">
 
                         <ul class="chat-new-picked" aria-label="Picked users" data-picked></ul>
 
@@ -2988,15 +2988,15 @@ if ($isPoll) {
 
                         <footer class="chat-new-footer">
                             <p class="chat-new-count" data-picked-count></p>
-                            <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                            <button type="submit" class="chat-new-btn" disabled data-add-submit>Add</button>
+                            <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                            <button type="submit" class="btn btn-compact btn-primary" disabled data-add-submit>Add</button>
                         </footer>
                     </form>
                 </dialog>
                 <?php endif; ?>
 
                 <!-- Nickname popup (chat.js fills in who it's for), for every member: the name everyone in the group sees them by -->
-                <dialog class="chat-dialog chat-member-nickname" aria-labelledby="chat-member-nickname-title">
+                <dialog class="card chat-dialog chat-member-nickname" aria-labelledby="chat-member-nickname-title">
                     <form class="chat-requests-body" action="/chat/" method="post">
                         <input type="hidden" name="action" value="memberNickname">
                         <input type="hidden" name="chat" value="<?= $openChat['chatId'] ?>">
@@ -3004,25 +3004,25 @@ if ($isPoll) {
 
                         <header class="chat-new-header">
                             <h2 id="chat-member-nickname-title">Give nickname</h2>
-                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                         </header>
 
                         <div class="chat-new-group">
                             <label for="chat-member-nickname-name" data-member-nickname-label>Nickname</label>
-                            <input type="text" id="chat-member-nickname-name" name="nickname" maxlength="<?= HBHUB_CHAT_NICKNAME_MAX ?>" autocomplete="off">
+                            <input class="input input-compact input-solid" type="text" id="chat-member-nickname-name" name="nickname" maxlength="<?= HBHUB_CHAT_NICKNAME_MAX ?>" autocomplete="off">
                         </div>
                         <p class="chat-dialog-hint" data-member-nickname-hint></p>
 
                         <footer class="chat-new-footer chat-dialog-footer">
-                            <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                            <button type="submit" class="chat-new-btn">Save</button>
+                            <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                            <button type="submit" class="btn btn-compact btn-primary">Save</button>
                         </footer>
                     </form>
                 </dialog>
 
                 <?php if ($openChat['chatIsGroupAdmin']): ?>
                     <!-- Make admin, Remove admin and Kick ask first (chat.js fills in which, and who it's about) -->
-                    <dialog class="chat-dialog chat-member-confirm" aria-labelledby="chat-member-confirm-title">
+                    <dialog class="card chat-dialog chat-member-confirm" aria-labelledby="chat-member-confirm-title">
                         <form class="chat-requests-body" action="/chat/" method="post">
                             <input type="hidden" name="action" data-member-confirm-action>
                             <input type="hidden" name="chat" value="<?= $openChat['chatId'] ?>">
@@ -3030,14 +3030,14 @@ if ($isPoll) {
 
                             <header class="chat-new-header">
                                 <h2 id="chat-member-confirm-title" data-member-confirm-title></h2>
-                                <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                                <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                             </header>
 
                             <p class="chat-dialog-text" data-member-confirm-text></p>
 
                             <footer class="chat-new-footer chat-dialog-footer">
-                                <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                                <button type="submit" class="chat-new-btn" data-member-confirm-submit></button>
+                                <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                                <button type="submit" class="btn btn-compact btn-primary" data-member-confirm-submit></button>
                             </footer>
                         </form>
                     </dialog>
@@ -3047,11 +3047,11 @@ if ($isPoll) {
             <!-- Your attachments (chat.js): the attachments the user sent that still take tickets, from /chat/attachments,
                  each with a Delete button. Opened from the Attach menu, and by itself when the files waiting to be sent need
                  more tickets than are free - then it says how many, and Send now sends them once enough are free. -->
-            <dialog class="chat-dialog chat-tickets" aria-labelledby="chat-tickets-title">
+            <dialog class="card chat-dialog chat-tickets" aria-labelledby="chat-tickets-title">
                 <div class="chat-requests-body">
                     <header class="chat-new-header">
                         <h2 id="chat-tickets-title" data-tickets-title>Your attachments</h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <p class="chat-dialog-text chat-tickets-needed" hidden data-tickets-needed></p>
@@ -3085,8 +3085,8 @@ if ($isPoll) {
                     </details>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-btn" data-dialog-close>Close</button>
-                        <button type="button" class="chat-new-btn" hidden disabled data-tickets-retry>Send now</button>
+                        <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Close</button>
+                        <button type="button" class="btn btn-compact btn-primary" hidden disabled data-tickets-retry>Send now</button>
                     </footer>
                 </div>
             </dialog>
@@ -3094,15 +3094,15 @@ if ($isPoll) {
             <?php if ($chatGifsEnabled): ?>
                 <!-- GIF picker (chat.js): searches Giphy through /chat/gifs, trending GIFs before anything is typed.
                      Picking one sends it straight away. -->
-                <dialog class="chat-dialog chat-gif" aria-labelledby="chat-gif-title">
+                <dialog class="card chat-dialog chat-gif" aria-labelledby="chat-gif-title">
                     <div class="chat-requests-body">
                         <header class="chat-new-header">
                             <h2 id="chat-gif-title">Send a GIF</h2>
-                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                            <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                         </header>
 
                         <label class="chat-visually-hidden" for="chat-gif-search">Search GIFs</label>
-                        <input type="search" id="chat-gif-search" placeholder="Search GIPHY" autocomplete="off">
+                        <input class="input input-compact input-solid" type="search" id="chat-gif-search" placeholder="Search GIPHY" autocomplete="off">
 
                         <ul class="chat-gif-results" aria-label="GIFs" data-gif-results></ul>
                         <p class="chat-new-status" role="status" data-gif-status></p>
@@ -3129,7 +3129,7 @@ if ($isPoll) {
         </form>
 
         <!-- Leave chat and delete group ask first (chat.js fills in which) -->
-        <dialog class="chat-dialog chat-confirm" aria-labelledby="chat-confirm-title">
+        <dialog class="card chat-dialog chat-confirm" aria-labelledby="chat-confirm-title">
             <form class="chat-requests-body" action="/chat/" method="post">
                 <input type="hidden" name="action" data-confirm-action>
                 <input type="hidden" name="chat">
@@ -3137,55 +3137,55 @@ if ($isPoll) {
 
                 <header class="chat-new-header">
                     <h2 id="chat-confirm-title" data-confirm-title></h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <p class="chat-dialog-text" data-confirm-text></p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn is-danger" data-confirm-submit></button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-danger" data-confirm-submit></button>
                 </footer>
             </form>
         </dialog>
 
         <!-- File info (message menu) for a picture, video or another file: chat.js fills it in from the attachment's
              data-attachment-*, like the picture viewer's Info. -->
-        <dialog class="chat-dialog chat-file-info" aria-labelledby="chat-file-info-title">
+        <dialog class="card chat-dialog chat-file-info" aria-labelledby="chat-file-info-title">
             <div class="chat-requests-body">
                 <header class="chat-new-header">
                     <h2 id="chat-file-info-title">File info</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <dl class="chat-info-list" data-file-info-list></dl>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <a class="chat-btn" href="#" download data-file-info-download>Download</a>
-                    <button type="button" class="chat-btn" data-dialog-close>Close</button>
+                    <a class="btn btn-compact btn-secondary" href="#" download data-file-info-download>Download</a>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Close</button>
                 </footer>
             </div>
         </dialog>
 
         <!-- Chat info: chat.js fills it in from /chat/info (chat/info.php) -->
-        <dialog class="chat-dialog chat-info" aria-labelledby="chat-info-title">
+        <dialog class="card chat-dialog chat-info" aria-labelledby="chat-info-title">
             <div class="chat-requests-body">
                 <header class="chat-new-header">
                     <h2 id="chat-info-title" data-info-title>Chat info</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <p class="chat-dialog-hint" role="status" data-info-status></p>
                 <dl class="chat-info-list" hidden data-info-list></dl>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Close</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Close</button>
                 </footer>
             </div>
         </dialog>
 
         <!-- Give nickname (DMs): chat.js fills in who it's for -->
-        <dialog class="chat-dialog chat-nickname" aria-labelledby="chat-nickname-title">
+        <dialog class="card chat-dialog chat-nickname" aria-labelledby="chat-nickname-title">
             <form class="chat-requests-body" action="/chat/" method="post">
                 <input type="hidden" name="action" value="nickname">
                 <input type="hidden" name="chat">
@@ -3193,24 +3193,24 @@ if ($isPoll) {
 
                 <header class="chat-new-header">
                     <h2 id="chat-nickname-title">Give nickname</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <div class="chat-new-group">
                     <label for="chat-nickname-name" data-nickname-label>Nickname</label>
-                    <input type="text" id="chat-nickname-name" name="nickname" maxlength="<?= HBHUB_CHAT_NICKNAME_MAX ?>" autocomplete="off">
+                    <input class="input input-compact input-solid" type="text" id="chat-nickname-name" name="nickname" maxlength="<?= HBHUB_CHAT_NICKNAME_MAX ?>" autocomplete="off">
                 </div>
                 <p class="chat-dialog-hint" data-nickname-hint></p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn">Save</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Save</button>
                 </footer>
             </form>
         </dialog>
 
         <!-- Change name (group admins) -->
-        <dialog class="chat-dialog chat-rename" aria-labelledby="chat-rename-title">
+        <dialog class="card chat-dialog chat-rename" aria-labelledby="chat-rename-title">
             <form class="chat-requests-body" action="/chat/" method="post">
                 <input type="hidden" name="action" value="rename">
                 <input type="hidden" name="chat">
@@ -3218,24 +3218,24 @@ if ($isPoll) {
 
                 <header class="chat-new-header">
                     <h2 id="chat-rename-title">Change name</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <div class="chat-new-group">
                     <label for="chat-rename-name">Group name</label>
-                    <input type="text" id="chat-rename-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off">
+                    <input class="input input-compact input-solid" type="text" id="chat-rename-name" name="name" maxlength="<?= HBHUB_CHAT_NAME_MAX ?>" autocomplete="off">
                 </div>
                 <p class="chat-dialog-hint">Leave it empty to name the group after its members.</p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn">Save</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Save</button>
                 </footer>
             </form>
         </dialog>
 
         <!-- Change group icon (group admins) -->
-        <dialog class="chat-dialog chat-icon-edit" aria-labelledby="chat-icon-title"
+        <dialog class="card chat-dialog chat-icon-edit" aria-labelledby="chat-icon-title"
                 data-max-bytes="<?= HBHUB_CHAT_ICON_MAX_BYTES ?>" data-types="<?= implode(',', HBHUB_CHAT_ICON_TYPES) ?>">
             <form class="chat-requests-body" action="/chat/" method="post" enctype="multipart/form-data">
                 <input type="hidden" name="action" value="icon">
@@ -3244,28 +3244,28 @@ if ($isPoll) {
 
                 <header class="chat-new-header">
                     <h2 id="chat-icon-title">Change group icon</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <div class="chat-icon-pick">
                     <span class="chat-icon-preview" data-icon-preview></span>
                     <input type="file" id="chat-icon-file" class="chat-visually-hidden" name="icon"
                            accept="<?= implode(',', HBHUB_CHAT_ICON_TYPES) ?>" data-icon-file>
-                    <label class="chat-btn" for="chat-icon-file">Choose image</label>
+                    <label class="btn btn-compact btn-secondary" for="chat-icon-file">Choose image</label>
                 </div>
                 <p class="chat-dialog-hint" role="status" data-icon-status></p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="submit" class="chat-btn is-danger chat-icon-remove" name="remove" value="1" data-icon-remove>Remove icon</button>
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn" disabled data-icon-save>Save</button>
+                    <button type="submit" class="btn btn-compact btn-secondary is-danger chat-icon-remove" name="remove" value="1" data-icon-remove>Remove icon</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary" disabled data-icon-save>Save</button>
                 </footer>
             </form>
         </dialog>
 
         <!-- Change background (group admins, or either person in a DM): a gradient between two colors, going the way the
              picked arrow points. chat.js fills in the chat's background as it is now and shows the picked one in the preview. -->
-        <dialog class="chat-dialog chat-background-edit" aria-labelledby="chat-background-title">
+        <dialog class="card chat-dialog chat-background-edit" aria-labelledby="chat-background-title">
             <form class="chat-requests-body" action="/chat/" method="post">
                 <input type="hidden" name="action" value="background">
                 <input type="hidden" name="chat">
@@ -3273,7 +3273,7 @@ if ($isPoll) {
 
                 <header class="chat-new-header">
                     <h2 id="chat-background-title">Change background</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <div class="chat-background-preview" aria-hidden="true" data-background-preview>
@@ -3301,7 +3301,7 @@ if ($isPoll) {
                             <label class="chat-direction chat-direction-a<?= $angle ?>" title="<?= $label ?>">
                                 <input type="radio" class="chat-visually-hidden" name="angle" value="<?= $angle ?>">
                                 <span class="chat-direction-arrow" aria-hidden="true">
-                                    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                    <?= hbHubIcon('arrow-up', '', 18) ?>
                                 </span>
                                 <span class="chat-visually-hidden"><?= $label ?></span>
                             </label>
@@ -3311,19 +3311,19 @@ if ($isPoll) {
                 </div>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="submit" class="chat-btn is-danger chat-icon-remove" name="remove" value="1" data-background-remove>Reset</button>
-                    <button type="button" class="chat-btn" data-dialog-close>Cancel</button>
-                    <button type="submit" class="chat-new-btn">Save</button>
+                    <button type="submit" class="btn btn-compact btn-secondary is-danger chat-icon-remove" name="remove" value="1" data-background-remove>Reset</button>
+                    <button type="button" class="btn btn-compact btn-secondary" data-dialog-close>Cancel</button>
+                    <button type="submit" class="btn btn-compact btn-primary">Save</button>
                 </footer>
             </form>
         </dialog>
 
         <!-- Link warning popup (chat.js): shown before a link in a message is opened -->
-        <dialog class="chat-link-warning" aria-labelledby="chat-link-warning-title">
+        <dialog class="card chat-link-warning" aria-labelledby="chat-link-warning-title">
             <div class="chat-requests-body">
                 <header class="chat-new-header">
                     <h2 id="chat-link-warning-title">Leaving HB Hub</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-link-warning-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-link-warning-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <p class="chat-link-warning-text">
@@ -3333,8 +3333,8 @@ if ($isPoll) {
                 <p class="chat-link-warning-url" data-link-warning-url></p>
 
                 <footer class="chat-new-footer">
-                    <button type="button" class="chat-btn" data-link-warning-close>Stay here</button>
-                    <a class="chat-new-btn" href="#" target="_blank" rel="noopener nofollow ugc" data-link-warning-open>Open link</a>
+                    <button type="button" class="btn btn-compact btn-secondary" data-link-warning-close>Stay here</button>
+                    <a class="btn btn-compact btn-primary" href="#" target="_blank" rel="noopener nofollow ugc" data-link-warning-open>Open link</a>
                 </footer>
             </div>
         </dialog>
@@ -3349,37 +3349,37 @@ if ($isPoll) {
                 <h2 class="chat-viewer-name" id="chat-viewer-name"><span data-viewer-name></span>
                     <span class="chat-viewer-count" hidden data-viewer-count></span></h2>
                 <div class="chat-viewer-zoom" role="group" aria-label="Zoom">
-                    <button type="button" class="chat-viewer-btn is-icon" aria-label="Zoom out" title="Zoom out (-)" data-viewer-zoom-out>&minus;</button>
+                    <button type="button" class="btn btn-compact btn-ghost btn-icon" aria-label="Zoom out" title="Zoom out (-)" data-viewer-zoom-out><?= hbHubIcon('minus') ?></button>
                     <span class="chat-viewer-zoom-level" title="How big it's shown, next to its real size" data-viewer-zoom-level></span>
-                    <button type="button" class="chat-viewer-btn is-icon" aria-label="Zoom in" title="Zoom in (+)" data-viewer-zoom-in>+</button>
+                    <button type="button" class="btn btn-compact btn-ghost btn-icon" aria-label="Zoom in" title="Zoom in (+)" data-viewer-zoom-in><?= hbHubIcon('plus') ?></button>
                 </div>
-                <button type="button" class="chat-viewer-btn" aria-expanded="false" aria-controls="chat-viewer-info" data-viewer-info-open>Info</button>
-                <a class="chat-viewer-btn" href="#" download data-viewer-download>Download</a>
-                <button type="button" class="chat-viewer-btn is-icon" aria-label="Close" title="Close (Esc)" autofocus data-viewer-close>&times;</button>
+                <button type="button" class="btn btn-compact btn-ghost" aria-expanded="false" aria-controls="chat-viewer-info" data-viewer-info-open>Info</button>
+                <a class="btn btn-compact btn-ghost" href="#" download data-viewer-download>Download</a>
+                <button type="button" class="btn btn-compact btn-ghost btn-icon" aria-label="Close" title="Close (Esc)" autofocus data-viewer-close><?= hbHubIcon('close') ?></button>
             </header>
             <div class="chat-viewer-stage" data-viewer-stage></div>
-            <button type="button" class="chat-viewer-nav is-prev" aria-label="Previous picture" title="Previous (←)" hidden data-viewer-prev>&lsaquo;</button>
-            <button type="button" class="chat-viewer-nav is-next" aria-label="Next picture" title="Next (→)" hidden data-viewer-next>&rsaquo;</button>
+            <button type="button" class="chat-viewer-nav is-prev" aria-label="Previous picture" title="Previous (←)" hidden data-viewer-prev><?= hbHubIcon('chevron-left') ?></button>
+            <button type="button" class="chat-viewer-nav is-next" aria-label="Next picture" title="Next (→)" hidden data-viewer-next><?= hbHubIcon('chevron-right') ?></button>
             <dl class="chat-viewer-info" id="chat-viewer-info" hidden data-viewer-info></dl>
         </dialog>
 
         <!-- Blocked link popup (chat.js): shown instead of sending a message with a blacklisted link in it
              (assets/php/urlBlacklist.php), whose list chat.js checks against (data-url-blacklist).
              Opens by itself when the server stopped one (?linkBlocked=1, data-link-blocked-open). -->
-        <dialog class="chat-dialog chat-link-blocked" aria-labelledby="chat-link-blocked-title"
+        <dialog class="card chat-dialog chat-link-blocked" aria-labelledby="chat-link-blocked-title"
                 data-url-blacklist="<?= htmlspecialchars(json_encode(hbHubUrlBlacklist())) ?>"
                 <?= ($_GET['linkBlocked'] ?? null) === '1' ? 'data-link-blocked-open' : '' ?>>
             <div class="chat-requests-body">
                 <header class="chat-new-header">
                     <h2 id="chat-link-blocked-title">Link blocked</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                 </header>
 
                 <p class="chat-dialog-text"><?= htmlspecialchars(HBHUB_URL_BLACKLIST_MESSAGE) ?></p>
                 <p class="chat-dialog-text">It hasn't gone through. Take the link out and try again.</p>
 
                 <footer class="chat-new-footer chat-dialog-footer">
-                    <button type="button" class="chat-new-btn" data-dialog-close>Okay</button>
+                    <button type="button" class="btn btn-compact btn-primary" data-dialog-close>Okay</button>
                 </footer>
             </div>
         </dialog>
@@ -3387,11 +3387,11 @@ if ($isPoll) {
         <!-- Slow down popup (chat.js), when a message wasn't sent because the user sent too many too fast
              (chatSendingTooFast(), ?tooFast=1). What was typed is still in the box. -->
         <?php if (($_GET['tooFast'] ?? null) === '1'): ?>
-            <dialog class="chat-dialog chat-too-fast" aria-labelledby="chat-too-fast-title">
+            <dialog class="card chat-dialog chat-too-fast" aria-labelledby="chat-too-fast-title">
                 <div class="chat-requests-body">
                     <header class="chat-new-header">
                         <h2 id="chat-too-fast-title">Woah! Slow down!</h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <p class="chat-dialog-text">
@@ -3400,7 +3400,7 @@ if ($isPoll) {
                     </p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-new-btn" data-dialog-close>Okay</button>
+                        <button type="button" class="btn btn-compact btn-primary" data-dialog-close>Okay</button>
                     </footer>
                 </div>
             </dialog>
@@ -3409,11 +3409,11 @@ if ($isPoll) {
         <!-- Nickname not saved popup (chat.js), when a nickname wasn't given because of what's in it (chatNicknameError(),
              ?nicknameRefused=latin or =link): the same rules as names and bios. -->
         <?php if (in_array($_GET['nicknameRefused'] ?? null, ['latin', 'link'], true)): ?>
-            <dialog class="chat-dialog chat-nickname-refused" aria-labelledby="chat-nickname-refused-title">
+            <dialog class="card chat-dialog chat-nickname-refused" aria-labelledby="chat-nickname-refused-title">
                 <div class="chat-requests-body">
                     <header class="chat-new-header">
                         <h2 id="chat-nickname-refused-title">Nickname not saved</h2>
-                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close>&times;</button>
+                        <button type="button" class="chat-new-close" aria-label="Close" data-dialog-close><?= hbHubIcon('close') ?></button>
                     </header>
 
                     <p class="chat-dialog-text">
@@ -3424,7 +3424,7 @@ if ($isPoll) {
                     <p class="chat-dialog-text">It hasn't been given. Change it and try again.</p>
 
                     <footer class="chat-new-footer chat-dialog-footer">
-                        <button type="button" class="chat-new-btn" data-dialog-close>Okay</button>
+                        <button type="button" class="btn btn-compact btn-primary" data-dialog-close>Okay</button>
                     </footer>
                 </div>
             </dialog>
@@ -3432,11 +3432,11 @@ if ($isPoll) {
 
         <!-- Message requests popup (chat.js): chats the user was added to, to accept, decline (leave) or block.
              Always on the page, so chat.js polling can fill it when a request comes in. -->
-        <dialog class="chat-requests" aria-labelledby="chat-requests-title">
+        <dialog class="card chat-requests" aria-labelledby="chat-requests-title">
             <div class="chat-requests-body">
                 <header class="chat-new-header">
                     <h2 id="chat-requests-title">Message requests</h2>
-                    <button type="button" class="chat-new-close" aria-label="Close" data-requests-close>&times;</button>
+                    <button type="button" class="chat-new-close" aria-label="Close" data-requests-close><?= hbHubIcon('close') ?></button>
                 </header>
                 <p class="chat-dialog-hint">Block declines a request and stops whoever sent it sending you new ones, until you start a chat with them yourself.</p>
 

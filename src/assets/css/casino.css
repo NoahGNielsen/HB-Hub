@@ -1,58 +1,68 @@
 /* The casino (casino/): every casino page loads this. The chip count in the top bar is in navPanel.css. */
+:root {
+  --casino-hero-start: #1d6b48;
+  --casino-hero-end: #0b2f21;
+  --casino-gold-shadow: #8a6a10;
+  --casino-claimed: #0d3b25;
+  --casino-open: #4ade80;
+  --casino-spin-red: #c9302c;
+  --casino-spin-green: #187040;
+  --casino-silver: #c3cad6;
+  --casino-bronze: #d08a4f;
+}
+
 .casino {
-  --casino-up: #2fa36b;
-  --casino-down: #d64545;
-  --casino-gold: #e8b931; /* the bonus days on the casino home's calendar */
+  --casino-up: var(--success);
+  --casino-down: var(--loss);
+  --casino-gold: var(--gold); /* the bonus days on the casino home's calendar */
   max-width: 880px;
-  margin: 48px auto;
-  padding: 0 16px;
+  margin: var(--space-12) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
 /* The Games pages (games/) start closer to the top bar than the casino's */
 .casino.games {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 .casino h1 {
-  margin: 0 0 8px;
-  font-size: 2rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-9);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .casino h2 {
-  margin: 0 0 12px;
-  font-size: 1.25rem;
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-7);
   font-weight: 700;
 }
 
 .casino-intro {
-  margin: 0 0 24px;
+  margin: 0 0 var(--space-6);
   line-height: 1.5;
   opacity: 0.8;
 }
 
 .casino-hint {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   line-height: 1.45;
   opacity: 0.75;
 }
 
-.casino-card {
-  padding: 28px 32px;
-  box-sizing: border-box;
-  border-radius: var(--radius);
-  background: var(--secondary);
+/* Keep legacy selectors for game pages outside the migration. */
+.card-game {
+  padding: calc(var(--space-1) * 7) var(--space-8);
 }
 
 .casino-balance {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-2);
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 2.6rem;
+  gap: var(--space-3);
+  font-size: var(--font-10);
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
@@ -75,55 +85,18 @@
 }
 
 @keyframes casino-up {
-  from { color: var(--casino-up, #2fa36b); }
+  from { color: var(--casino-up, var(--success)); }
 }
 
 @keyframes casino-down {
-  from { color: var(--casino-down, #d64545); }
-}
-
-.casino-btn {
-  padding: 10px 18px;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  background: var(--background);
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.casino-btn:hover {
-  background: color-mix(in srgb, var(--text) 8%, var(--background));
-}
-
-.casino-btn:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.casino-btn-primary {
-  background: var(--accent);
-  color: #fff;
-}
-
-.casino-btn-primary:hover {
-  background: var(--accent);
-  filter: brightness(1.08);
-}
-
-.casino-btn:disabled {
-  opacity: 0.5;
-  filter: none;
-  cursor: not-allowed;
+  from { color: var(--casino-down, var(--loss)); }
 }
 
 /* The small orange line over the casino home's title (casino/index.php) */
 .casino-kicker {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   color: var(--accent);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -132,7 +105,7 @@
 /* A game's page (like casino/blackjack/) */
 .casino-back {
   display: inline-block;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
   color: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -147,14 +120,14 @@
 
 .casino-play,
 .casino-rules {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 .casino-play {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .casino-play h2 {
@@ -168,26 +141,26 @@
 .casino-error {
   margin: 0;
   color: var(--casino-down);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
 .casino-rule-list {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   line-height: 1.5;
 }
 
 .casino-title-row {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .casino .casino-title-row h1 {
@@ -195,9 +168,9 @@
 }
 
 .casino-alert {
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  border-radius: 10px;
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--casino-down) 14%, var(--secondary));
   font-weight: 600;
 }
@@ -206,7 +179,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .casino-actions form {
@@ -216,7 +189,7 @@
 /* Forms (the lobbies' are in lobby.css, the games' room settings use these too) */
 .casino-label {
   padding: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 700;
 }
 
@@ -237,39 +210,38 @@
 }
 
 .casino-input:focus {
-  outline: none;
   border-color: var(--accent);
 }
 
 .casino-inline {
   width: 100%;
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
-.casino-inline .casino-input {
+.casino-inline :is(.input, .casino-input) {
   flex: 1;
   min-width: 0;
 }
 
 .casino-choices {
   width: 100%;
-  margin: 4px 0;
+  margin: var(--space-1) 0;
   padding: 0;
   border: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .casino-choices legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .casino-choice {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-2);
   line-height: 1.4;
   cursor: pointer;
 }
@@ -278,7 +250,7 @@
   flex: none;
   width: 18px;
   height: 18px;
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
   accent-color: var(--accent);
 }
 
@@ -294,21 +266,21 @@
 }
 
 /* The table runs to the card's edges, and its outer cells have the card's padding instead */
-.casino-card.casino-board {
+.card-game.casino-board {
   padding: 6px 0;
   overflow: hidden;
 }
 
 .casino-board > .casino-hint {
-  padding: 22px 28px;
+  padding: calc(var(--space-5) + var(--space-0-5)) var(--space-6);
 }
 
 /* The games' own leaderboards, above the casino leaderboard */
 .casino-board-links {
-  margin: -8px 0 20px;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-5);
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .casino-table-wrap {
@@ -324,7 +296,7 @@
 /* Everything's centred in its column, apart from the players' names (below) */
 .casino-table th,
 .casino-table td {
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-3);
   text-align: center;
   white-space: nowrap;
 }
@@ -333,12 +305,12 @@
 .casino-table th:first-child,
 .casino-table td:first-child {
   width: 1%;
-  padding-left: 24px;
+  padding-left: var(--space-6);
 }
 
 .casino-table th:last-child,
 .casino-table td:last-child {
-  padding-right: 28px;
+  padding-right: var(--space-6);
 }
 
 .casino-table th:nth-child(2),
@@ -350,13 +322,13 @@
    centred both ways, Player's too */
 .casino-table thead th,
 .casino-table thead th:nth-child(2) {
-  padding-top: 14px;
-  padding-bottom: 14px;
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-3);
   white-space: normal;
   text-align: center;
   vertical-align: middle;
   border-bottom: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -382,7 +354,7 @@
    28px tile centred on the content box, not the whole cell, since the cell's left padding is bigger than its right
    and the number would sit off-centre in it otherwise */
 .casino-table td[data-podium] {
-  color: #1d1f24;
+  color: var(--ink);
   font-weight: 800;
   background-image: radial-gradient(circle 14px at center, var(--casino-podium) 13px, transparent 14px);
   background-origin: content-box;
@@ -392,7 +364,7 @@
 }
 
 .casino-table td[data-podium="1"] {
-  --casino-podium: #e8b931;
+  --casino-podium: var(--gold);
 }
 
 .casino-table td[data-podium="2"] {
@@ -436,7 +408,7 @@
 .casino-player {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   max-width: 260px;
   color: inherit;
   font-weight: 700;
@@ -461,9 +433,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-2);
 }
 
 .casino-avatar img {
@@ -480,7 +452,7 @@
 :root {
   --bac-player: #2f6fd6;
   --bac-banker: #d23c3c;
-  --bac-tie: #2fa36b;
+  --bac-tie: var(--success);
 }
 
 .casino-bac-player {
@@ -522,28 +494,28 @@
 .casino.casino-home {
   --casino-down: #f07a7a; /* lighter than the casino's red: 5:1 or more on the cards and the user's own row */
   max-width: 1120px;
-  margin: 32px auto 48px;
+  margin: var(--space-8) auto var(--space-12);
   font-variant-numeric: lining-nums; /* Raleway's numbers are old-style, and this page is mostly numbers */
 }
 
 .casino-home-tables,
 .casino-home-row,
 .casino-home-bottom {
-  margin-top: 24px;
+  margin-top: var(--space-6);
 }
 
 /* A section's title with a button on the right (Top players) */
 .casino-home-section-head {
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: var(--space-3) var(--space-6);
 }
 
 .casino-home .casino-home-section-head h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
 }
 
 /* The header: one line of a card table's felt, with the gold arc printed on it and a few chips lying about. The title
@@ -552,19 +524,19 @@
   --casino-up: #7ff0b0; /* lighter, to show on the green */
   --casino-down: #ffb3b3; /* 5:1 on the stats' dark boxes */
   position: relative;
-  padding: 22px 32px;
+  padding: calc(var(--space-5) + var(--space-0-5)) var(--space-8);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px 32px;
+  gap: var(--space-4) var(--space-8);
   overflow: hidden;
   isolation: isolate;
-  border-radius: calc(var(--radius) + 6px);
+  border-radius: calc(var(--radius-lg) + var(--space-1));
   background:
-    radial-gradient(ellipse 80% 120% at 15% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
-    linear-gradient(160deg, #1d6b48, #0b2f21 75%);
-  color: #fff;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    radial-gradient(ellipse 80% 120% at 15% 0%, var(--border), transparent 60%),
+    linear-gradient(160deg, var(--casino-hero-start), var(--casino-hero-end) 75%);
+  color: var(--white);
+  box-shadow: 0 12px 32px var(--shadow), inset 0 0 0 1px rgb(var(--white-rgb) / 6%);
 }
 
 .casino-home-hero::before {
@@ -594,7 +566,7 @@
 
 .casino-home h1 {
   margin: 0;
-  font-size: clamp(2rem, 6vw, 2.6rem);
+  font-size: clamp(var(--font-9), 6vw, var(--font-10));
   line-height: 1;
   letter-spacing: -0.03em;
 }
@@ -604,28 +576,28 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px 24px;
+  gap: var(--space-3) var(--space-6);
 }
 
 .casino-home-balance {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: clamp(1.8rem, 5vw, 2.4rem);
+  gap: var(--space-3);
+  font-size: clamp(calc(var(--font-5) * 1.8), 5vw, calc(var(--font-5) * 2.4));
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums lining-nums;
   overflow-wrap: anywhere;
-  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 3px 14px var(--shadow);
 }
 
 .casino-home-balance-icon {
   flex: none;
   width: 0.95em;
   height: 0.95em;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 4px 8px var(--shadow-strong));
 }
 
 /* The user's place and chips won or lost, from the casino leaderboard */
@@ -633,18 +605,18 @@
   margin: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .casino-home-stats div {
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.3);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--shadow);
+  box-shadow: inset 0 0 0 1px var(--nav-hover);
 }
 
 .casino-home-stats dt {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -652,14 +624,14 @@
 }
 
 .casino-home-stats dd {
-  margin: 2px 0 0;
-  font-size: 1rem;
+  margin: var(--space-0-5) 0 0;
+  font-size: var(--font-5);
   font-weight: 800;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .casino-home-of {
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 600;
   opacity: 0.8;
 }
@@ -669,7 +641,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 /* The daily chips: a card, lit up orange while they can be collected (is-ready, casino.js). The amount and the day on
@@ -690,13 +662,13 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
 }
 
 .casino-home-daily-amount {
   margin: 0;
   color: var(--casino-gold);
-  font-size: 2.4rem;
+  font-size: calc(var(--font-5) * 2.4);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -704,8 +676,8 @@
 }
 
 .casino-home-daily-next {
-  margin: 6px 0 0;
-  font-size: 0.9rem;
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -713,13 +685,13 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Another of the person's accounts already collected today, so this one only gets part of it (wallet.php) */
 .casino-home-daily-shared {
-  margin: 14px 0 0;
-  font-size: 0.85rem;
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-3);
   opacity: 0.85;
 }
 
@@ -727,31 +699,31 @@
   display: none;
 }
 
-.casino-home-daily .casino-btn {
-  padding: 12px 18px;
-  font-size: 1rem;
+.casino-home-daily .btn {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-5);
 }
 
 /* Not ready yet. It's aria-disabled rather than disabled (casino.js), so it looks disabled here itself */
-.casino-home-daily .casino-btn[aria-disabled="true"] {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.65);
+.casino-home-daily .btn[aria-disabled="true"] {
+  background: var(--nav-hover);
+  color: rgb(var(--white-rgb) / 65%);
   filter: none;
   cursor: not-allowed;
 }
 
 .casino-home-daily-timer {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 600;
   font-variant-numeric: tabular-nums lining-nums;
   opacity: 0.85;
 }
 
 .casino-home-daily-message {
-  margin: 10px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--casino-up);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -773,8 +745,8 @@
    middle. The queries at the end of the calendar's rules show the days' amounts under them, then bigger chips in three
    rows of 10, as the room allows. The amounts are always in each day's tooltip. */
 .casino-home-calendar {
-  --calendar-gap: 4px; /* between the chips across: 3px in a narrow card */
-  margin-top: 15px;
+  --calendar-gap: var(--space-1); /* between the chips across: 3px in a narrow card */
+  margin-top: calc(var(--space-3) + var(--space-px));
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
@@ -794,12 +766,12 @@
 
 /* The streak, over the days */
 .casino-home-calendar-head {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
 }
 
 .casino-home-calendar-head p {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 700;
   line-height: 1.3;
   white-space: nowrap;
@@ -814,18 +786,18 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(15, minmax(0, 1fr));
-  gap: 6px var(--calendar-gap);
+  gap: var(--space-1) var(--calendar-gap);
   list-style: none;
 }
 
 .casino-calendar-day {
   --chip: #2c3441;
-  --chip-ring: rgba(255, 255, 255, 0.2);
+  --chip-ring: rgb(var(--white-rgb) / 20%);
   --chip-text: color-mix(in srgb, var(--text) 75%, transparent);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
+  gap: var(--space-0-5);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -837,9 +809,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--chip) 0 56%, color-mix(in srgb, var(--chip) 78%, #000) 57%);
+  background: radial-gradient(circle, var(--chip) 0 56%, color-mix(in srgb, var(--chip) 78%, var(--black)) 57%);
   color: var(--chip-text);
-  box-shadow: 0 2px 0 color-mix(in srgb, var(--chip) 50%, #000);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--chip) 50%, var(--black));
   transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
 }
 
@@ -854,14 +826,14 @@
 
 .casino-calendar-number {
   position: relative;
-  font-size: 0.7rem;
+  font-size: var(--font-1);
   font-weight: 800;
 }
 
 /* The day's chips under it ("2.5k"), only when there's room for them (the queries at the end) */
 .casino-calendar-short {
   display: none;
-  font-size: 0.6rem;
+  font-size: calc(var(--font-5) * 0.6);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -886,18 +858,18 @@
 
 .casino-calendar-tick {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: calc(-1 * var(--space-1));
+  right: calc(-1 * var(--space-1));
   width: 13px;
   height: 13px;
-  padding: 2px;
+  padding: var(--space-0-5);
   box-sizing: border-box;
   display: none;
   border-radius: 50%;
   background: var(--casino-up);
   box-shadow: 0 0 0 1.5px var(--secondary);
   fill: none;
-  stroke: #fff;
+  stroke: var(--white);
   stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -906,23 +878,23 @@
 .casino-calendar-day.is-big,
 .casino-calendar-day.is-last {
   --chip: var(--casino-gold);
-  --chip-ring: rgba(255, 255, 255, 0.6);
+  --chip-ring: rgb(var(--white-rgb) / 60%);
   --chip-text: #3a2a00;
 }
 
 /* Day 30 glows */
 .casino-calendar-day.is-last .casino-calendar-chip {
-  box-shadow: 0 2px 0 #8a6a10, 0 0 14px color-mix(in srgb, var(--casino-gold) 55%, transparent);
+  box-shadow: 0 2px 0 var(--casino-gold-shadow), 0 0 14px color-mix(in srgb, var(--casino-gold) 55%, transparent);
 }
 
 .casino-calendar-day.is-collected {
   --chip: #1f7a4d;
-  --chip-ring: rgba(255, 255, 255, 0.35);
-  --chip-text: #fff;
+  --chip-ring: rgb(var(--white-rgb) / 35%);
+  --chip-text: var(--white);
 }
 
 .casino-calendar-day.is-collected .casino-calendar-chip {
-  box-shadow: 0 2px 0 #0d3b25;
+  box-shadow: 0 2px 0 var(--casino-claimed);
 }
 
 .casino-calendar-day.is-collected .casino-calendar-tick {
@@ -932,13 +904,13 @@
 /* The day the next daily chips are for: ringed, and orange and bobbing while they can be collected */
 .casino-calendar-day.is-next .casino-calendar-chip {
   outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .casino-calendar-day.is-ready {
-  --chip: var(--accent);
-  --chip-ring: rgba(255, 255, 255, 0.55);
-  --chip-text: #1d1f24; /* dark on the orange: white is under 3:1 */
+  --chip: var(--accent-solid);
+  --chip-ring: rgb(var(--white-rgb) / 55%);
+  --chip-text: var(--white);
 }
 
 .casino-calendar-day.is-ready .casino-calendar-chip {
@@ -963,7 +935,7 @@
    the dashes, the numbers and the tick get smaller with them */
 @container casino-calendar-width (max-width: 420px) {
   .casino-calendar-room {
-    --calendar-gap: 3px;
+    --calendar-gap: var(--space-0-5);
   }
 
   .casino-calendar-chip::before {
@@ -972,15 +944,15 @@
   }
 
   .casino-calendar-number {
-    font-size: 0.55rem;
+    font-size: calc(var(--font-5) * 0.55);
   }
 
   .casino-calendar-tick {
-    top: -3px;
-    right: -3px;
+    top: calc(-1 * var(--space-0-5));
+    right: calc(-1 * var(--space-0-5));
     width: 10px;
     height: 10px;
-    padding: 1.5px;
+    padding: calc(var(--space-1) * 0.375);
   }
 }
 
@@ -998,7 +970,7 @@
 @container casino-calendar-room (width < 400px) and (height >= 150px) {
   .casino-calendar {
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    gap: 10px 6px;
+    gap: var(--space-2) var(--space-1);
   }
 
   .casino-calendar-chip {
@@ -1011,15 +983,15 @@
   }
 
   .casino-calendar-number {
-    font-size: 0.7rem;
+    font-size: var(--font-1);
   }
 
   .casino-calendar-tick {
-    top: -4px;
-    right: -4px;
+    top: calc(-1 * var(--space-1));
+    right: calc(-1 * var(--space-1));
     width: 13px;
     height: 13px;
-    padding: 2px;
+    padding: var(--space-0-5);
   }
 }
 
@@ -1028,7 +1000,7 @@
 @container casino-calendar-room (width >= 300px) and ((height >= 212px) or ((width <= 380px) and (height >= 190px))) {
   .casino-calendar {
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    gap: 10px 6px;
+    gap: var(--space-2) var(--space-1);
   }
 
   .casino-calendar-chip {
@@ -1041,20 +1013,20 @@
   }
 
   .casino-calendar-number {
-    font-size: 0.75rem;
+    font-size: var(--font-1);
   }
 
   .casino-calendar-short {
     display: block;
-    font-size: 0.7rem;
+    font-size: var(--font-1);
   }
 
   .casino-calendar-tick {
-    top: -4px;
-    right: -4px;
+    top: calc(-1 * var(--space-1));
+    right: calc(-1 * var(--space-1));
     width: 15px;
     height: 15px;
-    padding: 2px;
+    padding: var(--space-0-5);
   }
 }
 
@@ -1068,7 +1040,7 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
   list-style: none;
 }
 
@@ -1076,20 +1048,18 @@
   --felt-from: #3a4252;
   --felt-to: #20252f;
   position: relative;
-  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  border-radius: calc(var(--radius) + 2px);
-  background: var(--secondary);
+  border-radius: calc(var(--radius-lg) + var(--space-0-5));
   color: inherit;
   text-decoration: none;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 5%);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .casino-home-game:hover {
-  box-shadow: inset 0 0 0 2px var(--accent), 0 16px 36px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 2px var(--accent), 0 16px 36px rgb(var(--black-rgb) / 40%);
   transform: translateY(-4px);
 }
 
@@ -1109,7 +1079,7 @@
 /* The focus ring goes round the whole card. Browsers without :has() keep the link's own ring on the name. */
 .casino-home-game-link:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: var(--space-0-5);
 }
 
 @supports selector(:has(*)) {
@@ -1119,7 +1089,7 @@
 
   .casino-home-game:has(.casino-home-game-link:focus-visible) {
     outline: 2px solid var(--accent);
-    outline-offset: 3px;
+    outline-offset: var(--space-0-5);
   }
 }
 
@@ -1136,7 +1106,7 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   background:
-    radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 255, 255, 0.18), transparent 70%),
+    radial-gradient(ellipse 90% 80% at 50% 0%, rgb(var(--white-rgb) / 18%), transparent 70%),
     linear-gradient(160deg, var(--felt-from), var(--felt-to));
 }
 
@@ -1148,7 +1118,7 @@
   left: -20%;
   right: -20%;
   height: 120%;
-  border: 2px solid rgba(255, 255, 255, 0.14);
+  border: 2px solid rgb(var(--white-rgb) / 14%);
   border-radius: 50%;
 }
 
@@ -1174,7 +1144,7 @@
   --art-size: 0.85;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .casino-art-hand {
@@ -1188,12 +1158,12 @@
   position: absolute;
   width: 88px;
   height: 124px;
-  padding: 8px;
+  padding: var(--space-2);
   box-sizing: border-box;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: #fbfaf6;
   color: #c8102e;
-  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 16px 30px rgb(var(--black-rgb) / 40%);
   font-family: Georgia, "Times New Roman", serif;
 }
 
@@ -1208,13 +1178,13 @@
 }
 
 .casino-art-card.is-black {
-  color: #1a1d23;
+  color: var(--playing-card-black);
 }
 
 .casino-art-card-corner {
   display: block;
   width: 1em;
-  font-size: 1rem;
+  font-size: var(--font-5);
   font-weight: 700;
   line-height: 1;
   text-align: center;
@@ -1225,7 +1195,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  font-size: 2.6rem;
+  font-size: var(--font-10);
 }
 
 .casino-art-hand-total {
@@ -1234,13 +1204,13 @@
   bottom: -6px;
   z-index: 1;
   translate: -50% 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-2);
   font-weight: 800;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 10px var(--shadow);
 }
 
 /* The betting spot, with a few chips on it */
@@ -1259,8 +1229,8 @@
   left: 50%;
   width: 46px;
   height: 46px;
-  margin: -23px 0 0 -23px;
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+  margin: calc(-1 * var(--space-1) * 5.75) 0 0 calc(-1 * var(--space-1) * 5.75);
+  filter: drop-shadow(0 3px 3px var(--shadow-strong));
 }
 
 .casino-art-bet img:nth-child(2) { transform: translateY(-5px) rotate(40deg); }
@@ -1272,15 +1242,15 @@
 .casino-art-baccarat {
   --art-size: 0.72;
   width: 250px;
-  padding: 10px;
+  padding: var(--space-2);
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(6, 1fr); /* the side bets take 2 columns each, the Player and Banker 3 */
-  gap: 7px;
+  gap: calc(var(--space-1) + var(--space-px));
   border: 7px solid #2b1b0f;
-  border-radius: 20px;
+  border-radius: var(--radius-lg);
   background: radial-gradient(120% 90% at 50% 20%, #1f6b45, #0b2f1e 85%);
-  box-shadow: 0 0 0 2px #5a3a22, inset 0 0 0 1px rgba(244, 231, 197, 0.12), 0 24px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 2px #5a3a22, inset 0 0 0 1px rgba(244, 231, 197, 0.12), 0 24px 40px var(--shadow);
   color: #f4e7c5;
   rotate: -4deg;
 }
@@ -1290,18 +1260,18 @@
   position: relative;
   grid-column: span 3;
   min-width: 0;
-  padding: 9px 6px;
+  padding: calc(var(--space-2) + var(--space-px)) var(--space-1);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start; /* the Player's name sits at the top, level with the Banker's above its chips */
-  gap: 6px;
+  gap: var(--space-1);
   border: 2px solid var(--art-side);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--art-side) 16%, transparent);
-  box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.25); /* shades the spot's felt darker than the table's green around it */
-  color: color-mix(in srgb, var(--art-side) 55%, #fff);
-  font-size: 0.85rem;
+  box-shadow: inset 0 0 0 100px var(--shadow-soft); /* shades the spot's felt darker than the table's green around it */
+  color: color-mix(in srgb, var(--art-side) 55%, var(--white));
+  font-size: var(--font-3);
   font-weight: 800;
   letter-spacing: 0.16em;
   line-height: 1.1;
@@ -1311,9 +1281,9 @@
 
 .casino-art-spot small {
   display: block;
-  margin-top: -3px; /* closer to its name than the flex gap */
+  margin-top: calc(-1 * var(--space-0-5)); /* closer to its name than the flex gap */
   color: #f4e7c5;
-  font-size: 0.6rem;
+  font-size: calc(var(--font-5) * 0.6);
   font-weight: 700;
   letter-spacing: 0.06em;
   opacity: 0.7;
@@ -1321,17 +1291,17 @@
 
 .casino-art-spot.is-side {
   grid-column: span 2;
-  padding: 5px 4px;
-  font-size: 0.62rem;
+  padding: calc(var(--space-1) + var(--space-px)) var(--space-1);
+  font-size: calc(var(--font-5) * 0.62);
   letter-spacing: 0.08em;
 }
 
 .casino-art-spot.is-side small {
-  font-size: 0.55rem;
+  font-size: calc(var(--font-5) * 0.55);
 }
 
 .casino-art-spot.is-tie {
-  --art-side: #2fa36b;
+  --art-side: var(--success);
 }
 
 .casino-art-spot.is-banker {
@@ -1351,7 +1321,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 3px 3px rgb(var(--black-rgb) / 45%));
 }
 
 .casino-art-spot-chips img:nth-child(2) {
@@ -1367,7 +1337,7 @@
   height: 190px;
   border-radius: 50%;
   background: radial-gradient(circle, #3d2716 62%, #7a5232 64%, #5a3a22 80%, #3d2716 100%);
-  box-shadow: 0 0 0 2px #2b1b0f, 0 24px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 2px #2b1b0f, 0 24px 40px var(--shadow-strong);
 }
 
 .casino-art-roulette-pockets {
@@ -1377,7 +1347,7 @@
   background:
     repeating-conic-gradient(from calc(var(--art-pocket) / -2), rgba(244, 231, 197, 0.6) 0 0.6deg, transparent 0 var(--art-pocket)),
     conic-gradient(from calc(var(--art-pocket) / -2), #1d8a4e 0 var(--art-pocket), transparent 0),
-    repeating-conic-gradient(from calc(var(--art-pocket) / 2), #c8102e 0 var(--art-pocket), #1a1d23 0 calc(var(--art-pocket) * 2));
+    repeating-conic-gradient(from calc(var(--art-pocket) / 2), #c8102e 0 var(--art-pocket), var(--playing-card-black) 0 calc(var(--art-pocket) * 2));
 }
 
 /* The cone in the middle, with the turret on top */
@@ -1387,7 +1357,7 @@
   inset: 24%;
   border-radius: 50%;
   background: radial-gradient(circle, #e2bd6e 0 9%, #8a6a32 10% 13%, #7a5232 14%, #4a2f1b 100%);
-  box-shadow: 0 0 0 3px #c9a45c, 0 0 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px #c9a45c, 0 0 12px var(--scrim);
 }
 
 .casino-art-roulette-ball {
@@ -1403,10 +1373,10 @@
   left: 50%;
   width: 11px;
   height: 11px;
-  margin-left: -5.5px;
+  margin-left: calc(-1 * var(--space-1) * 1.375);
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, #c9ced6);
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+  background: radial-gradient(circle at 35% 35%, var(--white), #c9ced6);
+  box-shadow: 0 2px 3px var(--scrim);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1423,17 +1393,17 @@
 .casino-home-game-seated {
   position: absolute;
   z-index: 1;
-  top: 8px;
-  left: 8px;
-  max-width: calc(100% - 16px);
+  top: var(--space-2);
+  left: var(--space-2);
+  max-width: calc(100% - var(--space-4));
   margin: 0;
-  padding: 4px 10px 4px 24px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-6);
   box-sizing: border-box;
   overflow: hidden;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
-  font-size: 0.75rem;
+  border-radius: var(--radius-full);
+  background: var(--scrim);
+  color: var(--white);
+  font-size: var(--font-1);
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1443,26 +1413,26 @@
   content: "";
   position: absolute;
   top: 50%;
-  left: 11px;
+  left: calc(var(--space-2) + var(--space-px));
   width: 8px;
   height: 8px;
-  margin-top: -4px;
+  margin-top: calc(-1 * var(--space-1));
   border-radius: 50%;
-  background: #4ade80;
+  background: var(--casino-open);
 }
 
 .casino-home-game-body {
   flex: 1;
   min-width: 0;
-  padding: 12px 16px 14px;
+  padding: var(--space-3) var(--space-4) var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .casino .casino-home-game-name {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--font-7);
   font-weight: 800;
   letter-spacing: -0.02em;
 }
@@ -1473,8 +1443,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  font-size: 0.85rem;
+  gap: var(--space-1);
+  font-size: var(--font-3);
   font-weight: 600;
 }
 
@@ -1482,7 +1452,7 @@
 .casino-home-game-live {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   opacity: 0.7;
 }
 
@@ -1522,11 +1492,11 @@
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .casino-home-spins-label {
-  margin-right: 4px;
+  margin-right: var(--space-1);
   opacity: 0.75;
 }
 
@@ -1536,19 +1506,19 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #1d1f24;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
-  color: #fff;
-  font-size: 0.72rem;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px rgb(var(--white-rgb) / 18%);
+  color: var(--white);
+  font-size: var(--font-1);
   font-weight: 800;
 }
 
 .casino-home-spin.is-red {
-  background: #c9302c;
+  background: var(--casino-spin-red);
 }
 
 .casino-home-spin.is-green {
-  background: #187040; /* darker than the wheel's green, so the white number is 6:1 */
+  background: var(--casino-spin-green); /* darker than the wheel's green, so the white number is 6:1 */
 }
 
 .casino-home-game-blackjack {
@@ -1574,12 +1544,12 @@
 /* Slots: a slot machine's window with its three reels, three 7s on the middle line (like slots.css draws them) */
 .casino-art-slots {
   --art-size: 0.85;
-  padding: 8px;
+  padding: var(--space-2);
   display: flex;
-  gap: 5px;
-  border-radius: 14px;
+  gap: calc(var(--space-1) + var(--space-px));
+  border-radius: var(--radius-md);
   background: linear-gradient(180deg, #1a0408, #3a0c14);
-  box-shadow: inset 0 0 0 3px #e8b931, 0 20px 36px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 3px var(--gold), 0 20px 36px rgb(var(--black-rgb) / 40%);
 }
 
 .casino-art-slots-reel {
@@ -1587,9 +1557,9 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: linear-gradient(180deg, #b9b5aa, #fbfaf6 25%, #fbfaf6 75%, #b9b5aa);
-  font-size: 1.9rem;
+  font-size: calc(var(--font-5) * 1.9);
   line-height: 46px;
 }
 
@@ -1601,10 +1571,10 @@
   opacity: 1;
   color: #d0142c;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 2.4rem;
+  font-size: calc(var(--font-5) * 2.4);
   font-weight: 900;
   font-style: italic;
-  -webkit-text-stroke: 1.5px #8a6a10;
+  -webkit-text-stroke: 1.5px var(--casino-gold-shadow);
   paint-order: stroke fill;
 }
 
@@ -1616,9 +1586,9 @@
   right: 4px;
   top: 50%;
   height: 3px;
-  margin-top: -1.5px;
-  border-radius: 2px;
-  background: #e8b931;
+  margin-top: calc(-1 * var(--space-1) * 0.375);
+  border-radius: calc(var(--radius-xs) / 2);
+  background: var(--gold);
   opacity: 0.8;
 }
 
@@ -1627,30 +1597,30 @@
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   align-items: stretch;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 .casino-home-top .casino-home-section-head {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-1);
   align-items: center;
 }
 
 .casino-home-players {
-  margin: 14px 0 0;
+  margin: var(--space-3) 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   list-style: none;
 }
 
 .casino-home-player {
-  padding: 8px 14px 8px 8px;
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  border-radius: 12px;
+  gap: var(--space-3);
+  border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--background) 55%, transparent);
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -1677,24 +1647,24 @@
   place-items: center;
   border-radius: 50%;
   color: color-mix(in srgb, var(--text) 55%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 800;
 }
 
 .casino-home-place[data-podium] {
-  color: #1d1f24;
+  color: var(--ink);
 }
 
 .casino-home-place[data-podium="1"] {
-  background: #e8b931;
+  background: var(--gold);
 }
 
 .casino-home-place[data-podium="2"] {
-  background: #c3cad6;
+  background: var(--casino-silver);
 }
 
 .casino-home-place[data-podium="3"] {
-  background: #d08a4f;
+  background: var(--casino-bronze);
 }
 
 .casino-home-player-net {
@@ -1709,31 +1679,31 @@
 }
 
 .casino-home .casino-home-info h2 {
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .casino-home-facts {
   margin: 0;
-  padding-left: 20px;
+  padding-left: var(--space-5);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 0.9rem;
+  gap: var(--space-2);
+  font-size: var(--font-4);
   line-height: 1.45;
   opacity: 0.8;
 }
 
 .casino-home-links {
-  margin-top: 18px;
+  margin-top: var(--space-4);
   display: flex;
   flex-direction: column;
 }
 
 .casino-home-links a {
-  padding: 10px 0;
+  padding: var(--space-2) 0;
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
   color: inherit;
   font-weight: 700;
@@ -1741,7 +1711,13 @@
 }
 
 .casino-home-links a::after {
-  content: "\203A"; /* a "›" */
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: middle;
+  background: currentColor;
+  mask: url("/assets/images/icons/chevron-right.svg") center / contain no-repeat;
   opacity: 0.5;
 }
 
@@ -1769,11 +1745,11 @@
 }
 
 /* The header's title over the chips, and the daily chips, the tasks and the bottom's two cards under each other */
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .casino-home-hero {
-    padding: 20px 24px;
+    padding: var(--space-5) var(--space-6);
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: var(--space-3);
   }
 
   .casino-home-wallet {
@@ -1788,46 +1764,46 @@
 
 @media (max-width: 600px) {
   .casino {
-    margin: 16px auto;
+    margin: var(--space-4) auto;
   }
 
   .casino.casino-home {
-    margin: 16px auto 32px;
+    margin: var(--space-4) auto var(--space-8);
   }
 
-  .casino-card {
-    padding: 22px 16px;
+  .card-game {
+    padding: calc(var(--space-5) + 2 * var(--space-px)) var(--space-4);
   }
 
   .casino-balance {
-    font-size: 2.2rem;
+    font-size: calc(var(--font-5) * 2.2);
   }
 
-  .casino-card.casino-board {
+  .card-game.casino-board {
     padding: 4px 0;
   }
 
   .casino-board > .casino-hint {
-    padding: 18px 16px;
+    padding: var(--space-4) var(--space-4);
   }
 
   .casino-table th,
   .casino-table td {
-    padding: 10px 8px;
+    padding: var(--space-2) var(--space-2);
   }
 
   .casino-table th:first-child,
   .casino-table td:first-child {
-    padding-left: 12px;
+    padding-left: var(--space-3);
   }
 
   .casino-table th:last-child,
   .casino-table td:last-child {
-    padding-right: 16px;
+    padding-right: var(--space-4);
   }
 
   .casino-home-hero {
-    padding: 18px 16px;
+    padding: var(--space-4) var(--space-4);
   }
 
   /* The Collect button under the amount, full width */
@@ -1840,7 +1816,7 @@
   /* The games one to a row, a small felt on the left */
   .casino-home-games {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: var(--space-2);
   }
 
   .casino-home-game {
@@ -1865,14 +1841,14 @@
 
   .casino-home-game-seated {
     top: auto;
-    bottom: 6px;
-    left: 6px;
+    bottom: var(--space-1);
+    left: var(--space-1);
     max-width: calc(100% - 12px);
   }
 
   .casino-home-player {
-    padding-right: 10px;
-    gap: 10px;
+    padding-right: var(--space-2);
+    gap: var(--space-2);
   }
 }
 

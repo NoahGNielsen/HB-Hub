@@ -13,7 +13,7 @@ if (!headers_sent()) {
     <meta name="robots" content="noindex">
 </head>
 <body>
-    <main class="status-page">
+    <main class="card status-page">
         <p class="status-code">404</p>
         <h1>Siden blev ikke fundet</h1>
         <p class="status-message">Den side, du leder efter, findes ikke eller er blevet flyttet.</p>

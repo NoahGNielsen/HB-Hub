@@ -35,21 +35,21 @@ hbHubRenderToast();
 require_once __DIR__ . '/legalUpdated.php';
 ?>
 <?php // In Danish, like the public pages (and the legal pages they link to). ?>
-<aside class="cookie-notice" data-cookie-notice aria-label="Cookies" hidden lang="da">
+<aside class="card cookie-notice" data-cookie-notice aria-label="Cookies" hidden lang="da">
     <p class="cookie-notice-text">
         HB Hub bruger cookies til at holde dig logget ind og få siden til at virke. Ved at bruge siden accepterer du
         det og <a href="/legal/terms">vilkårene</a> og <a href="/legal/privacy#cookies">privatlivspolitikken</a>.
     </p>
-    <button type="button" class="cookie-notice-ok" data-cookie-notice-ok>Forstået</button>
+    <button type="button" class="btn btn-compact btn-primary" data-cookie-notice-ok>Forstået</button>
 </aside>
-<aside class="corner-box" data-corner-terms data-terms-updated="<?= htmlspecialchars(HBHUB_TERMS_UPDATED) ?>" data-privacy-updated="<?= htmlspecialchars(HBHUB_PRIVACY_UPDATED) ?>" aria-label="Vilkår og privatlivspolitik opdateret" hidden lang="da">
+<aside class="card corner-box" data-corner-terms data-terms-updated="<?= htmlspecialchars(HBHUB_TERMS_UPDATED) ?>" data-privacy-updated="<?= htmlspecialchars(HBHUB_PRIVACY_UPDATED) ?>" aria-label="Vilkår og privatlivspolitik opdateret" hidden lang="da">
     <p class="corner-box-text">
         Hej,
         <span data-corner-legal="terms"><a href="/legal/terms">vilkårene</a> (<?= htmlspecialchars(hbHubLegalDanishDate(HBHUB_TERMS_UPDATED)) ?>)</span><span data-corner-legal-and> og </span><span data-corner-legal="privacy"><a href="/legal/privacy">privatlivspolitikken</a> (<?= htmlspecialchars(hbHubLegalDanishDate(HBHUB_PRIVACY_UPDATED)) ?>)</span>
         er blevet opdateret. Ved at fortsætte med at bruge HB Hub accepterer du
         <span data-corner-legal-them>de nye versioner</span>.
     </p>
-    <button type="button" class="corner-box-ok" data-corner-terms-ok>Forstået</button>
+    <button type="button" class="btn btn-compact btn-primary" data-corner-terms-ok>Forstået</button>
 </aside>
 <script src="/assets/js/cornerBoxes.js?v=<?= filemtime(__DIR__ . '/../js/cornerBoxes.js') ?>" defer></script>
 <?php
@@ -57,7 +57,7 @@ require_once __DIR__ . '/legalUpdated.php';
 // appPrompt.js shows it once per browser, and only on phones and tablets.
 if (!empty($hbHubUser)):
 ?>
-<dialog class="app-prompt" aria-labelledby="app-prompt-title" data-app-prompt>
+<dialog class="card app-prompt" aria-labelledby="app-prompt-title" data-app-prompt>
     <!-- The dialog itself has no padding, so a click on it (not on this) is a click on the backdrop -->
     <div class="app-prompt-body">
         <img class="app-prompt-icon" src="/assets/images/appIcon192.png?v=<?= filemtime(__DIR__ . '/../images/appIcon192.png') ?>" alt="HB Hub app icon" aria-hidden="true" width="64" height="64">
@@ -71,8 +71,8 @@ if (!empty($hbHubUser)):
             Open your browser's menu (&vellip;), then <strong>Add to Home screen</strong> or <strong>Install app</strong>.
         </p>
         <div class="app-prompt-actions">
-            <button type="button" class="app-prompt-btn" data-app-prompt-close>Got it</button>
-            <button type="button" class="app-prompt-btn app-prompt-btn-primary" data-app-prompt-install hidden>Add to home screen</button>
+            <button type="button" class="btn btn-compact btn-secondary" data-app-prompt-close>Got it</button>
+            <button type="button" class="btn btn-compact btn-primary" data-app-prompt-install hidden>Add to home screen</button>
         </div>
     </div>
 </dialog>

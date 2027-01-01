@@ -11,7 +11,7 @@
 </head>
 <body>
     <?php include $_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>
-    <main class="blocked">
+    <main class="card blocked">
         <h1>Games are coming soon</h1>
         <p>They aren't open yet. Check back later!</p>
         <a class="blocked-link" href="/chat/">Go to the chat</a>

@@ -10,11 +10,11 @@
   --uno-blue: #1c6dd0;
   --uno-black: #1b1b1b;
   --uno-gold: #f2b705;
-  --uno-warning: #e5484d;
+  --uno-warning: var(--badge-red);
   --uno-ok: #30a46c;
   max-width: 1400px;
-  margin: 24px auto;
-  padding: 0 16px;
+  margin: var(--space-6) auto;
+  padding: 0 var(--space-4);
   box-sizing: border-box;
 }
 
@@ -28,7 +28,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .uno-heading {
@@ -36,8 +36,8 @@
 }
 
 .uno-title {
-  margin: 0 0 4px;
-  font-size: 1.6rem;
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-8);
   font-weight: 800;
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
@@ -45,7 +45,7 @@
 
 .uno-meta {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   opacity: 0.75;
 }
 
@@ -53,20 +53,10 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Invite, Settings, Pause, Sound and Leave game: icons, with their names in title and aria-label */
-.uno-icon-btn {
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .uno-icon {
   width: 20px;
   height: 20px;
@@ -78,21 +68,21 @@
 }
 
 /* The sound and pause buttons show the icon for how it is now (aria-pressed, set by unoGame.js) */
-.uno-icon-btn[aria-pressed="true"] .uno-icon-sound-off,
-.uno-icon-btn[aria-pressed="false"] .uno-icon-sound-on,
-.uno-icon-btn[aria-pressed="true"] .uno-icon-pause,
-.uno-icon-btn[aria-pressed="false"] .uno-icon-resume {
+.btn-icon[aria-pressed="true"] .uno-icon-sound-off,
+.btn-icon[aria-pressed="false"] .uno-icon-sound-on,
+.btn-icon[aria-pressed="true"] .uno-icon-pause,
+.btn-icon[aria-pressed="false"] .uno-icon-resume {
   display: none;
 }
 
 /* The join code: a click copies it */
 .uno-code {
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   border: 2px dashed color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -105,11 +95,11 @@
 
 .uno-code:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 .uno-code-label {
-  font-size: 0.75rem;
+  font-size: var(--font-1);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -117,13 +107,13 @@
 }
 
 .uno-code-value {
-  font-size: 1.05rem;
+  font-size: var(--font-5);
   letter-spacing: 0.12em;
 }
 
 .uno-code-copied {
   color: var(--uno-ok);
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   font-weight: 700;
 }
 
@@ -142,7 +132,7 @@
     "play side";
   justify-content: center;
   align-items: start;
-  gap: 16px 24px;
+  gap: var(--space-4) var(--space-6);
 }
 
 .uno-play {
@@ -150,7 +140,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 /* ----- A card */
@@ -167,11 +157,11 @@
   overflow: hidden;
   container-type: inline-size;
   /* Not cqi: on the card itself that would be measured on the nearest container above it (or the screen), not the card */
-  border: max(2px, calc(var(--uno-card-width, 72px) * 0.05)) solid #fff;
+  border: max(2px, calc(var(--uno-card-width, 72px) * 0.05)) solid var(--white);
   border-radius: 11% / 7.5%;
   background: var(--uno-card);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-  color: #fff;
+  box-shadow: 0 2px 6px var(--shadow);
+  color: var(--white);
   font-family: "Arial Black", "Segoe UI", system-ui, sans-serif;
   font-weight: 900;
   line-height: 1;
@@ -179,9 +169,9 @@
   -webkit-user-select: none;
 }
 
-.uno-card[data-colour="r"] { --uno-card: var(--uno-red); }
+.uno-card[data-colour="r"] { --uno-card: var(--badge-red-solid); }
 .uno-card[data-colour="y"] { --uno-card: var(--uno-yellow); }
-.uno-card[data-colour="g"] { --uno-card: var(--uno-green); }
+.uno-card[data-colour="g"] { --uno-card: var(--success-solid); }
 .uno-card[data-colour="b"] { --uno-card: var(--uno-blue); }
 
 /* The white oval, tilted. On a wild card it's in the four colours. */
@@ -190,7 +180,7 @@
   position: absolute;
   inset: 16% 4%;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   transform: rotate(-32deg) scaleY(0.9);
 }
 
@@ -207,8 +197,8 @@
   color: var(--uno-card);
   font-size: 52cqi;
   letter-spacing: -0.04em;
-  -webkit-text-stroke: 1.5cqi #000;
-  text-shadow: 2cqi 2cqi 0 #000;
+  -webkit-text-stroke: 1.5cqi var(--black);
+  text-shadow: 2cqi 2cqi 0 var(--black);
 }
 
 /* Symbols are a bit bigger than numbers, and "+2" and "+4" a bit smaller, so they fit the oval */
@@ -224,7 +214,7 @@
 }
 
 .uno-card.is-wild .uno-card-centre {
-  color: #fff;
+  color: var(--white);
 }
 
 /* A 6 and a 9 are underlined, so they can be told apart */
@@ -238,7 +228,7 @@
 .uno-card-corner {
   position: absolute;
   font-size: 20cqi;
-  -webkit-text-stroke: 0.8cqi #000;
+  -webkit-text-stroke: 0.8cqi var(--black);
 }
 
 .uno-card-corner.is-top {
@@ -273,15 +263,15 @@
   font-style: italic;
   letter-spacing: -0.02em;
   transform: rotate(-32deg);
-  -webkit-text-stroke: 1cqi #000;
-  text-shadow: 1.5cqi 1.5cqi 0 #000;
+  -webkit-text-stroke: 1cqi var(--black);
+  text-shadow: 1.5cqi 1.5cqi 0 var(--black);
 }
 
 /* Small cards: in the players' card counts and the scores at the end */
 .uno-card.is-mini {
   --uno-card-width: 28px;
   border-width: 2px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 
 .uno-card.is-mini .uno-card-corner {
@@ -291,7 +281,7 @@
 .uno-player-cards .uno-card.is-mini {
   --uno-card-width: 16px;
   border-width: 1.5px;
-  border-radius: 3px;
+  border-radius: calc(var(--radius-xs) - var(--space-px));
 }
 
 .uno-player-cards .uno-card.is-mini::after {
@@ -305,20 +295,20 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
 .uno-player {
   min-height: 52px;
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   box-sizing: border-box;
   display: flex;
   flex: 1 1 180px;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2);
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: var(--secondary);
 }
 
@@ -375,7 +365,7 @@
 }
 
 .uno-player-status {
-  font-size: 0.8rem;
+  font-size: var(--font-2);
   opacity: 0.75;
 }
 
@@ -387,26 +377,21 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 1.1rem;
+  gap: calc(var(--space-1) + var(--space-px));
+  font-size: var(--font-6);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .uno-badge {
   flex: none;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: var(--uno-red);
-  color: var(--uno-yellow);
-  font-size: 0.8rem;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--badge-red-solid);
+  color: var(--white);
+  font-size: var(--font-2);
   font-weight: 900;
   font-style: italic;
-}
-
-.uno-small-btn {
-  padding: 6px 12px;
-  font-size: 0.85rem;
 }
 
 /* ----- The table: the draw pile and the top card, on a cloth lit up in the colour to play on */
@@ -415,15 +400,15 @@
   --uno-current: var(--accent);
   position: relative;
   min-height: 250px;
-  padding: 28px 16px 20px;
+  padding: var(--space-6) var(--space-4) var(--space-5);
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 18px 40px;
+  gap: var(--space-4) var(--space-10);
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: radial-gradient(ellipse at center, color-mix(in srgb, var(--uno-current) 38%, var(--secondary)) 0%, var(--secondary) 72%);
   transition: background 0.4s;
 }
@@ -440,7 +425,7 @@
   left: 50%;
   width: 220px;
   height: 220px;
-  margin: -110px 0 0 -110px;
+  translate: -50% -50%;
   opacity: 0.18;
   pointer-events: none;
 }
@@ -482,7 +467,7 @@
 .uno-deck {
   padding: 0;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   background: none;
   font: inherit;
   cursor: default;
@@ -490,7 +475,7 @@
 
 /* The pile looks like a pile: two cards' edges under the top one */
 .uno-deck .uno-card {
-  box-shadow: 3px 3px 0 #fff, 4px 4px 0 var(--uno-black), 6px 6px 0 #fff, 7px 7px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 3px 3px 0 var(--white), 4px 4px 0 var(--uno-black), 6px 6px 0 var(--white), 7px 7px 6px var(--shadow-strong);
 }
 
 .uno-deck:not(:disabled) {
@@ -522,24 +507,24 @@
 
 .uno-deck:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 6px;
+  outline-offset: var(--space-1);
 }
 
 .uno-deck-count {
   position: absolute;
-  right: -10px;
-  bottom: -10px;
+  right: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
   min-width: 28px;
-  padding: 4px 6px;
+  padding: var(--space-1) var(--space-1);
   box-sizing: border-box;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: var(--background);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-align: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 4px var(--shadow);
 }
 
 /* The top card. A wild card gets a ring in the colour its player chose. */
@@ -549,12 +534,12 @@
 
 .uno-discard .uno-card {
   transform: rotate(4deg);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px var(--shadow-strong);
 }
 
 .uno-discard .uno-card[data-chosen] {
   --uno-chosen: var(--uno-black);
-  box-shadow: 0 0 0 5px var(--uno-chosen), 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 5px var(--uno-chosen), 0 6px 18px var(--shadow-strong);
 }
 
 .uno-discard .uno-card[data-chosen="r"] { --uno-chosen: var(--uno-red); }
@@ -576,7 +561,7 @@
 
 .uno-table-text {
   flex-basis: 100%;
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   position: relative;
   font-weight: 800;
   text-align: center;
@@ -588,23 +573,23 @@
   top: 50%;
   left: 50%;
   z-index: 2;
-  padding: 10px 24px;
-  border-radius: 999px;
-  background: var(--uno-red);
-  color: var(--uno-yellow);
-  font-size: 2.6rem;
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--badge-red-solid);
+  color: var(--white);
+  font-size: var(--font-10);
   font-weight: 900;
   font-style: italic;
   white-space: nowrap;
   transform: translate(-50%, -50%) rotate(-8deg);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 28px rgb(var(--black-rgb) / 40%);
   pointer-events: none;
   animation: uno-shout 1.6s ease-out forwards;
 }
 
 .uno-shout.is-catch {
   background: var(--uno-black);
-  color: #fff;
+  color: var(--white);
 }
 
 @keyframes uno-shout {
@@ -626,7 +611,7 @@
 .uno-timer {
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-full);
   background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
@@ -654,12 +639,12 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .uno-hand-title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
@@ -667,22 +652,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* UNO!: pressed in before playing the second-to-last card, and pulsing once there's one card left without it */
 .uno-call {
-  padding: 8px 18px;
-  border: 3px solid #fff;
-  border-radius: 999px;
-  background: var(--uno-red);
-  color: var(--uno-yellow);
+  padding: var(--space-2) var(--space-4);
+  border: 3px solid var(--white);
+  border-radius: var(--radius-full);
+  background: var(--badge-red-solid);
+  color: var(--white);
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--font-6);
   font-weight: 900;
   font-style: italic;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
 .uno-call[aria-pressed="true"] {
@@ -697,7 +682,7 @@
 
 .uno-call:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 3px;
+  outline-offset: var(--space-0-5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -714,12 +699,12 @@
 .uno-hand {
   --uno-card-width: clamp(56px, 9vw, 84px);
   min-height: calc(var(--uno-card-width) * 1.5 + 12px);
-  padding: 12px 8px 4px;
+  padding: var(--space-3) var(--space-2) var(--space-1);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  border-radius: var(--radius);
+  gap: var(--space-2);
+  border-radius: var(--radius-lg);
   background: var(--secondary);
 }
 
@@ -775,11 +760,11 @@
   translate: -50% 0;
   min-width: 22px;
   height: 22px;
-  padding: 0 4px;
-  border-radius: 11px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 0.8rem;
+  padding: 0 var(--space-1);
+  border-radius: calc(var(--radius-md) + var(--space-px));
+  background: var(--accent-solid);
+  color: var(--white);
+  font-size: var(--font-2);
   line-height: 22px;
   text-align: center;
 }
@@ -791,24 +776,18 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.uno-panel {
-  padding: 18px 20px;
-  border-radius: var(--radius);
-  background: var(--secondary);
+  gap: var(--space-4);
 }
 
 .uno-panel-title {
-  margin: 0 0 10px;
-  font-size: 1rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
 }
 
 .uno-hint {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--font-3);
   line-height: 1.45;
   opacity: 0.75;
 }
@@ -818,16 +797,16 @@
 }
 
 .uno-status {
-  margin: 0 0 10px;
-  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-5);
   font-weight: 700;
   line-height: 1.4;
 }
 
 .uno-message {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   color: var(--uno-warning);
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   font-weight: 600;
 }
 
@@ -838,7 +817,7 @@
 .uno-actions {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .uno-actions:empty {
@@ -850,23 +829,13 @@
   line-height: 1.45;
 }
 
-.uno-action-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.uno-action-buttons:empty {
-  display: none;
-}
-
 /* The cards everyone was left with, once the game is over */
 .uno-scores {
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   list-style: none;
 }
 
@@ -877,7 +846,7 @@
 .uno-scores li {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .uno-scores-name {
@@ -888,7 +857,7 @@
 .uno-scores-cards {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* What happened, the newest last */
@@ -899,9 +868,9 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   list-style: none;
-  font-size: 0.88rem;
+  font-size: calc(var(--font-5) * 0.88);
   line-height: 1.4;
 }
 
@@ -910,8 +879,8 @@
 }
 
 .uno-log li {
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-sm);
 }
 
 .uno-log li:last-child {
@@ -922,14 +891,14 @@
 /* The chat, the newest last */
 .uno-chat {
   max-height: 240px;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2);
   padding: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1);
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--font-4);
   line-height: 1.4;
 }
 
@@ -938,8 +907,8 @@
 }
 
 .uno-chat-item {
-  padding: 6px 10px;
-  border-radius: 10px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
   background: var(--background);
   overflow-wrap: anywhere;
 }
@@ -947,8 +916,8 @@
 .uno-chat-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
+  gap: var(--space-1);
+  font-size: var(--font-2);
 }
 
 .uno-chat-name {
@@ -962,7 +931,7 @@
 }
 
 .uno-chat-text {
-  margin: 2px 0 0;
+  margin: var(--space-0-5) 0 0;
 }
 
 /* Someone else's message that @mentions the user (mentions.css has the @Name itself) */
@@ -972,7 +941,7 @@
 }
 
 .uno-chat-form {
-  margin-top: 10px;
+  margin-top: var(--space-2);
 }
 
 /* The rules: a small box under the panels, opened with a click */
@@ -982,9 +951,9 @@
 }
 
 .uno-rules .casino-rule-list {
-  margin-top: 10px;
-  font-size: 0.85rem;
-  gap: 6px;
+  margin-top: var(--space-2);
+  font-size: var(--font-3);
+  gap: var(--space-1);
   line-height: 1.45;
 }
 
@@ -992,38 +961,38 @@
 .uno-colour-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .uno-colour-choice {
   min-height: 72px;
-  border: 3px solid #fff;
-  border-radius: 14px;
-  color: #fff;
+  border: 3px solid var(--white);
+  border-radius: var(--radius-md);
+  color: var(--white);
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--font-6);
   font-weight: 800;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 2px rgb(var(--black-rgb) / 60%);
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px var(--shadow);
 }
 
-.uno-colour-choice.is-r { background: var(--uno-red); }
+.uno-colour-choice.is-r { background: var(--badge-red-solid); }
 .uno-colour-choice.is-y { background: var(--uno-yellow); }
-.uno-colour-choice.is-g { background: var(--uno-green); }
+.uno-colour-choice.is-g { background: var(--success-solid); }
 .uno-colour-choice.is-b { background: var(--uno-blue); }
 
 .uno-colour-choice:hover,
 .uno-colour-choice:focus-visible {
   outline: 3px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: var(--space-0-5);
 }
 
 /* Inviting someone */
 .uno-invite[open] {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .uno-invite p {
@@ -1032,24 +1001,24 @@
 
 .uno-invite-list {
   max-height: min(320px, 45dvh);
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
 .uno-invite-user {
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
 }
 
 /* The game's settings */
 .uno-settings .casino-choices {
-  margin: 14px 0;
+  margin: var(--space-3) 0;
 }
 
 .uno-settings .casino-choices:disabled .casino-choice {
@@ -1058,7 +1027,7 @@
 }
 
 /* One column: the name and buttons, then the table, then the panels */
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .uno-layout {
     grid-template-columns: minmax(0, 900px);
     grid-template-rows: auto;
@@ -1071,17 +1040,17 @@
 
 @media (max-width: 600px) {
   .uno {
-    margin: 12px auto;
+    margin: var(--space-3) auto;
   }
 
   .uno-title {
-    font-size: 1.3rem;
+    font-size: var(--font-7);
   }
 
   .uno-player {
     flex-basis: 140px;
-    padding: 6px 8px;
-    gap: 8px;
+    padding: var(--space-1) var(--space-2);
+    gap: var(--space-2);
   }
 
   .uno-avatar {
@@ -1091,7 +1060,7 @@
 
   .uno-table {
     min-height: 200px;
-    gap: 14px 28px;
+    gap: var(--space-3) var(--space-6);
   }
 
   .uno-deck,
@@ -1100,10 +1069,10 @@
   }
 
   .uno-hand {
-    gap: 6px;
+    gap: var(--space-1);
   }
 
   .uno-shout {
-    font-size: 1.8rem;
+    font-size: calc(var(--font-5) * 1.8);
   }
 }

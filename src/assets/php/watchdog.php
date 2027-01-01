@@ -16,8 +16,9 @@
 // Each report is a row in HBHub-Watchdog: who (NULL when not logged in), how many errors, the path of the page they were
 // on, which errors and how often (watchdogErrors: kind, address, HTTP status, message, line; addresses as paths, never
 // the query, so no chat ids or search words), their IP address and user agent, whether it came from a test site (hbHubDevSite()), and
-// when the first and last of them happened and when the report got through, and whether an admin has cleared it off the
-// list (it still counts in the totals). Rows from before every kind was counted have entries of only {path, count}:
+// when the first and last of them happened and when the report got through, whether an admin has cleared it off the
+// list (it still counts in the totals), and who marked it as seen and when (until then it's new on the Overview's Needs a
+// look). Rows from before every kind was counted have entries of only {path, count}:
 // those are 508s ('http', status 508), and everything that reads them treats a missing kind/status that way. Rows go
 // after HBHUB_WATCHDOG_KEEP_DAYS (after each new one and in the nightly clean-up, cron/nightly.php), and with the
 // account (account.php).
@@ -196,14 +197,15 @@ function hbHubWatchdogSave(PDO $db, ?int $userId, int $count, ?string $page, arr
     $db->beginTransaction();
     try {
         // Over the limit for this address: added to its newest row of the last hour instead (see the top). Never to one
-        // an admin has cleared, or it wouldn't show in the list; with none left, it gets a new row after all
+        // an admin has cleared or marked as seen, or it wouldn't show in the list or as new on the Overview; with none
+        // left, it gets a new row after all
         $statement = $db->prepare('SELECT COUNT(*) FROM `HBHub-Watchdog`
             WHERE watchdogCreatedTimestamp > NOW() - INTERVAL 1 HOUR AND watchdogIpv4 <=> ? AND watchdogIpv6 <=> ?');
         $statement->execute([$ipv4, $ipv6]);
         if ((int) $statement->fetchColumn() >= HBHUB_WATCHDOG_ROWS_PER_HOUR) {
             $statement = $db->prepare('SELECT watchdogId, watchdogErrors FROM `HBHub-Watchdog`
                 WHERE watchdogCreatedTimestamp > NOW() - INTERVAL 1 HOUR AND watchdogIpv4 <=> ? AND watchdogIpv6 <=> ?
-                    AND watchdogCleared = 0
+                    AND watchdogCleared = 0 AND watchdogSeenTimestamp IS NULL
                 ORDER BY watchdogId DESC LIMIT 1 FOR UPDATE');
             $statement->execute([$ipv4, $ipv6]);
             $newest = $statement->fetch();
@@ -235,11 +237,44 @@ function hbHubWatchdogSave(PDO $db, ?int $userId, int $count, ?string $page, arr
 /**
  * Takes every report off the admin panel's list of reports, from its Clear the reports button. The rows stay (marked
  * watchdogCleared), so the numbers at the top (last hour ... last HBHUB_WATCHDOG_KEEP_DAYS days) still count them, and
- * go by themselves with hbHubWatchdogSweep() like the rest. Returns how many were cleared.
+ * go by themselves with hbHubWatchdogSweep() like the rest. A cleared report counts as seen too, so it's no longer new
+ * on the Overview. Returns how many were cleared.
  */
-function hbHubWatchdogClear(PDO $db): int
+function hbHubWatchdogClear(PDO $db, int $adminId): int
 {
-    return $db->exec('UPDATE `HBHub-Watchdog` SET watchdogCleared = 1 WHERE watchdogCleared = 0');
+    $statement = $db->prepare('UPDATE `HBHub-Watchdog` SET watchdogCleared = 1,
+            watchdogSeenByUserId = IF(watchdogSeenTimestamp IS NULL, ?, watchdogSeenByUserId), watchdogSeenTimestamp = COALESCE(watchdogSeenTimestamp, NOW())
+        WHERE watchdogCleared = 0');
+    $statement->execute([$adminId]);
+    return $statement->rowCount();
+}
+
+/**
+ * Marks one report as seen by the site admin $adminId, or as new again with $seen false, from its button in the admin
+ * panel's list. A seen report stays in the list, but isn't counted as new on the Overview's Needs a look or in the side
+ * menu. Marking it seen twice keeps who did it first. Returns whether it changed anything.
+ */
+function hbHubWatchdogSetSeen(PDO $db, int $watchdogId, bool $seen, int $adminId): bool
+{
+    $statement = $seen
+        ? $db->prepare('UPDATE `HBHub-Watchdog` SET watchdogSeenTimestamp = NOW(), watchdogSeenByUserId = ?
+            WHERE watchdogId = ? AND watchdogSeenTimestamp IS NULL')
+        : $db->prepare('UPDATE `HBHub-Watchdog` SET watchdogSeenTimestamp = NULL, watchdogSeenByUserId = NULL
+            WHERE watchdogId = ? AND watchdogSeenTimestamp IS NOT NULL AND watchdogCleared = 0');
+    $statement->execute($seen ? [$adminId, $watchdogId] : [$watchdogId]);
+    return $statement->rowCount() > 0;
+}
+
+/**
+ * Marks every report in the list that's still new as seen by $adminId, from the Mark all as seen button. Returns how
+ * many.
+ */
+function hbHubWatchdogSeeAll(PDO $db, int $adminId): int
+{
+    $statement = $db->prepare('UPDATE `HBHub-Watchdog` SET watchdogSeenTimestamp = NOW(), watchdogSeenByUserId = ?
+        WHERE watchdogSeenTimestamp IS NULL AND watchdogCleared = 0');
+    $statement->execute([$adminId]);
+    return $statement->rowCount();
 }
 
 /**
