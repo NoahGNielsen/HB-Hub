@@ -7771,6 +7771,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-size: calc(var(--farm-first) * 0.42);
 }
 
+/* One with a line under it that isn't the first, as Free play: room for both lines on the plank. The first one is high enough for them already */
+.farm-plank:not(.is-first):has(> .farm-plank-more:not(:empty)) {
+  padding-block: clamp(6px, 1.4dvh, 12px);
+}
+
 /* The plank, behind the word that's pointed at or has the focus (is-on), or the first one until then. There's one, and it glides from word to word
    (placeWood() in farm.js, which also gives it its place and size). It's what shows where the focus is */
 .farm-plank-wood {
@@ -7786,6 +7791,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-plank-wood.is-big {
   --tip: 46px;
+}
+
+.farm-post-words:has(.is-on:not(.is-first) > .farm-plank-more:not(:empty)) + .farm-plank-wood {
+  --tip: 36px; /* between the two, as its height is */
 }
 
 .farm-plank-wood::before {
