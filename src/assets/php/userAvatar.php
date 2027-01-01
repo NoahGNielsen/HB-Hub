@@ -21,6 +21,7 @@ const HBHUB_PROFILE_BACK_PAGES = [
     '/games/color-connect/leaderboard' => 'Color Connect leaderboard',
     '/games/slope/leaderboard' => 'Slope leaderboard',
     '/games/ore-mining-inc/leaderboard' => 'Ore Mining Inc. leaderboard',
+    '/games/growth-out-of-hand/leaderboard' => 'Growth out of hand leaderboard',
 ];
 
 /**

@@ -2,7 +2,7 @@
 // Everything the nav bar keeps up to date, in one request, for navUpdates.js: the hosting only runs about 10 PHP
 // requests at once for the whole site, so every open page asking once instead of once per number matters.
 // GET /nav-updates answers with hbHubNavUpdates() (assets/php/navUpdates.php says what's in it), from the fields:
-// &wallet=1 (casino pages), &messages=1 and &after= (browser notifications and the message sound).
+// &wallet=1 (casino pages), &messages=1 and &after= (browser notifications and the message sound), &farmChat= (Growth out of hand).
 // Pages that poll their own server anyway (the chat, the game tables and lobbies) take this along with theirs instead
 // (hbHubNavRide()), so this is only asked on the other pages, and while the page is hidden.
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';

@@ -6,11 +6,12 @@
 //   The colours of a game's tile and drawing are in games.css (games-skin-<key>).
 // - hbHubGamesHomeTable(): the Continue row at the top, the games the user has going: the multiplayer game they sit
 //   at in Matador, Chess, UNO and Doodle Chain (and whether it's their turn), a saved Matador game, today's Wordle
-//   while it isn't done, and an unfinished Sudoku or Color Connect puzzle.
+//   while it isn't done, an unfinished Sudoku or Color Connect puzzle, and the games that never end once they have a
+//   save in them (Growth out of hand, Ore Mining Inc. and Pengeby).
 // - hbHubGamesHomeLive(): for the multiplayer games, how many public games are waiting for players and how many
 //   people sit at a game right now. Only numbers, never who.
 // - hbHubGamesHomeBests(): the user's own best in each game played alone, whether or not it's on a leaderboard, and
-//   their Ore Mining Inc. ore a second.
+//   their Ore Mining Inc. ore a second and the coins they've earned in all in Growth out of hand.
 // The rooms' state holds hidden things (everyone's hand in UNO, the cards' order in Matador), so only what the user
 // can see in the game anyway comes out of it: whose turn it is, how many play and the round.
 require_once __DIR__ . '/../database.php';
@@ -27,24 +28,46 @@ require_once __DIR__ . '/snake/snake.php';
 require_once __DIR__ . '/blockfall/blockfall.php';
 require_once __DIR__ . '/slope/slope.php';
 require_once __DIR__ . '/spaceOreMiner/miner.php'; // which table the saves are in (the dev site has its own)
+require_once __DIR__ . '/farm/farm.php'; // the same, and how many chapters there are
+require_once __DIR__ . '/pengeby/pengeby.php';
 
-// The library's tabs a game can be under ('group' below), with each tab's name. "All" shows them all
+// The library's sections, each with a tab of its own ('group' below), in the order they're shown. "All" shows them all
+const HBHUB_GAMES_HOME_BUILD = 'build'; // the two played for weeks, with a save that grows. Their tiles are wider
 const HBHUB_GAMES_HOME_TOGETHER = 'together'; // the multiplayer games, with what's going on at them
 const HBHUB_GAMES_HOME_PUZZLES = 'puzzles';
 const HBHUB_GAMES_HOME_ARCADE = 'arcade';
 const HBHUB_GAMES_HOME_GROUPS = [
+    HBHUB_GAMES_HOME_BUILD => 'Build and grow',
     HBHUB_GAMES_HOME_TOGETHER => 'With friends',
     HBHUB_GAMES_HOME_PUZZLES => 'Puzzles',
     HBHUB_GAMES_HOME_ARCADE => 'Arcade',
 ];
 
-// Every game in the library, in the order they're shown. The key is the game's skin in games.css (games-skin-<key>)
+// Every game in the library, in the order they're shown in their section (except that a multiplayer game with an open
+// public game goes first, hbHubGamesHomeSection()). The key is the game's skin in games.css (games-skin-<key>)
 // and its drawing in HBHUB_GAMES_HOME_ART. players: the tag on a multiplayer game's tile. short: what it is in a few
 // words, under its name. beta: shows the Beta badge. foot: what the bottom of the tile says instead of "No best yet",
-// for a game that never has a best (Doom and Pengeby keep no scores). cover: a picture (under the web root) that fills
-// the tile's cover instead of its drawing, for a game with real art of its own (Doom's box, Pengeby's front page); the
-// Continue row still uses the drawing.
+// for a game that never has a best (Solitaire, Doom and Pengeby keep no scores), or '' for no bottom at all
+// (Growth out of hand, until there's a chapter to show). cover: a picture (under the web root) that fills the tile's cover instead of its drawing, for a game with real art of its own (Doom's
+// box, Pengeby's front page, Growth out of hand's farm); the Continue row still uses the drawing.
 const HBHUB_GAMES_HOME_GAMES = [
+    'unit01' => [ // being built. Its cover is a drawn farm with a copy of its logo (growthOutOfHandLogo.svg) in it
+        'name' => 'Growth out of hand', 'href' => '/games/growth-out-of-hand/', 'group' => HBHUB_GAMES_HOME_BUILD, 'beta' => true,
+        'short' => 'Grow a tiny field into a huge farm, with drones to do the work.',
+        'foot' => '', 'cover' => '/assets/images/games/growthOutOfHandCover.svg',
+    ],
+    'miner' => [
+        'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_BUILD,
+        'short' => 'Click the asteroid for ore and build a mining empire.',
+    ],
+    'uno' => [
+        'name' => 'UNO', 'href' => '/games/uno/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players',
+        'short' => 'Match the colour or the number, and don\'t forget to call UNO!',
+    ],
+    'chess' => [
+        'name' => 'Chess', 'href' => '/games/chess/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 players',
+        'short' => 'Play a friend, with or without a clock.',
+    ],
     'matador' => [
         'name' => 'Matador', 'href' => '/games/matador/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 4 players',
         'short' => 'The Danish board game. Buy streets, build hotels and don\'t go bankrupt.',
@@ -54,14 +77,6 @@ const HBHUB_GAMES_HOME_GAMES = [
         'players' => '1 or 2 players',
         'short' => 'Read the sonar and find the hidden fleet in 2D or 3D.',
     ],
-    'chess' => [
-        'name' => 'Chess', 'href' => '/games/chess/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 players',
-        'short' => 'Play a friend, with or without a clock.',
-    ],
-    'uno' => [
-        'name' => 'UNO', 'href' => '/games/uno/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '2 to 6 players',
-        'short' => 'Match the colour or the number, and don\'t forget to call UNO!',
-    ],
     'doodle' => [
         'name' => 'Doodle Chain', 'href' => '/games/doodle/', 'group' => HBHUB_GAMES_HOME_TOGETHER, 'players' => '3 to 20 players', 'beta' => true,
         'short' => 'Write, draw, guess, and laugh at how far it got from the start.',
@@ -69,10 +84,6 @@ const HBHUB_GAMES_HOME_GAMES = [
     'wordle' => [
         'name' => 'Wordle', 'href' => '/games/wordle/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
         'short' => 'Guess the day\'s five-letter word in six tries, in English or Danish.',
-    ],
-    'minesweeper' => [
-        'name' => 'Minesweeper', 'href' => '/games/minesweeper/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
-        'short' => 'Clear the board without opening a mine.',
     ],
     'sudoku' => [
         'name' => 'Sudoku', 'href' => '/games/sudoku/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
@@ -82,17 +93,22 @@ const HBHUB_GAMES_HOME_GAMES = [
         'name' => 'Color Connect', 'href' => '/games/color-connect/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
         'short' => 'Join each pair of dots and fill the whole board.',
     ],
+    'minesweeper' => [
+        'name' => 'Minesweeper', 'href' => '/games/minesweeper/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
+        'short' => 'Clear the board without opening a mine.',
+    ],
     'solitaire' => [
         'name' => 'Solitaire', 'href' => '/games/solitaire/', 'group' => HBHUB_GAMES_HOME_PUZZLES,
         'short' => 'Build the four piles up from Ace to King.',
-    ],
-    'snake' => [
-        'name' => 'Snake', 'href' => '/games/snake/', 'group' => HBHUB_GAMES_HOME_ARCADE,
-        'short' => 'Eat the apples and don\'t crash into your own tail.',
+        'foot' => 'No scores, just play',
     ],
     'blockfall' => [ // Tetris, which still has its old name in the code
         'name' => 'Tetris', 'href' => '/games/tetris/', 'group' => HBHUB_GAMES_HOME_ARCADE,
         'short' => 'Stack the falling pieces and clear whole lines.',
+    ],
+    'snake' => [
+        'name' => 'Snake', 'href' => '/games/snake/', 'group' => HBHUB_GAMES_HOME_ARCADE,
+        'short' => 'Eat the apples and don\'t crash into your own tail.',
     ],
     'slope' => [
         'name' => 'Slope', 'href' => '/games/slope/', 'group' => HBHUB_GAMES_HOME_ARCADE,
@@ -107,10 +123,6 @@ const HBHUB_GAMES_HOME_GAMES = [
         'name' => 'Pengeby', 'href' => '/games/pengeby/', 'group' => HBHUB_GAMES_HOME_ARCADE, 'beta' => true,
         'short' => 'Earn coins doing jobs around town, then spend or save them.',
         'foot' => 'No scores, just play', 'cover' => '/assets/images/games/pengebyCover.jpg',
-    ],
-    'miner' => [
-        'name' => 'Ore Mining Inc.', 'href' => '/games/ore-mining-inc/', 'group' => HBHUB_GAMES_HOME_ARCADE,
-        'short' => 'Click the asteroid for ore and build a mining empire.',
     ],
 ];
 
@@ -320,6 +332,17 @@ const HBHUB_GAMES_HOME_ART = [
             <path class="games-art-metal" d="M-13 6Q0 -8 13 6L11 7Q0 -2 -11 7Z"/>
         </g>
         SVG,
+    'unit01' => <<<'SVG'
+        <!-- A ripe pumpkin, like the O in the game's logo, with its stalk, a leaf and a curl of vine -->
+        <ellipse cx="17" cy="39" rx="12" ry="16"/>
+        <ellipse cx="47" cy="39" rx="12" ry="16"/>
+        <ellipse class="games-art-side" cx="24.5" cy="39" rx="11" ry="18"/>
+        <ellipse class="games-art-side" cx="39.5" cy="39" rx="11" ry="18"/>
+        <ellipse class="games-art-mark" cx="32" cy="39" rx="8.5" ry="19"/>
+        <path class="games-art-leaf" d="M34 21C38 9 50 7 58 11C56 20 46 25 34 21Z"/>
+        <path class="games-art-stalk" d="M28.5 23C29.5 16 28 11 24 8L30 5C35 10 36 16 35.5 23Z"/>
+        <path class="games-art-vine" d="M28 20C20 13 9 13 8 20C7.5 25 14 26 14.5 21.5"/>
+        SVG,
 ];
 
 /**
@@ -331,8 +354,23 @@ function hbHubGamesHomeArt(string $game): string
 }
 
 /**
+ * The games in one of the library's sections (HBHUB_GAMES_HOME_BUILD and so on), in the order they're shown: as in
+ * HBHUB_GAMES_HOME_GAMES, but the ones with a public game waiting for players first, as those can be joined right now.
+ * $live is hbHubGamesHomeLive()'s.
+ *
+ * @return array<string, array<string, mixed>> the game's key => its entry in HBHUB_GAMES_HOME_GAMES
+ */
+function hbHubGamesHomeSection(string $group, array $live): array
+{
+    $games = array_filter(HBHUB_GAMES_HOME_GAMES, static fn (array $game): bool => $game['group'] === $group);
+    // uksort keeps the order within each half
+    uksort($games, static fn (string $a, string $b): int => (($live[$b]['tables'] ?? 0) > 0) <=> (($live[$a]['tables'] ?? 0) > 0));
+    return $games;
+}
+
+/**
  * The games the user has going, for the Continue row at the top: the ones where it's their turn first, then the rest in the
- * order of HBHUB_GAMES_HOME_GAMES. Each is ['game' => key, 'href' => where it goes on, 'detail' => a line about which
+ * order below: the ones that never end are last, so they don't push out a game that's waiting. Each is ['game' => key, 'href' => where it goes on, 'detail' => a line about which
  * game it is, 'status' => how it stands, 'isTurn' => whether it's waiting for the user].
  *
  * @return list<array{game: string, href: string, detail: string, status: string, isTurn: bool}>
@@ -348,6 +386,9 @@ function hbHubGamesHomeTable(PDO $db, int $userId): array
         hbHubGamesHomeWordle($db, $userId),
         hbHubGamesHomePuzzle('sudoku', hbHubSudokuCurrent($db, $userId), HBHUB_SUDOKU_LEVELS, 'hbHubSudokuTime'),
         hbHubGamesHomePuzzle('colorconnect', hbHubColorConnectCurrent($db, $userId), HBHUB_COLOR_CONNECT_LEVELS, 'hbHubColorConnectTime'),
+        hbHubGamesHomeFarm($db, $userId),
+        hbHubGamesHomeMine($db, $userId),
+        hbHubGamesHomePengeby($db, $userId),
     );
 
     // Their turn first; usort keeps the order within each half
@@ -514,6 +555,71 @@ function hbHubGamesHomePuzzle(string $game, ?array $current, array $levels, call
 }
 
 /**
+ * How far the user's farm in Growth out of hand is, or null when they have none: the chapter they're in, and whether it's in
+ * Free play, which has no chapters. The chapter is one more than there are after the last, and 0 in a save from before
+ * there were chapters, until the game is opened again.
+ *
+ * @return array{chapter: int, isFree: bool}|null
+ */
+function hbHubGamesHomeFarmChapter(PDO $db, int $userId): ?array
+{
+    // Only those two, as the whole farm is a lot of JSON
+    $statement = $db->prepare('SELECT saveState->>\'$.chapter\', saveState->>\'$.mode\' FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
+    $statement->execute([$userId]);
+    $row = $statement->fetch(PDO::FETCH_NUM);
+    return $row ? ['chapter' => (int) $row[0], 'isFree' => $row[1] === 'free'] : null;
+}
+
+/**
+ * The coins the user's farm in Growth out of hand has earned in all (not what they have now), in words, or null when they
+ * have no farm. It's that farm's own, so it's another number after a new game or a loaded slot.
+ */
+function hbHubGamesHomeFarmCoins(PDO $db, int $userId): ?string
+{
+    $statement = $db->prepare('SELECT saveCoinsAllTime FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
+    $statement->execute([$userId]);
+    $coins = $statement->fetchColumn();
+    return $coins === false ? null : hbHubGamesHomeBigNumber((float) $coins);
+}
+
+/**
+ * The user's farm in Growth out of hand, with the chapter they're in, or that it's in Free play.
+ */
+function hbHubGamesHomeFarm(PDO $db, int $userId): array
+{
+    $farm = hbHubGamesHomeFarmChapter($db, $userId);
+    if ($farm === null) {
+        return [];
+    }
+    $detail = match (true) {
+        $farm['isFree'] => 'Free play',
+        $farm['chapter'] < 1 => 'Your farm',
+        $farm['chapter'] > count(HBHUB_FARM_CHAPTERS) => 'All chapters done',
+        default => 'Chapter ' . $farm['chapter'],
+    };
+    return [hbHubGamesHomePiece('unit01', HBHUB_GAMES_HOME_GAMES['unit01']['href'], $detail, 'Saved game')];
+}
+
+/**
+ * The user's company in Ore Mining Inc., with how fast it mines.
+ */
+function hbHubGamesHomeMine(PDO $db, int $userId): array
+{
+    $perSecond = hbHubGamesHomeMiner($db, $userId);
+    return $perSecond === null ? []
+        : [hbHubGamesHomePiece('miner', HBHUB_GAMES_HOME_GAMES['miner']['href'], $perSecond . ' ore/s', 'Saved game')];
+}
+
+/**
+ * The user's character in Pengeby.
+ */
+function hbHubGamesHomePengeby(PDO $db, int $userId): array
+{
+    return hbHubPengebyLoad($db, $userId) === null ? []
+        : [hbHubGamesHomePiece('pengeby', HBHUB_GAMES_HOME_GAMES['pengeby']['href'], 'Your character', 'Saved game')];
+}
+
+/**
  * A big number in words, like the game writes it: 1,234 under a million, then 1.23 million and so on, and the
  * scientific way past the decillions (hbHubMinerScientific()).
  */
@@ -578,7 +684,8 @@ function hbHubGamesHomeLive(PDO $db): array
 
 /**
  * The user's own best in each game played alone: [key => ['label' => what it is, 'value' => the best]], or null for a
- * game they have no best in yet. Ore Mining Inc.'s is its ore a second. A game that has levels shows the hardest one they've done.
+ * game they have no best in yet. Ore Mining Inc.'s is its ore a second, and Growth out of hand's
+ * the coins their farm has earned in all. A game that has levels shows the hardest one they've done.
  *
  * @return array<string, ?array{label: string, value: string}>
  */
@@ -618,7 +725,8 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
         }
     }
 
-    // Solitaire doesn't keep scores yet. When it does, its best goes here, like the others
+    // Solitaire doesn't keep scores yet (its tile says so: 'foot'). When it does, its best goes here, like the others,
+    // and its 'foot' goes away
     $bests['solitaire'] = null;
 
     // Snake: the best score on the fastest speed played
@@ -644,9 +752,13 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
     // Pengeby too: it saves your character, but there's no score in it, so it has no best either ('foot')
     $bests['pengeby'] = null;
 
-    // Ore Mining Inc.: how fast their company mines (it never ends, so it isn't on the Continue row)
+    // Ore Mining Inc.: how fast their company mines
     $perSecond = hbHubGamesHomeMiner($db, $userId);
     $bests['miner'] = $perSecond !== null ? ['label' => 'Ore a second', 'value' => $perSecond] : null;
+
+    // Growth out of hand: the coins their farm has earned in all
+    $coins = hbHubGamesHomeFarmCoins($db, $userId);
+    $bests['unit01'] = $coins !== null ? ['label' => 'Coins earned', 'value' => $coins] : null;
 
     return $bests;
 }

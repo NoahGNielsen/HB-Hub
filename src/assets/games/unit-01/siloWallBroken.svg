@@ -1,0 +1,11 @@
+<!-- The hole in the wall over the window of the silo in the Silo popup in Growth out of hand (.farm-gauge in farm.css) in chapter 1, with its
+     plate hanging from the last bolt -->
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="56" viewBox="0 0 132 56">
+<path d="M8 2 122 2 125 5 125 45 122 48 8 48 5 45 5 5Z" fill="#623d2c"/>
+<path d="M10 6 120 6 120 44 10 44Z" fill="#1b2530"/>
+<path d="M16 22 122 10 126 46 20 56Z" fill="#101820"/>
+<path d="M14 18 121 8 125 43 18 54Z" fill="#918b85"/>
+<path d="M17 46 40 41 66 45 92 36 124 37 125 43 18 54Z" fill="#8a5a40"/>
+<circle cx="114" cy="15" r="3" fill="#1b2530"/>
+<circle cx="22" cy="25" r="2.4" fill="#623d2c"/>
+</svg>

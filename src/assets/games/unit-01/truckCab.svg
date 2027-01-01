@@ -1,0 +1,16 @@
+<!-- The cab of the truck in the Contracts popup in Growth out of hand (.farm-lorry in farm.css), from the side and driving to the right,
+     as the truck in icons.svg. Its wheels are in farm.css -->
+<svg xmlns="http://www.w3.org/2000/svg" width="170" height="190" viewBox="0 0 170 190">
+<path d="M8 6H84Q96 6 102 16L128 74H150Q164 74 164 88V176H8Z" fill="#f0701f"/>
+<path d="M8 6H84Q96 6 98 14H8Z" fill="#ff9a56"/>
+<path d="M8 150H164V176H8Z" fill="#c4530f"/>
+<path d="M8 128H164V140H8Z" fill="#f1f4f8"/>
+<path d="M22 26H78Q84 26 87 32L106 76H22Z" fill="#8fd3ff"/>
+<path d="M40 26H56L36 76H22V70Z" fill="#c9ebff"/>
+<path d="M14 20V146H112V80" fill="none" stroke="#c4530f" stroke-width="2.500"/>
+<rect x="22" y="92" width="20" height="6" rx="3" fill="#1b2530"/>
+<rect x="150" y="98" width="14" height="20" rx="4" fill="#ffe9a8"/>
+<rect x="146" y="158" width="24" height="16" rx="4" fill="#c3ccd6"/>
+<path d="M116 40V62M116 44H124" stroke="#1b2530" stroke-width="3" stroke-linecap="round"/>
+<rect x="120" y="38" width="9" height="26" rx="3" fill="#1b2530"/>
+</svg>

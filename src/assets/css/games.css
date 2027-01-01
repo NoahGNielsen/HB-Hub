@@ -106,7 +106,7 @@
 /* ----- The Games home (games/index.php, its data from assets/php/games/home.php) -----
    A game library: a header like the casino home's (the title, and whose turn it is when it's the user's); Continue, the games
    the user has going as a row of small cards (the ones waiting for their turn ringed in orange); and every game as a
-   tile of the same size, with tabs over them (gamesHome.js) to show one kind at a time. Every game's colours come from
+   tile, in a section for each kind of game, with tabs over them (gamesHome.js) to show one kind at a time. Every game's colours come from
    its skin (games-skin-<key>, further down), so its tile and its card on the Continue row match. */
 /* As wide as the casino home and as far from the top bar (casino.css' .casino.casino-home), so the two headers match */
 .casino.games.games-home {
@@ -340,7 +340,24 @@
   opacity: 0.6;
 }
 
-/* The library: every game as a tile of the same size, four across on a wide screen and two on a phone */
+/* The library: a section for each kind of game, with a small heading (hidden while its tab is picked, as the big
+   heading says it then) */
+.games-group + .games-group {
+  margin-top: 28px;
+}
+
+.games-group[hidden],
+.games-group-title[hidden] {
+  display: none;
+}
+
+.games-group-title {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* The games in a section as tiles of the same size, five across on a wide screen and two on a phone */
 .games-tiles {
   margin: 0;
   padding: 0;
@@ -350,8 +367,17 @@
   list-style: none;
 }
 
-.games-tiles li[hidden] {
-  display: none;
+/* Build and grow: two wide tiles that fill the row, with a flatter cover (the farm's picture is 16:9 too) */
+.games-tiles.is-wide {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.games-tiles.is-wide .games-tile-cover {
+  aspect-ratio: 16 / 9;
+}
+
+.games-tiles.is-wide .games-tile-cover .games-art {
+  width: 42%; /* as big in the flatter cover as the other drawings are in theirs */
 }
 
 .games-tile {
@@ -395,9 +421,10 @@
   transform: rotate(-6deg) scale(1.06);
 }
 
-/* A game with art of its own ('cover' in HBHUB_GAMES_HOME_GAMES: Doom's box art, Pengeby's front page) fills the cover
-   with it instead: cut to the 4:3 box from near the top, where Doom's logo and hero are (Pengeby's is about 4:3
-   already, so little of it is cut), and zoomed in a little on hover instead of tilted */
+/* A game with art of its own ('cover' in HBHUB_GAMES_HOME_GAMES: Doom's box art, Pengeby's front page, Growth out of
+   hand's farm) fills the cover with it instead: cut to the cover's shape from near the top (Pengeby's is about 4:3 and
+   the farm 16:9, like the covers they're on, so little of them is cut), and zoomed in a little on hover instead of
+   tilted */
 .games-tile-cover.has-picture {
   overflow: hidden;
 }
@@ -416,6 +443,11 @@
   object-fit: cover;
   object-position: 50% 12%;
   transition: transform 0.3s ease;
+}
+
+/* Doom's box is cut from its very top, so all of the logo shows, with the hero under it */
+.games-skin-doom .games-tile-picture {
+  object-position: 50% 2%;
 }
 
 .games-tile:hover .games-tile-picture {
@@ -521,6 +553,11 @@
   .games-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-3);
+  }
+
+  /* Build and grow's two fill a row each */
+  .games-tiles.is-wide {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .games-tile-body {
@@ -940,6 +977,37 @@
   fill: none;
   stroke: #c99a12;
   stroke-width: 1.6;
+}
+
+/* Growth out of hand: the evening sky and the field of its cover, and a pumpkin a shade lighter towards the middle
+   (--game-mark) */
+.games-skin-unit01 {
+  --game-from: #5fa8a0;
+  --game-to: #3d6b2c;
+  --game-mark: #ffa63d;
+}
+
+.games-skin-unit01 .games-art {
+  fill: #d9641a;
+}
+
+.games-skin-unit01 .games-art-side {
+  fill: #f08327;
+}
+
+.games-skin-unit01 .games-art-leaf {
+  fill: #8fd14f;
+}
+
+.games-skin-unit01 .games-art-stalk {
+  fill: #2f5d23;
+}
+
+.games-skin-unit01 .games-art-vine {
+  fill: none;
+  stroke: #8fd14f;
+  stroke-width: 2.5;
+  stroke-linecap: round;
 }
 
 .games-skin-miner {

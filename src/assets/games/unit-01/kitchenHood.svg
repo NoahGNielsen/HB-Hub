@@ -1,0 +1,16 @@
+<!-- The copper hood on top of the Goods popup in Growth out of hand (.farm-hood in farm.css), lit from the left. It's stretched to the
+     popup's width -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="66" viewBox="0 0 1000 66" preserveAspectRatio="none">
+<path d="M210.0 0H263.3L91.5 66H0.0Z" fill="#8a4a24"/>
+<path d="M262.7 0H316.1L182.4 66H90.9Z" fill="#a85a2c"/>
+<path d="M315.5 0H368.8L273.3 66H181.8Z" fill="#c8743c"/>
+<path d="M368.2 0H421.5L364.2 66H272.7Z" fill="#e09a5e"/>
+<path d="M420.9 0H474.2L455.1 66H363.6Z" fill="#eab07a"/>
+<path d="M473.6 0H527.0L546.1 66H454.5Z" fill="#d98a4e"/>
+<path d="M526.4 0H579.7L637.0 66H545.5Z" fill="#c8743c"/>
+<path d="M579.1 0H632.4L727.9 66H636.4Z" fill="#b8662f"/>
+<path d="M631.8 0H685.1L818.8 66H727.3Z" fill="#a85a2c"/>
+<path d="M684.5 0H737.9L909.7 66H818.2Z" fill="#8f4e26"/>
+<path d="M737.3 0H790.6L1000.6 66H909.1Z" fill="#7a4120"/>
+<path d="M355.0 0L250.0 66" stroke="#7a4120" stroke-width="2"/><path d="M500.0 0L500.0 66" stroke="#7a4120" stroke-width="2"/><path d="M645.0 0L750.0 66" stroke="#7a4120" stroke-width="2"/>
+</svg>

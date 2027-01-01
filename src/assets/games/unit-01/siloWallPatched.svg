@@ -1,0 +1,13 @@
+<!-- The new plate over the hole in the wall over the window of the silo in the Silo popup in Growth out of hand (.farm-gauge in farm.css) in
+     chapter 2 -->
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="56" viewBox="0 0 132 56">
+<rect x="4" y="2" width="124" height="48" rx="3" fill="#6e7a88"/>
+<rect x="6" y="4" width="120" height="44" rx="2" fill="#eef2f5"/>
+<rect x="6" y="26" width="120" height="22" rx="2" fill="#dfe5ea"/>
+<circle cx="14" cy="12" r="2.4" fill="#6e7a88"/>
+<circle cx="14" cy="40" r="2.4" fill="#6e7a88"/>
+<circle cx="66" cy="12" r="2.4" fill="#6e7a88"/>
+<circle cx="66" cy="40" r="2.4" fill="#6e7a88"/>
+<circle cx="118" cy="12" r="2.4" fill="#6e7a88"/>
+<circle cx="118" cy="40" r="2.4" fill="#6e7a88"/>
+</svg>

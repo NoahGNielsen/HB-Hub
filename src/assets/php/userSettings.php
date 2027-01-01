@@ -83,8 +83,8 @@ function hbHubChatKeepOriginalOn(array $settings): bool
  * It's taken when a game's row is written, into that row's own column (gameLeaderboard, playerLeaderboard,
  * spinLeaderboard or resultLeaderboard in the games' tables), and every leaderboard only counts the rows where it's 1.
  * So turning it off leaves the games they've already played on the leaderboards, and turning it back on doesn't bring
- * back the ones played while it was off. Ore Mining Inc. is one game that never ends, so its leaderboard leaves the
- * player out for as long as it's off instead (hbHubLeaderboardsOnSql()).
+ * back the ones played while it was off. Ore Mining Inc. and Growth out of hand are games that never end, so their
+ * leaderboards leave the player out for as long as it's off instead (hbHubLeaderboardsOnSql()).
  * A new leaderboard, or a new table one is made from, has to do the same.
  */
 function hbHubLeaderboardsOn(array $settings): bool

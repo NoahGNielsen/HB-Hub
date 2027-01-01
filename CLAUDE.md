@@ -1,4 +1,4 @@
-Last updated 22/12-26
+Last updated 01/01-27
 # CLAUDE.md
 
 ## Rules (from the project owner)
@@ -34,16 +34,18 @@ Last updated 22/12-26
 - **Automatically make a commit after making changes**, with an appropriate commit message. Existing history uses
   short, lowercase, plain-English messages (`added leaderboard`, `QOL update to matador`).
 - `database/migrations/*` is in `.gitignore`, so migrations are never part of a commit.
-- **The dev sites (dev and dev2) share the live database with the main site**, except Ore Mining Inc. saves: the dev
-  sites play their own copy of each in `HBHub-MinerDevSaves` (made from the real save the first time a player opens the
+- **The dev sites (dev and dev2) share the live database with the main site**, except Ore Mining Inc. and Growth out of hand
+  saves. In Ore Mining Inc. the dev sites play their own copy of each in `HBHub-MinerDevSaves` (made from the real save the first time a player opens the
   game there, and the same copy on both), and main never reads that table, so new fields in an Ore Mining Inc. save need
-  no care for main's code. Anything that should act differently on them asks `hbHubIsDevSite()`
-  (`src/assets/php/devSite.php`, which has the list of hosts; `src/.htaccess` repeats it for the noindex header), never
+  no care for main's code. Growth out of hand does the same with `HBHub-FarmDevSaves`, which starts empty. Anything that should act
+  differently on them asks `hbHubIsDevSite()` (`src/assets/php/devSite.php`, which has the list of hosts; `src/.htaccess` repeats it for the noindex header), never
   the host itself. Code on `dev` and `farming-game` must never break the main site: a
   migration run for dev hits the live data too, so schema changes have to stay backwards compatible with the code on
   `main` (add nullable/defaulted columns and new tables; don't rename, drop or change the meaning of columns, tables,
   JSON keys or stored values that `main` still uses until that code is live). Anything dev writes (game state,
   settings, chips) is real data that the main site reads.
+- **Files marked `(# Edit conflict YYYY-MM-DD XXXXXXX #)` should just be deleted.** They are stray copies made by a
+  cloud file-sync tool, e.g. `room (# Edit conflict 2026-12-17 mza5d4C #).php`. Never commit them.
 - **Simulations and other long runs log live.** Anything that runs for more than a minute or two (balance sims,
   headless-browser scripts, batch jobs) writes its output line by line to a file as it goes, never only at the end, so
   a run that hangs or gets killed still leaves its results and can be checked while it runs. See "Long runs" below.
@@ -61,7 +63,8 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 - **Plain HTML/CSS/JS** frontend. No bundler, no npm. Each page loads its own `assets/js/*.js` and `assets/css/*.css`.
 - **Shared hosting (Apache, Simply.com)**, so no WebSockets, cron or long-running processes. Real-time is HTTP
   polling, and game timers/cleanup move forward lazily on the next request.
-- **No tests and no linter.** PHP and Node aren't installed on the owner's PC, so `php -l` doesn't work here
+- **No linter, and no tests except Ore Mining Inc.'s tools** (`tools/miner/`) and Growth out of hand's parity test (`python tools/farm/parity.py`, a minute). PHP and Node aren't installed in Windows on
+  the owner's PC, but they are in WSL's Ubuntu: `wsl.exe -- php -l src/...` in Git Bash. That PHP is 8.5, the site's 8.4
 
 ## Deploy
 
@@ -70,7 +73,7 @@ Pushing to `main` deploys: [.github/workflows/ftp-upload.yml](.github/workflows/
 ([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`), and pushing to
 `farming-game` deploys the second one, dev2.noahgajnielsen.dk
 ([.github/workflows/ftp-upload-farming-game.yml](.github/workflows/ftp-upload-farming-game.yml), to `dev2/`). Both use
-the **same database** as the main site, except Ore Mining Inc. saves, which have their own copy (see Rules). **The
+the **same database** as the main site, except Ore Mining Inc. and Growth out of hand saves, which are kept apart (see Rules). **The
 database is not migrated automatically**: the owner runs the `database/migrations/` files by hand, so tell them when a
 push needs one run first.
 
@@ -84,7 +87,8 @@ src/                     web root (everything here is uploaded)
                          sitemap-pages.xml + llms.txt. Game pages include the games' own rules.php files; update the text when a feature changes
   assets/php/            all shared PHP (libraries, not pages); game logic in casino/<game>/ and games/<game>/
   assets/js/, assets/css/  one file per page/feature
-  assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope)
+  assets/games/          third-party games that come as a whole folder of their own (Doom, Minesweeper, Pengeby, Slope),
+                         and Growth out of hand's JS, CSS and icons (unit-01/; its PHP is in assets/php/games/farm/ like the other games')
 docs/                    public docs (start at docs/index.md)
 config-examples/         hbHubSiteConfig.example.php - template for the real config
 tools/                   console scripts for testing by hand (not uploaded): slotsEffectsTest.js fakes slot wins,
@@ -126,6 +130,14 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
+- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): in beta since January 2027, new work on it is done on the `farming-game` branch, and the plan is
+  `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
+  file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
+  change goes in both, and then run `python tools/farm/parity.py`: it plays random games through both and says which move went wrong. A
+  new move also needs a line in `tools/farm/play.js`, or the test fails.
+  **Phones can't play it, on purpose**: they only get "Please use a computer." (`.farm-phone` in `farm.css`, `PHONE` in
+  `farm.js`, with the same sizes in both), and the game doesn't start there. So don't design, fix or test it for phones.
+  Tablets and other touch screens bigger than a phone can still play, so touch has to keep working.
 - **`userSettings` JSON**: always read with a default - older accounts lack newer keys. `defaultUserSettings.json` /
   `defaultChatSettings.json` document the shape; update them when adding a setting.
 - **Notifications**: types are `"section.kind"`; add a section with a file in `assets/php/notificationTypes/` and call
@@ -204,3 +216,13 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - The Ore Mining Inc. balance sim builds a page from the real `miner.php` constants and the rules part of
   `spaceOreMiner.js`. When the game gets a new `SALT_*` constant or `CONFIG` key, add it to the harness's mapping, or
   the sim dies with a ReferenceError. Where the harness lives is in Claude's memory.
+
+## Headless Brave on Windows
+Never start Brave with an empty profile: it causes failed Windows logons
+and locks my account.
+- Always pass --user-data-dir pointing to a folder under
+  %LOCALAPPDATA%\claude-brave\
+- Before the first launch with a folder, if it has no "Local State" file,
+  create it (UTF-8, no BOM) with exactly:
+  {"password_manager":{"os_password_blank":false,"os_password_last_changed":"9223372036854775807"}}
+- This also applies to scripts using Playwright or Puppeteer.

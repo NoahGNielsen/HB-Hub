@@ -11,8 +11,10 @@
 //   dealt with. The first three light up when there are any, and with none of them it says All clear. While any of
 //   them is lit, Mark everything as seen (a form, action=seenAll, sent to /admin/ and asked about in admin.js's popup)
 //   marks all of those three as seen at once, and goes in the admin log ('overview.seenAll', with how many of each).
-// - four headline numbers: online now, active in the last 24 hours, messages in the last 24 hours (up or down on the
-//   24 hours before) and accounts (with how many are new this week, up or down on the week before)
+// - four headline numbers: online now (with how many were active in the last 24 hours and 7 days under it), messages
+//   and 3-hour tasks completed in the last 24 hours (up or down on the 24 hours before) and accounts (with how many are
+//   new this week, up or down on the week before). A task counts once it's collected, as only that is stored
+//   (HBHub-TaskClaims, assets/php/casino/tasks.php)
 // - two bar charts of the last ADMIN_OVERVIEW_DAYS days: messages sent and new accounts each day (inline SVG, a
 //   tooltip on each day, and the same numbers as a table under "Show as a table")
 // - Chat: chats, messages, reactions and attachments, and the busiest chats and people of the last 7 days, each with
@@ -44,6 +46,8 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/pageViews.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/watchdog.php'; // HBHUB_WATCHDOG_KEEP_DAYS, hbHubWatchdogSeeAll()
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/feedback.php'; // HBHUB_FEEDBACK_NEW_SQL, hbHubFeedbackSeeAll()
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/spaceOreMiner/crashReports.php'; // hbHubMinerCrashSeeAll()
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/casino/tasks.php'; // HBHUB_TASKS_BONUS_KEY
+require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/games/farm/farm.php'; // hbHubFarmSavesTable()
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/giphy.php';
 
@@ -96,8 +100,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? null) === 'see
  * numbers were a week ago (chips: today's minus every change since; daily chips: the same 24 hours a week back), for
  * the + or - under them. Deleted accounts (userStatus
  * NULL) and the HB Hub System account (userId 0) don't count as accounts; messages are only real ones, not the notices
- * about changes in a chat (messageEvent 1). An account counts as locked the same way as in the lists (index.php):
- * locked less than $lockoutMinutes ago.
+ * about changes in a chat (messageEvent 1), and tasks not the bonus for a whole round. An
+ * account counts as locked the same way as in the lists (index.php): locked less than $lockoutMinutes ago.
  *
  * @return array<string, int|string|null>
  */
@@ -129,6 +133,9 @@ function adminOverviewTotals(PDO $db, int $lockoutMinutes): array
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 1 DAY) AS dailyBonuses,
         (SELECT COUNT(*) FROM `HBHub-CasinoTransactions` WHERE transactionReason = \'dailyBonus\' AND transactionTimestamp >= UTC_TIMESTAMP() - INTERVAL 8 DAY
             AND transactionTimestamp < UTC_TIMESTAMP() - INTERVAL 7 DAY) AS dailyBonusesWeekAgo,
+        (SELECT COUNT(*) FROM `HBHub-TaskClaims` WHERE claimTask <> \'' . HBHUB_TASKS_BONUS_KEY . '\' AND claimTimestamp >= UTC_TIMESTAMP() - INTERVAL 1 DAY) AS tasksDay,
+        (SELECT COUNT(*) FROM `HBHub-TaskClaims` WHERE claimTask <> \'' . HBHUB_TASKS_BONUS_KEY . '\' AND claimTimestamp >= UTC_TIMESTAMP() - INTERVAL 2 DAY
+            AND claimTimestamp < UTC_TIMESTAMP() - INTERVAL 1 DAY) AS tasksPrevDay,
         (SELECT COUNT(*) FROM `HBHub-Feedback` WHERE ' . HBHUB_FEEDBACK_NEW_SQL . ') AS feedback,
         (SELECT COALESCE(SUM(watchdogCount), 0) FROM `HBHub-Watchdog` WHERE watchdogSeenTimestamp IS NULL AND watchdogCleared = 0) AS browserErrors,
         (SELECT COUNT(*) FROM `HBHub-MinerCrashReports` WHERE crashReportSeenTimestamp IS NULL) AS crashReports,
@@ -212,12 +219,15 @@ function adminOverviewCasino(PDO $db, int $weeksAgo = 0): array
  * Mining Inc.'s players are null then, as a save only keeps when it was last saved; its saves a week ago go by when
  * each game was started ("started" in saveState, Unix ms; one without it counts as older).
  *
+ * Growth out of hand has only saves too, so it's counted the same way (its saves a week ago by saveStartTimestamp). The
+ * test sites have their own saves (hbHubFarmSavesTable()), so there it's the test players, and on the live site the real ones.
+ *
  * Solitaire, Doom and Pengeby run in the browser only and keep nothing on the server, so all that's known about them
  * is how many times their page was opened (HBHub-PageViews, adminOverviewGameViews()): that's their "views", and their
  * games, players and ever are null.
  *
  * @return array<string, array{week: ?int, players: ?int, ever: ?int, views?: int}> the game's name => its numbers, in
- *     the Games home's order
+ *     the order they're listed below
  */
 function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
 {
@@ -256,7 +266,7 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
                 ' . $countGames($inEver) . '
             FROM `' . $table . '` WHERE (' . $finished . ')')->fetch(PDO::FETCH_NUM);
         $games[$name] = ['week' => (int) $week, 'players' => (int) $players, 'ever' => (int) $ever];
-        // The browser-only games go where they are on the Games home
+        // The browser-only games go with the ones like them
         if ($name === 'Color Connect') {
             $games['Solitaire'] = $viewsOnly('/games/solitaire/');
         } elseif ($name === 'Slope') {
@@ -264,14 +274,19 @@ function adminOverviewGames(PDO $db, int $weeksAgo = 0): array
             $games['Pengeby'] = $viewsOnly('/games/pengeby/');
         }
     }
+    $farmSaves = hbHubFarmSavesTable();
     if ($weeksAgo > 0) {
         $ever = $db->query('SELECT COUNT(*) FROM `HBHub-MinerSaves`
             WHERE COALESCE(CAST(saveState->>\'$.started\' AS UNSIGNED), 0) < (UNIX_TIMESTAMP() - ' . (7 * $weeksAgo * 86400) . ') * 1000')->fetchColumn();
         $games['Ore Mining Inc.'] = ['week' => null, 'players' => null, 'ever' => (int) $ever];
+        $ever = $db->query('SELECT COUNT(*) FROM ' . $farmSaves . ' WHERE saveStartTimestamp < ' . $to)->fetchColumn();
+        $games['Growth out of hand'] = ['week' => null, 'players' => null, 'ever' => (int) $ever];
         return $games;
     }
     [$players, $ever] = $db->query('SELECT COALESCE(SUM(saveUpdatedTimestamp >= ' . $from . '), 0), COUNT(*) FROM `HBHub-MinerSaves`')->fetch(PDO::FETCH_NUM);
     $games['Ore Mining Inc.'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever];
+    [$players, $ever] = $db->query('SELECT COALESCE(SUM(saveUpdatedTimestamp >= ' . $from . '), 0), COUNT(*) FROM ' . $farmSaves)->fetch(PDO::FETCH_NUM);
+    $games['Growth out of hand'] = ['week' => null, 'players' => (int) $players, 'ever' => (int) $ever];
     return $games;
 }
 
@@ -770,9 +785,9 @@ $adminActivePercent = $adminTotals['accounts'] > 0 ? round($adminTotals['seenDay
                 <div class="admin-dash">
                     <section class="admin-span-12" aria-label="The main numbers">
                         <ul class="admin-kpis">
-                            <?= adminOverviewKpiHtml('Online now', $adminTotals['online'], 'seen in the last ' . intdiv(HBHUB_SESSION_ONLINE_SECONDS, 60) . ' minutes', '', true) ?>
-                            <?= adminOverviewKpiHtml('Active today', $adminTotals['seenDay'], $adminActivePercent . '% of accounts · ' . number_format($adminTotals['seenWeek']) . ' this week') ?>
+                            <?= adminOverviewKpiHtml('Online now', $adminTotals['online'], number_format($adminTotals['seenDay']) . ' active today (' . $adminActivePercent . '% of accounts) · ' . number_format($adminTotals['seenWeek']) . ' this week', '', true) ?>
                             <?= adminOverviewKpiHtml('Messages today', $adminTotals['messagesDay'], 'on the 24 hours before', adminOverviewTrendHtml($adminTotals['messagesDay'], $adminTotals['messagesPrevDay'])) ?>
+                            <?= adminOverviewKpiHtml('Tasks completed', $adminTotals['tasksDay'], 'on the 24 hours before', adminOverviewTrendHtml($adminTotals['tasksDay'], $adminTotals['tasksPrevDay'])) ?>
                             <?= adminOverviewKpiHtml('Accounts', $adminTotals['accounts'], '+' . number_format($adminTotals['newWeek']) . ' new this week', adminOverviewTrendHtml($adminTotals['newWeek'], $adminTotals['newPrevWeek'])) ?>
                         </ul>
                     </section>

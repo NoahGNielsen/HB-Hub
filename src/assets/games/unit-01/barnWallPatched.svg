@@ -1,0 +1,26 @@
+<!-- Boards with no paint and planks over the holes in chapter 2, on the wall behind the title of the Barn popup in Growth out of hand (.farm-barn in farm.css). It has the 22 boards that
+     the wall behind it has, and is stretched to its width -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="64" viewBox="0 0 1000 64" preserveAspectRatio="none">
+<path d="M2 0 45.5 0 45.5 30 2 30Z" fill="#736959"/>
+<path d="M138.4 34 181.8 34 181.8 64 138.4 64Z" fill="#736959"/>
+<path d="M411.1 0 454.5 0 454.5 64 411.1 64Z" fill="#736959"/>
+<path d="M592.9 22 636.4 22 636.4 64 592.9 64Z" fill="#736959"/>
+<path d="M820.2 0 863.6 0 863.6 28 820.2 28Z" fill="#736959"/>
+<path d="M911.1 30 954.5 30 954.5 64 911.1 64Z" fill="#736959"/>
+<path d="M309.2 8.5 421.1 10.5 421.1 28 309.2 26Z" fill="#70492a"/>
+<path d="M311.2 10 419.1 12 419.1 25.6 311.2 23.6Z" fill="#b98451"/>
+<circle cx="319.2" cy="17.5" r="2" fill="#70492a"/>
+<circle cx="411.1" cy="17.5" r="2" fill="#70492a"/>
+<path d="M313.2 28.5 425.1 30.5 425.1 48 313.2 46Z" fill="#70492a"/>
+<path d="M315.2 30 423.1 32 423.1 45.6 315.2 43.6Z" fill="#b98451"/>
+<circle cx="323.2" cy="37.5" r="2" fill="#70492a"/>
+<circle cx="415.1" cy="37.5" r="2" fill="#70492a"/>
+<path d="M624.4 16.5 737.3 18.5 737.3 36 624.4 34Z" fill="#70492a"/>
+<path d="M626.4 18 735.3 20 735.3 33.6 626.4 31.6Z" fill="#b98451"/>
+<circle cx="634.4" cy="25.5" r="2" fill="#70492a"/>
+<circle cx="727.3" cy="25.5" r="2" fill="#70492a"/>
+<path d="M630.4 36.5 741.3 38.5 741.3 56 630.4 54Z" fill="#70492a"/>
+<path d="M632.4 38 739.3 40 739.3 53.6 632.4 51.6Z" fill="#b98451"/>
+<circle cx="640.4" cy="45.5" r="2" fill="#70492a"/>
+<circle cx="731.3" cy="45.5" r="2" fill="#70492a"/>
+</svg>

@@ -1,6 +1,7 @@
-// The tabs over the game library on the Games home (games/index.php): All, With friends, Puzzles and Arcade. Each tab
-// is a <button data-games-tab="<group>" aria-pressed>, and each game's tile sits in an <li data-games-group="<group>">;
-// picking a tab hides the tiles of the other groups and puts the tab's name in the heading (data-games-library-title).
+// The tabs over the game library on the Games home (games/index.php): All, Build and grow, With friends, Puzzles
+// and Arcade. Each tab is a <button data-games-tab="<group>" aria-pressed>, and the games of each group are in a
+// <section data-games-group="<group>"> with its name as a small heading. Picking a tab hides the other sections and puts
+// the tab's name in the big heading (data-games-library-title), so the section's own is hidden then.
 // The tab picked is kept in the address as #<group> (replaced, not pushed, so Back still leaves the page), which is how
 // coming Back to the page or reloading it opens the same tab. Nothing is saved anywhere else.
 // The tabs are hidden in the HTML and shown here, so without JS every game shows and there are no tabs that do nothing.
@@ -11,7 +12,7 @@
     }
     const tabBar = library.querySelector('[data-games-tabs]');
     const tabs = [...tabBar.querySelectorAll('[data-games-tab]')];
-    const tiles = [...library.querySelectorAll('[data-games-group]')];
+    const sections = [...library.querySelectorAll('[data-games-group]')];
     const title = library.querySelector('[data-games-library-title]');
 
     /**
@@ -21,8 +22,9 @@
         const tab = tabs.find((each) => each.dataset.gamesTab === group) ?? tabs[0];
         const picked = tab.dataset.gamesTab;
         tabs.forEach((each) => each.setAttribute('aria-pressed', String(each === tab)));
-        tiles.forEach((tile) => {
-            tile.hidden = picked !== 'all' && tile.dataset.gamesGroup !== picked;
+        sections.forEach((section) => {
+            section.hidden = picked !== 'all' && section.dataset.gamesGroup !== picked;
+            section.querySelector('h3').hidden = picked !== 'all';
         });
         // The tab's own name, without the count after it
         title.textContent = picked === 'all' ? 'All games' : tab.firstChild.textContent.trim();

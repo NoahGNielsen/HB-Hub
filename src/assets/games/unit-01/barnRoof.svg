@@ -1,0 +1,11 @@
+<!-- The barn's roof and the top of its red front, on the Barn popup in Growth out of hand (.farm-gable in farm.css), in the colours of
+     the barn on the farm. It's stretched to the popup's width -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="100" viewBox="0 0 1000 100" preserveAspectRatio="none">
+<clipPath id="front"><path d="M18 100 18 94 124 46 500 14 876 46 982 94 982 100Z"/></clipPath>
+<path d="M18 100 18 94 124 46 500 14 876 46 982 94 982 100Z" fill="#8f2f23"/>
+<path d="M61.8 0h2V100h-2ZM105.6 0h2V100h-2ZM149.5 0h2V100h-2ZM193.3 0h2V100h-2ZM237.1 0h2V100h-2ZM280.9 0h2V100h-2ZM324.7 0h2V100h-2ZM368.5 0h2V100h-2ZM412.4 0h2V100h-2ZM456.2 0h2V100h-2ZM500 0h2V100h-2ZM543.8 0h2V100h-2ZM587.6 0h2V100h-2ZM631.5 0h2V100h-2ZM675.3 0h2V100h-2ZM719.1 0h2V100h-2ZM762.9 0h2V100h-2ZM806.7 0h2V100h-2ZM850.5 0h2V100h-2ZM894.4 0h2V100h-2ZM938.2 0h2V100h-2Z" fill="#6f2219" clip-path="url(#front)"/>
+<path d="M0 98 120 42 500 8 880 42 1000 98 1000 112 880 56 500 22 120 56 0 112Z" fill="#000" fill-opacity=".22" clip-path="url(#front)"/>
+<path d="M0 97 120 41 500 7 880 41 1000 97 1000 104 880 48 500 14 120 48 0 104Z" fill="#f0e4d4"/>
+<path d="M0 90 120 34 500 0 880 34 1000 90 1000 99 880 43 500 9 120 43 0 99Z" fill="#5b6472"/>
+<path d="M0 90 120 34 500 0 880 34 1000 90 1000 93 880 37 500 3 120 37 0 93Z" fill="#8b96a6"/>
+</svg>

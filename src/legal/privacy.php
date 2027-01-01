@@ -3,7 +3,9 @@
 // A .legal-page article (legal.css: a dark hero, then the contents next to the text) under the frontpage's top bar
 // (homeNav.php), so it loads homepage.css too.
 // Open to everyone, like the frontpage, and so in Danish like every public page (the section ids stay English, as
-// other pages link to them: who, what, why, see, services, cookies, keep, rights, changes, watchdog, page-views).
+// other pages link to them: who, what, why, see, services, cookies, keep, rights, automated, children, security, changes,
+// watchdog, page-views). A new purpose goes in section 3 with its legal basis, and anything the site decides about a
+// user by itself (a ban, a lock, fewer chips) goes in section 9.
 // Keep it in step with the code: when a new table, cookie, localStorage key or outside service is added, it belongs
 // here, and HBHUB_PRIVACY_UPDATED gets the date of the change. It's set in assets/php/legalUpdated.php, since the
 // footer needs it too: changing it there shows everyone who agreed to the old policy the "privacy policy updated" box.
@@ -45,6 +47,10 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
     'hbHubMinerSkipWarpConfirm, hbHubMinerSkipCrunchConfirm, hbHubMinerSkipRipConfirm' => 'Om Ore Mining Inc. skal springe spørgsmålet "er du sikker?" over ved Warp Jump, Big Crunch og Big Rip (Settings i spillet).',
     'hbHubMinerNotation' => 'Om Ore Mining Inc. skal skrive store tal med navne (1,23 million) eller videnskabeligt (1,23 × 10⁶), i spillet og på dets rangliste (Settings i spillet).',
     'hbHubMinerRun:<tab id>' => 'Mens Ore Mining Inc. er åbent: dine handlinger, der endnu ikke er gemt, og en løbende nedbrudslog, opdateret hvert sekund. Lukker eller går spillet ned før en gemning, sendes handlingerne med den første gemning, næste gang du åbner det, og slettes derefter. Nedbrudsloggen bliver liggende, til du har svaret på, om en nedbrudsrapport må sendes, og sendes kun, hvis du siger ja.',
+    'hbHubFarmRun:<dit bruger-id>:<tab id>' => 'Mens Growth out of hand er åbent: de handlinger i spillet, der endnu ikke er gemt, opdateret hvert sekund. Når de er gemt, slettes de. Lukker siden før en gemning, sendes de med den første gemning, næste gang du åbner spillet i samme browser, og slettes derefter.',
+    'hbHubFarm:<dit bruger-id>' => 'Dine valg under Settings i Growth out of hand (om spillet viser tips, om planterne har en bjælke, hvor høj lyden er: samlet og for musik, lydeffekter og stemmer hver for sig, og hvordan grafikken er: Performance mode, skarphed, detaljer, bevægelse, grænsen for billeder i sekundet, og om tallet vises), hvilke tips og dele af historien du har set, og hvilke klistermærker i spillets samlebog du har kigget på.',
+    'hbHubFarmMenu:<dit bruger-id>' => 'Hvad du sidst havde i Growth out of hand i denne browser: om din gård er i historien eller i Free play, dens kapitel, mønter og gemmeplads, det samme for hver af dine gemmepladser med spilletid og hvornår den er gemt, og om du har låst Free play op. Bruges, så du kan vælge på startskærmen, før din gård er hentet fra serveren. Sendes ingen steder hen og overskrives, hver gang spillet gemmes.',
+    'hbHubFarmChatSeen:<dit bruger-id>' => 'Bruges ikke længere: nummeret på den nyeste besked, du har set i chatten i Growth out of hand, fra før det blev gemt sammen med din konto. Ligger det stadig i din browser, sendes det til serveren, næste gang du åbner spillet, og slettes derefter fra browseren.',
     'hbHubMiner (IndexedDB)' => 'En nedbrudsrapport, som spillet skriver, hvis det fryser. Den sendes kun, hvis du siger ja, næste gang du åbner spillet, og slettes under alle omstændigheder. Spiller du uden en konto, sendes den aldrig.',
     '/idbfs, UnityCache (IndexedDB)' => 'Kun i Slope: spillets gemte data (/idbfs, bl.a. din bedste score og scoren i dit seneste spil) og en kopi af spillets filer, så det starter hurtigere næste gang (UnityCache). Begge skrives af spillet selv. Når et spil slutter, læser siden scoren i det spil fra /idbfs og sender den til HB Hub til ranglisten (se Casino og spil); resten forlader aldrig din browser.',
     'doom:defaults, doom:save:<plads>' => 'Kun i Doom: dine indstillinger i spillet (fx lydstyrke, musens følsomhed og skærmstørrelse) og dine gemte spil med de navne, du giver dem. Begge skrives af spillet selv, og intet af det sendes til HB Hub.',
@@ -107,6 +113,9 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <li><a href="#cookies">Cookies og lokal lagring</a></li>
                         <li><a href="#keep">Opbevaring og sletning</a></li>
                         <li><a href="#rights">Dine rettigheder</a></li>
+                        <li><a href="#automated">Automatiske afgørelser</a></li>
+                        <li><a href="#children">Børn og unge</a></li>
+                        <li><a href="#security">Sikkerhed</a></li>
                         <li><a href="#changes">Ændringer</a></li>
                     </ol>
                 </nav>
@@ -120,12 +129,22 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         </p>
                         <p>
                             Henvendelser om dine data, herunder anmodninger om indsigt, en kopi eller sletning, sendes til
-                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>. HB Hub har ingen
+                            databeskyttelsesrådgiver (DPO), så du skriver direkte til den dataansvarlige.
                         </p>
                     </section>
 
                     <section id="what" aria-labelledby="privacy-what">
                         <h2 id="privacy-what">2. Hvilke oplysninger vi gemmer</h2>
+                        <p>
+                            De fleste oplysninger giver du os selv, eller også opstår de, når du bruger siden. Resten kommer fra
+                            Discord, hvis du vælger at bruge det, og fra andre brugere, fx når de skriver om dig, giver dig et
+                            kælenavn eller anmelder dig.
+                        </p>
+                        <p>
+                            For at få en konto skal du vælge et brugernavn og en adgangskode og angive din klasse, eller at du ikke
+                            går på HTX. Uden dem kan vi ikke oprette kontoen. Alt andet på din profil er frivilligt.
+                        </p>
 
                         <h3>Konto og profil</h3>
                         <ul>
@@ -233,7 +252,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 dine <a href="/settings#block">indstillinger</a>, gemmes det ved hvert nyt spil og hver ny runde (i
                                 casinoet og i spillene), at det ikke tæller på ranglisterne, og så kommer det ikke med på dem. Spillet
                                 gemmes stadig, som beskrevet her, til din egen statistik. De spil, du allerede har spillet, bliver
-                                på ranglisterne. I Ore Mining Inc. er du ikke med på ranglisten, så længe indstillingen er slået fra.
+                                på ranglisterne. I Ore Mining Inc. og Growth out of hand er du ikke med på ranglisten, så længe indstillingen er slået fra.
                                 Den er slået til som standard.
                             </li>
                             <li>Blackjack: ved et bord med andre ser alle ved bordet dit navn, dit profilbillede, dine kort og dine indsatser. Dine emotes (👏 😬 💀 🤑) og drikkepenge til dealeren vises for alle ved bordet med dit navn og beløbet. Bordet gemmer kun de seneste 12 emotes og drikkepenge, og hvor meget dealeren har fået i alt; det slettes, når bordet lukker. Drikkepenge står i din chiplog som enhver anden ændring af din saldo.</li>
@@ -271,6 +290,57 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 spillere, der ikke har lært hele færdighedstræet. Har du lavet Big Bounces, vises antallet ved dit navn
                                 på ranglisten, og fanen Big Bounces viser antallet, din hurtigste Big Bounce og din Strange Matter; fra
                                 5 får du titlen Perpetual Bouncer på ranglisten.
+                            </li>
+                            <li>
+                                Growth out of hand: dit gemte spil, dvs. om du spiller historien eller Free play, dine mønter, hvor mange du har tjent for nylig (det afgør, hvad en guldplante giver), hvilket kapitel du er nået til, hvor meget af kapitlets opgaver du havde lavet, da det begyndte, hvad gårdens ejer, Niels, har fortalt dig og givet dig af værktøj og andet, hvad du har låst op, og hvor lang spilletid der var gået, da du gjorde det, hvor mange af hver afgrøde du har høstet, dine frø, de gener, du har forsket i, og de sorter, du har lavet i spillets DNA Lab, og hvornår forskningen og sorterne er færdige, din gødning, din mark og det, der gror på den, dine droner (hvad hver af dem har lavet, dens opgraderinger og udseende, hvad du har betalt for den, og hvornår du købte den) og hvor mange du har købt, din plan for dem (hvad de skal så og gøde med, og hvor de ikke må arbejde), hvilke farver og hatte du har købt til din android, og hvilke den har på, om dens lys er tændt, og hvilket udstyr du har taget af den, hvilke klistermærker du har i spillets samlebog, dine indstillinger til Auto Trader og hvad den har solgt og købt, hvad din mølle, din presse og dit køkken laver og har i kø, de varer, du har i dit spisekammer, hvor mange du har lavet og solgt af dem, og hvad de sælger for, hvor meget du har valgt at gemme af hver afgrøde og vare, de kontrakter, du kan vælge imellem, den, du har taget, og hvad du har leveret til den, hvor mange kontrakter du har gennemført, brudt og ikke nået, og hvad du har fået og betalt i bøder for dem, dit omdømme hos hver fabrik, de hasteopgaver, en af spillets andre gårde har bedt dig om, hvilke af dem du har løst, og hvor mange du har løst i alt og fået for dem, hvilke af spillets andre gårde du har købt, hvad du betalte for dem, hvad de har givet dig i kommission, og hvordan du har valgt, at de skal drives (de afgrøder, de skal dyrke eller holde sig fra, de drivhuse og droner, du har købt til dem, deres laveste pris, og hvad der ligger i deres siloer), din silo og dit
+                                marked (hvad spillets computerstyrede gårde sælger, og hvad fabrikkerne har på lager, mangler og betaler, og hvad hver afgrøde har solgt for de sidste 2 timer), hvad
+                                du har købt, antal høstede planter, guldplanter og kæmper, hvor mange krager og muldvarper du og dine droner har jaget væk, og hvor mange planter de har taget, hvor mange af dine felter der er blevet syge, hvor langt du er nået i kampen mod rankerne i kapitel 9 (hvilken af dine sorter der er sluppet ud, hvor rankerne, rødderne og dine hegn er, hvor mange ranker der er fjernet, hvor mange rødder du har trukket op, hvilke rødder der vokser tilbage, hvor mange fibre du har, hvor mange sider om udbruddet du har fundet, og hvornår du vandt), hvor dine drivhuse, solpaneler og vindmøller står, hvilke drivhuse du har tændt, hvor meget strøm du har lavet og har i batterierne, og hvornår den sidst ikke slog til, hvor længe du har spillet, og hvor lang spilletid der
+                                var gået ved hvert køb (så vi kan se, om spillet har den rette fart), hvornår du startede og sidst gemte,
+                                antallet af nylige gemninger (for at forhindre overbelastning) og et tilfældigt id for fanen. Mens du
+                                spiller, sendes dine handlinger og deres tidspunkter hvert 30. sekund, og når siden skjules eller lukkes,
+                                så serveren kan kontrollere dem; kun resultatet gemmes. Ranglisten viser dit navn og profilbillede, hvor mange gårde du har, også dem på dine gemte pladser,
+                                og for dem alle tilsammen, hvor mange mønter de har tjent i alt, det højeste kapitel, du er nået til, og antallet af høster. Ellers ser andre brugere ikke
+                                dit spil, bortset fra din androids hat og maling, når du skriver i spillets chat eller laver et byttetilbud, og det, du tilbyder. På vores testsider (dev.noahgajnielsen.dk og dev2.noahgajnielsen.dk) har du et spil for sig,
+                                som de deler, og som aldrig ændrer dit rigtige spil. Begge slettes sammen med din konto.
+                            </li>
+                            <li>
+                                Chatten i Growth out of hand er fælles for alle, der spiller, også på vores testsider: dine beskeder, og
+                                hvornår du skrev dem. Alle med adgang til spillet kan læse dem og se dit navn, undtagen personer, der har
+                                blokeret dig. Ved dine beskeder vises også din android, som den ser ud nu i dit spil: dens hat og maling. Det gemmes
+                                ikke med beskeden, men hentes fra dit gemte spil, når chatten vises. Skriver du, mens din konto er
+                                spøgelsesudelukket, gemmes det med beskeden, og kun du ser den i chatten. En
+                                besked slettes efter 30 dage, eller når du eller en side-admin sletter den, og så er den væk med det
+                                samme, også for side-admins. Sletter en side-admin din besked, noteres det i adminloggen uden beskedens tekst.
+                                Skriver nogen @ i chatten, foreslås navnene på alle, der har et spil i Growth out of hand, så andre spillere
+                                kan se, at du har et, også hvis du aldrig har skrevet i chatten. Dit navn foreslås ikke for personer, der har blokeret
+                                dig, eller hvis din konto er udelukket. Omtaler (@navn) lyser op i chatten, og knappen til chatten viser et @, når
+                                du er nævnt i en ny besked, men de giver ingen notifikation. Vi gemmer nummeret på den nyeste besked, du har læst (eller
+                                den nyeste, der var, da du åbnede spillet første gang), så knappen kan vise, hvor mange ulæste der er, i alle dine browsere. Det
+                                er kun ét nummer uden tidspunkt, andre brugere kan ikke se det, og det slettes, når din konto slettes, eller en side-admin nulstiller dit spil.
+                            </li>
+                            <li>
+                                Gemte pladser i Growth out of hand (Save i spillets menu): op til 5 kopier af dit spil, og hvornår de blev
+                                gemt. Du laver dem selv, og den plads, du sidst har gemt på eller hentet fra, opdateres derefter automatisk cirka hvert minut, mens du
+                                spiller, og når du henter et andet spil eller starter et nyt. Dit spil husker, hvilken plads det er. En kopi har det samme i sig som dit gemte spil ovenfor og det, du havde i dine byttetilbud. Andre brugere kan ikke
+                                se dem, men gården i den tæller med i dine tal på ranglisten. En kopi bliver liggende, til noget andet gemmes på pladsen, dit spil nulstilles, eller din konto slettes. Henter du en
+                                kopi eller starter et nyt spil, erstattes dit nuværende spil, og dine byttetilbud slettes. Vores testsider har deres egne pladser.
+                            </li>
+                            <li>
+                                Din samlede samling i Growth out of hand (Global Collection på spillets startskærm): hvilke klistermærker du har
+                                haft i samlebogen på alle dine gårde tilsammen, hvilke dele af bogen du kender til, og om du har låst Free play op ved at gennemføre kapitel 10. Den laves ud fra dit gemte spil og dine gemte pladser og
+                                opdateres, når dit spil gemmes. Der bliver kun lagt til den, så den bliver liggende, når du starter et nyt spil, henter et andet eller gemmer oven i
+                                en plads, indtil dit spil nulstilles af en side-admin, eller din konto slettes. Andre brugere kan ikke se den. Vores testsider har deres egen samling.
+                            </li>
+                            <li>
+                                Byttetilbud i Growth out of hand (Trade i spillets chat): hvad du giver, hvad du vil have for det, mønterne, der
+                                udligner forskellen, hvem tilbuddet er til, hvis det kun er til én, hvornår du lavede det, og hvem der tog
+                                det og hvornår. Et tilbud til alle kan ses af alle med adgang til spillet, og et tilbud til én kun af den
+                                spiller, begge med dit navn og din androids hat og maling. Personer, der har blokeret dig, ser ikke dine
+                                tilbud, og det gør andre heller ikke, hvis din konto er udelukket eller spøgelsesudelukket. Når nogen tager dit tilbud, får du deres navn at
+                                vide. Laver du et tilbud, kan du vælge mellem navnene på alle, der har et spil dér, så andre kan se, at du har et. Et
+                                tilbud kan tages i 48 timer. Det slettes, når du tager det ned, eller når dit spil har fået det, du skal
+                                have, dvs. næste gang dit spil gemmes, efter at tilbuddet er taget eller udløbet, eller når du starter et nyt spil eller henter et fra en plads. Åbner du ikke spillet igen, bliver det altså liggende,
+                                til din konto slettes eller dit spil nulstilles. Der gemmes ingen historik over dine handler.
                             </li>
                             <li><strong>Synligt for alle med en konto:</strong> det højeste niveau, du har gennemført, din bedste tid på det og antal gennemførelser i Ore Mining Inc.s Anomalies (også de ugentlige) og de titler, de giver på ranglisten. Når Starforges Cooling Fins er bygget, vises dine top 3-placeringer i ugentlige Anomalies som medaljer på din profil, og fra niveau 2 viser din profil dit højeste Anomaly-niveau. Er din profil offentlig, kan medaljerne og niveauet på den også ses uden en konto.</li>
                             <li><strong>Synligt for alle med en konto:</strong> de Starbound Parts, du bidrager med til Project Starbound: antal, kilde (malm, Strange Matter, et Shift eller en Anomaly og din tid), hvilket byggeri og trin, og hvornår. Dit navn og dine bidrag vises i listen over seneste bidrag, top 10, ranglistens Project Starbound-faner og, når Starforges Alloy Bins er bygget, i Hall of Engines (top 3 pr. færdigt byggeri). Bidrag kan give mærker på din profil, som også kan ses uden en konto, hvis profilen er offentlig. Byggeriernes låse tæller antallet af forskellige spillere uden at vise, hvem de er. Når et trin bliver færdigt, får alle, der har lavet et Warp Jump, en notifikation, der ikke nævner, hvem der hjalp.</li>
@@ -408,22 +478,44 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             der er beskrevet ovenfor (siden i feedback, nedbrudsrapporter og fejlrapporter, samt anonyme
                             sidevisningstal).
                         </p>
+                        <p>
+                            Vi beder heller ikke om følsomme oplysninger, fx om helbred, religion, politisk holdning eller seksuel
+                            orientering. Skriver du selv den slags i din profil eller en besked, gemmes det som resten af teksten og
+                            kan ses af de samme personer, så overvej, om du vil dele det.
+                        </p>
                     </section>
 
                     <section id="why" aria-labelledby="privacy-why">
                         <h2 id="privacy-why">3. Formål og retsgrundlag</h2>
+                        <p>
+                            Her står, hvad vi bruger oplysningerne til, og hvilket retsgrundlag i GDPR vi har for det. Hvor længe de
+                            gemmes, står i <a href="#keep">afsnit 7</a>.
+                        </p>
+                        <h3>For at levere den tjeneste, du har tilmeldt dig (art. 6, stk. 1, litra b)</h3>
                         <ul>
-                            <li><strong>Levering af tjenesten</strong>: din konto, dine beskeder og dine spil er selve tjenesten.</li>
-                            <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips og 3-timersopgavernes chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag (for en opgave: i den runde). Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>).</li>
+                            <li><strong>Konto og login</strong>: dit navn, din adgangskode, din klasse, dine indstillinger og dine logins, så du kan logge ind og bruge siden. Bruger du Discord til det, gælder det også oplysningerne derfra.</li>
+                            <li><strong>Profil og chat</strong>: din profil, dine beskeder, filer, reaktioner og notifikationer, så du kan skrive med andre.</li>
+                            <li><strong>Casino og spil</strong>: din chipsaldo, dine gemte spil og dine resultater, så du kan spille videre og se din statistik.</li>
+                        </ul>
+                        <h3>Ud fra en legitim interesse (art. 6, stk. 1, litra f)</h3>
+                        <ul>
+                            <li><strong>Sikkerhed</strong>: IP-adresser, mislykkede logins, enhedscookien og browserfingeraftryk forhindrer kontoovertagelse, masseoprettelse af konti og omgåelse af udelukkelser. De samme koblinger sikrer, at de daglige chips og 3-timersopgavernes chips gives én gang per person: når én af dine konti har hentet dem, får dine øvrige konti kun 20 % den dag (for en opgave: i den runde). Det beregnes, når du henter dem, og der gemmes intet nyt om det. Listen over bandlyste billeder forhindrer udelukkede brugere i at vende tilbage med samme profil. Browserfingeraftryk bruges kun til disse formål og kan fravælges med Global Privacy Control (se <a href="#fingerprint">Browserfingeraftryk</a>). Vores interesse er at beskytte brugerne og siden mod misbrug.</li>
                             <li><strong>Offentlige profiler</strong>: din profil kan som standard ses uden en konto og findes via søgemaskiner, så andre kan finde dig og HB Hub. Det kan du til enhver tid slå fra (se <a href="#public-profile">Din offentlige profil</a>).</li>
-                            <li><strong>Et trygt fællesskab</strong>: beskeder gemmes, så admins kan gribe ind over for mobning og misbrug.</li>
-                            <li><strong>Forbedring af siden</strong>: feedback, nedbrudsrapporter, fejlrapporter og sidevisningstal bruges til at finde fejl, forstå overbelastning og prioritere udviklingen.</li>
+                            <li><strong>Et trygt fællesskab</strong>: beskeder, udelukkelser og adminloggen, så admins kan gribe ind over for mobning og misbrug, og så det kan kontrolleres, hvad admins gør. Vores interesse er, at det er trygt at være her.</li>
+                            <li><strong>Fair spil og ranglister</strong>: resultater, spilletid og de handlinger, spillene sender til kontrol, så snyd ikke tæller, og ranglisterne passer. Du kan selv vælge ranglisterne fra i dine <a href="/settings#block">indstillinger</a>.</li>
+                            <li><strong>Forbedring af siden</strong>: feedback, fejlrapporter og sidevisningstal bruges til at finde fejl, forstå overbelastning og prioritere udviklingen. Fejlrapporter og optælling af dine sidevisninger kan du slå fra i dine <a href="/settings#improve">indstillinger</a>.</li>
                         </ul>
                         <p>
-                            Retsgrundlaget er, at behandlingen er nødvendig for at levere den tjeneste, du har tilmeldt dig
-                            (GDPR art. 6, stk. 1, litra b), samt HB Hubs legitime interesse i at holde siden sikker og velfungerende
-                            (art. 6, stk. 1, litra f). Browsernotifikationer vises kun, hvis du selv tillader dem i din browser og
-                            slår dem til i dine indstillinger.
+                            Du kan spørge os, hvordan vi har afvejet interessen mod hensynet til dig, og du kan gøre indsigelse (se
+                            <a href="#rights">Dine rettigheder</a>).
+                        </p>
+                        <h3>Med dit samtykke (art. 6, stk. 1, litra a)</h3>
+                        <ul>
+                            <li><strong>Nedbrudsrapporter fra Ore Mining Inc.</strong> sendes kun, hvis du siger ja til den enkelte rapport. Fortryder du, kan du skrive til os og få den slettet.</li>
+                            <li><strong>Browsernotifikationer</strong> vises kun, hvis du selv tillader dem i din browser og slår dem til i dine indstillinger. Du kan slå dem fra igen begge steder.</li>
+                        </ul>
+                        <p>
+                            At du trækker et samtykke tilbage, ændrer ikke på, at det, der skete før, var lovligt.
                         </p>
                     </section>
 
@@ -435,6 +527,7 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Din klasses gruppechat</strong> (alle, der startede på HTX samme år på samme studieretning) kan se, at du er medlem, og de beskeder, du sender dér. Du tilføjes automatisk ved oprettelse og klasseskift og fjernes fra din tidligere klasses chat. Chatten har ingen gruppeadmins, så kun side-admins kan fjerne medlemmer eller slette beskeder.</li>
                             <li><strong>Deltagere i en chat</strong> kan se chattens beskeder og reaktioner og åbne dens vedhæftede filer, bortset fra indhold fra spøgelsesudelukkede konti. Gruppeejere og -admins kan slette beskeder og fjerne medlemmer. Fjerner de en side-admin, kan side-adminen fortryde det via sin notifikation, hvorefter beskeden om det i chatten slettes.</li>
                             <li><strong>Medspillere</strong> kan se dine træk og spillets chat.</li>
+                            <li><strong>Alle, der har adgang til Growth out of hand</strong>, kan læse det, du skriver i spillets fælles chat, med dit navn og din androids hat og maling, i op til 30 dage, se dit navn på listerne over spillere, der kan nævnes med @ og få et byttetilbud, se de byttetilbud, du laver til alle, i op til 48 timer, og se dine tal på spillets rangliste (mønter tjent i alt, antal gårde, højeste kapitel og antal høster på alle dine gårde tilsammen), medmindre du har slået ranglisterne fra.</li>
                             <li>
                                 <strong>Side-admins</strong> kan i adminpanelet se alle oplysninger om en konto, herunder beskeder i
                                 alle chats (også slettede beskeder i 3 dage), IP-adresser, logins, bandlyste billeder, feedback, nedbrudsrapporter,
@@ -493,11 +586,28 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                                 <a href="https://discord.com/privacy?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Discords privatlivspolitik</a> gælder for Discords behandling.
                             </li>
                         </ul>
+                        <h3>Myndigheder</h3>
+                        <p>
+                            Vi udleverer kun oplysninger til politiet, en domstol eller en anden myndighed, hvis loven kræver det.
+                        </p>
+                        <h3 id="transfers">Overførsel til lande uden for EU</h3>
+                        <p>
+                            HB Hubs egne data ligger i EU. Kun disse to tjenester kan betyde, at oplysninger om dig behandles uden for EU:
+                        </p>
+                        <ul>
+                            <li><strong>Giphy</strong> er en amerikansk tjeneste. Din browser henter GIF'erne direkte derfra, så din IP-adresse kan blive behandlet i USA efter Giphys egen privatlivspolitik.</li>
+                            <li><strong>Discord</strong> gemmer oplysninger på servere i USA. For brugere i EU er Discord Netherlands BV dataansvarlig, og Discord oplyser, at overførsler ud af EØS bl.a. sker på grundlag af EU's standardkontraktbestemmelser.</li>
+                        </ul>
+                        <p>
+                            Har du spørgsmål om overførslerne, kan du skrive til
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
+                        </p>
+                        <h3>Links til andre sider</h3>
                         <p>
                             Links til andre sider, også dem, der sendes i chatten, får <code>utm_source=hbhub.noahgajnielsen.dk</code>
                             sat på, så siden i den anden ende kan se, at besøget kom fra HB Hub. For links i chatten sker det først,
                             når du har trykket <strong>Open link</strong>. Der sendes intet om, hvem du er, eller hvor på HB Hub
-                            du trykkede.
+                            du trykkede. De andre sider har deres egne privatlivspolitikker, som vi ikke har indflydelse på.
                         </p>
                     </section>
 
@@ -536,6 +646,8 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <li><strong>Kendte browsere</strong> efter 180 dage uden login, og <strong>browserfingeraftryk</strong> 180 dage efter, de sidst blev set.</li>
                             <li><strong>Vedhæftede filer</strong> efter 90 dage (3 dage for filer over 25 MB), eller tidligere, hvis du sletter dem eller deres besked, en admin sletter beskeden, chatten slettes, eller din konto slettes. Derefter bevares kun en note om antal, størrelse, type og datoer, aldrig filerne eller deres navne.</li>
                             <li><strong>Teksten i slettede beskeder</strong> 3 dage efter, de blev slettet. Side-admins kan ikke se den derefter.</li>
+                            <li><strong>Beskeder i chatten i Growth out of hand</strong> efter 30 dage, eller straks når de eller din konto slettes.</li>
+                            <li><strong>Byttetilbud i Growth out of hand</strong>, når du tager dem ned, starter et nyt spil eller henter et fra en plads, eller næste gang dit spil gemmes, efter at de er taget eller er udløbet efter 48 timer, eller straks når din konto slettes.</li>
                             <li><strong>Nedbrudsrapporter og nedbrudsbeskeder</strong> fra Ore Mining Inc. efter 90 dage. Side-admins kan slette rapporter tidligere.</li>
                             <li><strong>Fejlrapporter fra browseren</strong> efter 30 dage. Rapporter sendt uden login er ikke knyttet til en konto og slettes kun på denne måde.</li>
                             <li><strong>Sidevisningstal</strong> (også dem pr. kilde) efter 90 dage. De er ikke knyttet til nogen og slettes derfor ikke sammen med din konto.</li>
@@ -545,20 +657,22 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             Du kan til enhver tid <strong>slette din konto</strong> på <a href="/settings">indstillingssiden</a>.
                             Det sletter straks dit navn, profilbillede, banner, bio, status, uddannelsesmærke, Game tester-mærke, klasse,
                             indstillinger, adgangskode, totrinshemmelighed, Discord-kobling, IP-adresser, logins, kendte enheder,
-                            browserfingeraftryk, dit Ore Mining Inc.-spil og dine nedbrudsrapporter, dine fejlrapporter, dine
-                            Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
+                            browserfingeraftryk, dine spil i Ore Mining Inc. og Growth out of hand (også dem på dine gemte pladser og din Global Collection), dine beskeder i chatten, hvor langt du har læst i den, og dine byttetilbud i Growth out of hand, dine nedbrudsrapporter, dine fejlrapporter, dine
+                            Minesweeper-, Sudoku-, Color Connect-, Snake-, Tetris- og Slope-spil, din figur i Pengeby, dit tilfældige Wordle-ord og dine vedhæftede filer. Dit navn erstattes
                             med "Deleted User". Udskifter eller fjerner du dit profilbillede, eller udskiftes eller fjernes en
                             gruppes ikon, slettes den gamle billedfil fra serveren med det samme.
                         </p>
                         <p>
                             En side-admin kan <strong>nulstille dine fremskridt</strong> i et eller flere spil, fx efter snyd eller en
-                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Unit 01, Pengeby og Matador og
+                            fejl. Så slettes dit gemte spil i Ore Mining Inc. (også dine Anomaly-tider), Growth out of hand (også dine gemte pladser, din Global Collection, at du har låst Free play op, dine byttetilbud og det, der er i dem, og hvor langt du har læst i chatten), Pengeby og Matador og
                             dine spil i Wordle (undtagen dagens ord), Minesweeper, Sudoku, Color Connect, Snake, Tetris og Slope straks i
                             de spil, det gælder, og det kan ikke fortrydes. Dine bidrag til Project Starbound bevares.
+                            En side-admin kan også rykke dig frem til et senere kapitel i Growth out of hand, fx hvis din gård er gået
+                            tabt. Det ændrer kun dit gemte spil, og det noteres i adminloggen.
                         </p>
                         <p>
                             Det, der er nødvendigt for, at andres chats og spil fortsat giver mening, bevares uden kobling til dit
-                            navn og vises som fra "Deleted User": dine beskeder og reaktioner, spilresultater, chiphistorik, dine
+                            navn og vises som fra "Deleted User": dine beskeder (undtagen i chatten i Growth out of hand) og reaktioner, spilresultater, chiphistorik, dine
                             bidrag til Project Starbound, din feedback (som gemmes, indtil en side-admin sletter den) og
                             adminloggens poster om dig.
                         </p>
@@ -581,11 +695,17 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                         <h2 id="privacy-rights">8. Dine rettigheder</h2>
                         <p>Efter GDPR har du ret til at:</p>
                         <ul>
-                            <li>få indsigt i de oplysninger, vi har om dig, og få en kopi af dem,</li>
-                            <li>få urigtige oplysninger rettet (det meste kan du selv ændre i dine indstillinger),</li>
-                            <li>få dine oplysninger slettet,</li>
-                            <li>gøre indsigelse mod behandlingen eller få den begrænset.</li>
+                            <li><strong>Få indsigt</strong> i de oplysninger, vi har om dig, og få en kopi af dem.</li>
+                            <li><strong>Få rettet</strong> urigtige oplysninger. Det meste kan du selv ændre i dine <a href="/settings">indstillinger</a>.</li>
+                            <li><strong>Få slettet</strong> dine oplysninger. Du kan selv slette din konto (se <a href="#keep">Opbevaring og sletning</a>).</li>
+                            <li><strong>Få begrænset</strong> behandlingen, fx mens vi undersøger, om en oplysning er rigtig.</li>
+                            <li><strong>Gøre indsigelse</strong> mod behandling, der bygger på en legitim interesse (se <a href="#why">afsnit 3</a>).</li>
+                            <li><strong>Få udleveret eller flyttet</strong> de oplysninger, du selv har givet os, i et almindeligt, maskinlæsbart format (dataportabilitet).</li>
+                            <li><strong>Trække et samtykke tilbage</strong> når som helst.</li>
+                            <li><strong>Få et menneske til at se på</strong> en automatisk afgørelse (se <a href="#automated">afsnit 9</a>).</li>
                         </ul>
+                        <p>Rettighederne kan have undtagelser i loven, fx af hensyn til andre personer.</p>
+                        <h3>Det kan du selv slå fra</h3>
                         <p>
                             Browserfingeraftryk kan du selv fravælge når som helst ved at slå Global Privacy Control (GPC) til i din
                             browser (se <a href="#fingerprint">Browserfingeraftryk</a>). Fejlrapporter og optælling af sidevisninger
@@ -593,19 +713,89 @@ const HBHUB_PRIVACY_LOCAL_STORAGE = [
                             <a href="/settings#improve">indstillinger</a>; opretter du din konto med GPC slået til, er de slået fra som standard (se
                             <a href="#gpc">Global Privacy Control</a>).
                         </p>
+                        <h3>Sådan bruger du dine rettigheder</h3>
                         <p>
-                            Skriv til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>; du får svar inden for
-                            en måned. Du kan også klage til
+                            Skriv til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>, også hvis din konto er
+                            udelukket. Vi kan bede dig bekræfte, at kontoen er din, før vi udleverer, retter eller sletter noget. Du får
+                            svar inden for en måned. Er sagen kompliceret, kan fristen forlænges med op til to måneder, og så får du
+                            det at vide inden for den første måned. Det er gratis, og det har ingen betydning for, hvordan du behandles
+                            på HB Hub.
+                        </p>
+                        <p>
+                            Er du utilfreds med svaret eller med, hvordan vi behandler dine oplysninger, kan du klage til
                             <a href="https://www.datatilsynet.dk?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">Datatilsynet</a>.
+                            Du behøver ikke skrive til os først.
+                        </p>
+                    </section>
+
+                    <section id="automated" aria-labelledby="privacy-automated">
+                        <h2 id="privacy-automated">9. Automatiske afgørelser</h2>
+                        <p>Nogle ting afgør siden selv, uden at et menneske ser på det først:</p>
+                        <ul>
+                            <li><strong>Bandlyste billeder</strong>: ligner dit nye profil- eller bannerbillede et billede på listen over bandlyste billeder, udelukkes kontoen automatisk.</li>
+                            <li><strong>Spøgelsesudelukkelse af nye konti</strong>: bruges en ny konto (højst 3 dage gammel) i samme browser som en spøgelsesudelukket konto, bliver den selv spøgelsesudelukket. Andre kan da ikke se, hvad kontoen skriver i chatten.</li>
+                            <li><strong>Loginlås</strong>: efter flere forkerte adgangskoder eller totrinskoder i træk låses login midlertidigt.</li>
+                            <li><strong>Færre chips til ekstra konti</strong>: har en anden af dine konti hentet de daglige chips eller en opgaves chips, får du kun 20 % (se <a href="#why">afsnit 3</a>).</li>
+                            <li><strong>Snydekontrol i spillene</strong>: spil, der ikke kan være spillet af et menneske eller efter reglerne, tæller ikke på ranglisterne.</li>
+                        </ul>
+                        <p>
+                            Mener du, at en af dem har ramt dig ved en fejl, kan du skrive til
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a> og forklare hvorfor. Så ser et menneske
+                            på sagen og kan ændre afgørelsen. Vi bruger ikke dine oplysninger til at forudsige noget om din
+                            personlighed, dine interesser eller din adfærd.
+                        </p>
+                    </section>
+
+                    <section id="children" aria-labelledby="privacy-children">
+                        <h2 id="privacy-children">10. Børn og unge</h2>
+                        <p>
+                            HB Hub er lavet til elever på HTX og er ikke rettet mod børn under 13 år. Du skal være fyldt 13 år for at
+                            have en konto (se <a href="/legal/terms#eligibility">vilkårene</a>). Vi spørger ikke om din alder og ved
+                            derfor ikke, hvor gammel du er.
+                        </p>
+                        <p>
+                            Er du under 15 år, skal en forælder eller værge godkende det, før du siger ja til noget, der kræver
+                            samtykke (se <a href="#why">afsnit 3</a>), jf. databeskyttelseslovens § 6.
+                        </p>
+                        <p>
+                            Er du forælder eller værge og har spørgsmål om dit barns oplysninger, eller vil du have dem udleveret,
+                            rettet eller slettet, kan du skrive til
+                            <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>. Vi kan bede dig bekræfte, at du er
+                            barnets forælder eller værge, og vi tager hensyn til, hvor gammelt barnet er, og hvad det selv mener.
+                        </p>
+                    </section>
+
+                    <section id="security" aria-labelledby="privacy-security">
+                        <h2 id="privacy-security">11. Sikkerhed</h2>
+                        <p>Sådan beskytter vi dine oplysninger:</p>
+                        <ul>
+                            <li><strong>Kryptering undervejs</strong>: al trafik mellem din browser og HB Hub sendes over HTTPS.</li>
+                            <li><strong>Adgangskoder</strong> gemmes kun som en envejs-hash, og login låses midlertidigt efter flere forkerte forsøg.</li>
+                            <li><strong>Totrinslogin</strong> kan du selv slå til, og du kan se og afslutte dine logins på <a href="/settings#devices">indstillingssiden</a>.</li>
+                            <li><strong>Filer</strong> ligger i en mappe, der ikke kan tilgås direkte udefra, og udleveres kun til dem, der må se dem.</li>
+                            <li><strong>Begrænset adgang</strong>: kun side-admins kan bruge adminpanelet, og det, de gør dér, registreres i <a href="#admin-log">adminloggen</a>.</li>
+                        </ul>
+                        <p>
+                            Ingen hjemmeside er helt sikker, så brug en adgangskode, du ikke bruger andre steder. Finder du et
+                            sikkerhedshul, kan du
+                            <a href="https://github.com/NoahGNielsen/HB-Hub/security/advisories/new?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">rapportere det privat</a>.
+                        </p>
+                        <h3>Hvis der sker et brud</h3>
+                        <p>
+                            Får uvedkommende adgang til personoplysninger, eller går de tabt, stopper vi bruddet og undersøger, hvad
+                            der er sket. Vi anmelder det til Datatilsynet inden for 72 timer, efter at vi har opdaget det, medmindre det
+                            er usandsynligt, at bruddet er en risiko for nogen. Er der høj risiko for dig, får du besked hurtigst
+                            muligt. Vi har ikke din e-mailadresse, så beskeden gives på HB Hub.
                         </p>
                     </section>
 
                     <section id="changes" aria-labelledby="privacy-changes">
-                        <h2 id="privacy-changes">9. Ændringer</h2>
+                        <h2 id="privacy-changes">12. Ændringer</h2>
                         <p>
                             Politikken opdateres, når HB Hub ændres. Datoen øverst viser, hvornår den sidst blev opdateret, og
                             ved ændringer får du besked, næste gang du besøger siden. Beskeden forsvinder af sig selv efter
-                            2 minutter, eller når du trykker Forstået. Opdager du en uoverensstemmelse, er du
+                            2 minutter, eller når du trykker Forstået. Du kan se alle tidligere versioner, og hvad der er ændret, i
+                            <a href="https://github.com/NoahGNielsen/HB-Hub/commits/main/src/legal/privacy.php?utm_source=hbhub.noahgajnielsen.dk" target="_blank" rel="noopener noreferrer">sidens historik på GitHub</a>. Opdager du en uoverensstemmelse, er du
                             velkommen til at skrive til <a href="mailto:admin@noahgajnielsen.dk">admin@noahgajnielsen.dk</a>.
                         </p>
                     </section>

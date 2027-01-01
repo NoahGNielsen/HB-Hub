@@ -11,7 +11,7 @@ require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/session.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/breadcrumbs.php';
 require_once $_SERVER['DOCUMENT_ROOT'] . '/assets/php/legalUpdated.php'; // only for hbHubLegalDanishDate()
 
-const HBHUB_CONDUCT_UPDATED = '31 December 2026';
+const HBHUB_CONDUCT_UPDATED = '1 January 2027';
 ?>
 <!DOCTYPE html>
 <html lang="da" class="home">
@@ -191,7 +191,8 @@ const HBHUB_CONDUCT_UPDATED = '31 December 2026';
                             Admins behandler alle anmeldelser og reagerer ud fra, hvor alvorlig overtrædelsen er. Det kan være en
                             advarsel, sletning af beskeder, fratagelse af chips, udelukkelse eller spøgelsesudelukkelse (hvor
                             kontoens aktivitet i chats kun vises for den selv, uden at den får besked). Den fulde liste står i
-                            <a href="/legal/terms#moderation">vilkårene</a>. Admins kan træffe disse afgørelser uden at angive en grund.
+                            <a href="/legal/terms#moderation">vilkårene</a>. HB Hub kan også
+                            vælge ikke længere at stille siden til rådighed for en person ved at udelukke kontoen.
                         </p>
                         <p>
                             Adfærdskodekset kan ikke dække alle situationer, så admins kan også gribe ind over for adfærd, der ikke er
