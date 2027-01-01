@@ -277,13 +277,18 @@
     // from its middle the cobblestones around it go, in tiles
     const LAB = { at: [-3.5, -3.5], paving: 1.5, wide: 60, high: 40, tower: { at: [-13, -7], wide: 23, glass: [53, 105], high: 117 } };
     // The player's own machines (HBHUB_FARM_MACHINES), side by side along the street past the fence on the patch's left side (TOWN), where they can stay when it
-    // grows: the column and row of the middle of each. None of them, the lab, the power house, the silos and the barn cover each other, also on a 10x10 farm, the
-    // smallest one that can have them all, and there isn't much to spare there, so look at that one, with every silo and power house level, after moving something. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
+    // grows: the column and row of the middle of each. None of them, the lab, the power house, the silos and the barn cover each other, also on a 10x10 farm, the smallest
+    // one where they stand like this, and there isn't much to spare there, so look at that one, with every silo and power house level, after moving something. In Free play a
+    // smaller farm can have them all too, and there they're further back (BACK_UP), so look at 3x3 to 9x9 as well. In world pixels: half the width of the mill's tower at its foot and top, how high it is, and how high up
     // and how long its sails are. How high the press' barrel, its plate (down and up) and its beam are. In tiles: half the kitchen's
     // size, and in pixels its walls and its roof over them
     const MILL = { at: [-7.1, 0.65], wide: [29, 19], high: 86, hub: 84, sail: 50, turnMs: 1100 };
     const PRESS = { at: [-5, 0.65], barrel: 24, plate: [25, 42], beam: 62, pressMs: 2600 };
     const KITCHEN = { at: [-3, 0.65], half: [0.68, 0.74], high: 40, roof: 30, chimney: [0.3, -0.36], top: 90 };
+    // On a farm with fewer rows than this the barn is so far up in the picture that it would cover the machines, the street and the lab, so all of that is further back there:
+    // straight up in the picture, that many tiles for each row that's missing (backUp()), but no more than `most`, which is enough for 3 rows too. A cobbled way goes up to it from
+    // the fence's corner. aside: how many tiles to the right that one starts with 3 rows, as the barn's roof would be over its edge
+    const BACK_UP = { rows: 10, each: 0.9, most: 5.4, aside: 0.4 };
     // Niels' house, on the other side of the road: the middle of its floor, in columns from the middle of the road and in rows, half its size in tiles, and in
     // pixels its walls and its roof over them, and how high up its chimney's top is. out: how far the roof goes out over the walls, chimney: the column it's in,
     // door: from and to a column, gate: where the path from the door comes to the road, turn: how far from the door's column and the gate's row it starts to turn, waits: the column on that path where he stops when the player taps the house, tiles: how many there are along the roof and up it, and stages: how many
@@ -301,8 +306,9 @@
     // A charging station: half its deck's size in tiles, how high up its top is, and how big the plate the drone lands on is. The cabinet at the back
     // of it: from and to which column and row it stands, how high each kind is, and the window in its front that shows how full the drone's battery is
     // is. apart: how many columns and rows there are from one to the next, so no cabinet stands in front of another one's plate or gets into its drone's rotors.
-    // first: where the first one stands, in columns, and in rows past the patch's last one, which is just far enough not to cover the crops or Niels when he stands there. line: how many there are in a line
-    const DOCK = { half: 0.44, high: 6, plate: 0.25, cols: [-0.07, 0.29], rows: [-0.42, -0.3], tall: { charger: 34, fastCharger: 40 }, glass: [-0.02, 0.24], cells: 4, apart: [1.1, 1.52], first: [0.2, 1.2], line: 4 };
+    // first: where the first one stands, in columns, and in rows past the patch's last one, which is just far enough not to cover the crops or Niels when he stands there. line: how many there are in a line.
+    // small: the column the line starts in on a farm with 3 columns, which is just far enough from the road to the barn
+    const DOCK = { half: 0.44, high: 6, plate: 0.25, cols: [-0.07, 0.29], rows: [-0.42, -0.3], tall: { charger: 34, fastCharger: 40 }, glass: [-0.02, 0.24], cells: 4, apart: [1.1, 1.52], first: [0.2, 1.2], line: 4, small: -0.75 };
     const DOCK_BOX = { left: -6, top: -66, width: 50, height: 82 }; // what the picture of its cabinet covers, with the cable
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // The two dirt roads (roadsOf()), in tiles. half: half as wide as they are, fence: the column and row outside the fence where they go along it, behind: the row the back
@@ -4012,6 +4018,7 @@
 
         let patch = [1, 1]; // its columns and rows
         let edge = [0, 0, 0, 0]; // the patch's left, top, right and bottom, which the camera's middle stays inside
+        let highest = 0; // but on a small farm it can go that far up, as the lab and the town are further back there (backUp()). The patch's top on the others
         let whole = 1; // the scale that shows the whole patch
         let reach = REACH[0]; // how far the android reaches in the game drawn last
         let pace = WALK; // how fast it walks in that game
@@ -4037,12 +4044,13 @@
             reach = REACH[R.has(s, 'arms')];
             pace = R.wears(s, 'boots') ? WALK * BOOTS_WALK : WALK;
             edge = [-rows * TILE_W / 2, -TILE_H / 2, cols * TILE_W / 2, (cols + rows - 1) * TILE_H / 2];
+            highest = edge[1] - (R.has(s, 'lab') || hasTown(s) ? backUp(s) * TILE_H : 0);
             whole = Math.min(open.width / (edge[2] - edge[0] + TILE_W / 2), open.height / (edge[3] - edge[1] + TILE_H * 2));
         }
 
         function keepInside(at) {
             at.x = Math.min(edge[2], Math.max(edge[0], at.x));
-            at.y = Math.min(edge[3], Math.max(edge[1], at.y));
+            at.y = Math.min(edge[3], Math.max(highest, at.y));
             return at;
         }
 
@@ -4097,14 +4105,14 @@
             measure(s);
             const left = leftOf(s);
             const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? ROADSIDE : 0);
-            const hasLab = R.has(s, 'lab') && view.width >= SMALL;
-            const labTop = place(...LAB.at)[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
+            const hasLab = (R.has(s, 'lab') || (hasTown(s) && backUp(s) > 0)) && view.width >= SMALL; // on a small farm also for the machines without it, as the mill's sails go as far up
+            const labTop = place(...atBack(s, LAB.at))[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
             const front = view.width < SMALL ? edge[3] : Math.max(edge[3], ...frontsOf(s)); // the patch's front corner, or what stands further down than that
             const all = Math.min(whole, open.width / (right - left + TILE_W / 2), hasLab ? open.height / (front - labTop + TILE_H / 2) : Infinity);
             const scale = Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_FAR, all));
             let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
             // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
-            if (hasLab) y = Math.max(edge[1], (labTop + front) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
+            if (hasLab) y = Math.max(highest, (labTop + front) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
             // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house (so not in Free play)
             const half = open.width / 2 / scale;
             const x = view.width < SMALL || right > edge[2] || R.isFree(s) ? (left + right) / 2 : Math.max((left + right) / 2, Math.min(edge[2] + ROADSIDE - half, left - TILE_W / 4 + half));
@@ -4697,7 +4705,16 @@
          * Where the charging stations (s.chargers) stand: in their own yard along the patch's front left side, out from the barn's door, in lines
          * of DOCK.line in the order they were bought. 0 is the barn's own plug, at its door.
          */
-        const chargerSpots = (s) => s.chargers.map((id, n) => [DOCK.first[0] + n % DOCK.line * DOCK.apart[0], R.size(s)[1] + DOCK.first[1] + Math.floor(n / DOCK.line) * DOCK.apart[1]]); // the column and row of each
+        function chargerSpots(s) { // the column and row of each
+            const [cols, rows] = R.size(s);
+            const isSmall = cols < DOCK.line; // the last one in a line would be on the big road, so it's before the first one instead, where there's room
+            return s.chargers.map((id, n) => {
+                const at = n % DOCK.line;
+                const col = isSmall ? DOCK.small + (at + 1) % DOCK.line * DOCK.apart[0] : DOCK.first[0] + at * DOCK.apart[0];
+                return [col, rows + DOCK.first[1] + Math.floor(n / DOCK.line) * DOCK.apart[1]];
+            });
+        }
+
         const chargerPlaces = (s) => chargerSpots(s).map((spot) => place(...spot));
         /** Where a drone that charges at that plug (drone.plug) is: the barn's door, a station's plate, or for the Battery Backpack just behind the android. */
         const plugPlace = (s, plug) => (plug === 0 ? barnDoor(s) : plug === CONFIG.backpackPlug ? [android.x + (android.left ? 27 : -27), android.y + 1] : chargerPlaces(s)[plug - 1]);
@@ -4759,23 +4776,32 @@
             ground.restore();
         }
 
-        /** The DNA Lab, once it's bought: behind the fence's back corner, where nothing is in front of it and it can stay when the patch grows. */
+        /** How many tiles further back the lab and the town are on that farm (BACK_UP): 0 on most, and more the fewer rows there are, as the barn would be in front of them. */
+        const backUp = (s) => Math.min(BACK_UP.most, Math.max(0, BACK_UP.rows - R.size(s)[1]) * BACK_UP.each);
+
+        /** Where something of the lab's or the town's is on that farm: [column, row] as it is in LAB, TOWN and the machines, and that many tiles straight up in the picture. */
+        const atBack = (s, [col, row]) => [col - backUp(s), row - backUp(s)];
+
+        /** The DNA Lab, once it's bought: behind the fence's back corner, where nothing is in front of it and it can stay when a patch of 10 rows or more grows. */
         function drawLab(s) {
             if (!R.has(s, 'lab')) return;
             ground.save();
-            ground.translate(...place(...LAB.at));
+            ground.translate(...place(...atBack(s, LAB.at)));
             paintLab(ground);
             ground.restore();
         }
 
-        const MACHINES = { mill: [{ ...MILL, at: guest?.mill ?? MILL.at }, paintMill], press: [PRESS, paintPress], kitchen: [KITCHEN, paintKitchen] };
+        const MACHINES = { mill: [MILL, paintMill], press: [PRESS, paintPress], kitchen: [KITCHEN, paintKitchen] };
+
+        /** The column and row of the middle of that machine. A visited farm with a mill of its own has it somewhere else. */
+        const machineSpot = (s, id) => (id === 'mill' && guest?.mill) || atBack(s, MACHINES[id][0].at);
 
         /** The player's own machines that are bought, without what moves in them (drawMachines()). */
         function drawMachineHouses(s) {
-            for (const [id, [{ at }, paint]] of Object.entries(MACHINES)) {
+            for (const [id, [, paint]] of Object.entries(MACHINES)) {
                 if (!R.has(s, id)) continue;
                 ground.save();
-                ground.translate(...place(...at));
+                ground.translate(...place(...machineSpot(s, id)));
                 paint(ground);
                 ground.restore();
             }
@@ -4911,21 +4937,26 @@
         }
 
         /**
-         * The roads in that game, as wander() gives them, or null for those that lead to nothing yet: {back: from the big road to the lab, street: on from there to the
-         * mill, front: from the big road to the barn's door, from chapter 2 (ROADS.chapter), door: from that one to the power house's}.
+         * The roads in that game, as wander() gives them, or null for those that lead to nothing yet: {back: from the big road to the fence's corner, way: the short cobbled
+         * one from there to the lab, which is longer on a small farm, and there also without the lab, street: on from there to the mill, front: from the big road to the barn's door, from chapter 2 (ROADS.chapter), door: from that one to the power house's}.
          */
         function roadsOf(s) {
             const [cols, rows] = R.size(s);
             const road = cols + ROAD.aside;
-            const roads = { back: null, street: null, front: null, door: null };
+            const roads = { back: null, way: null, street: null, front: null, door: null };
             const isTown = hasTown(s);
             const { fence, behind, lines } = ROADS;
+            const aside = rows < 4 ? BACK_UP.aside : 0;
             if (isTown || R.has(s, 'lab')) {
                 const silo = silosOf(s).pop(); // the one furthest back: the road turns out behind them before it
                 const turn = Math.max(fence + 1, spotOf(silo)[0] - silo.room / 2 - 1.7);
-                roads.back = wander([[road, behind], [turn + 1.3, behind], [turn, fence], [fence, fence]]);
+                roads.back = wander([[road, behind], [turn + 1.3, behind], [turn, fence], [fence + aside, fence - aside]]);
             }
-            if (isTown) roads.street = wander([[fence, fence], [fence, TOWN.row], [TOWN.square[0], TOWN.row]]);
+            if (R.has(s, 'lab') || (isTown && backUp(s))) {
+                const from = fence - 0.05;
+                roads.way = [[from + aside, from - aside], atBack(s, R.has(s, 'lab') ? LAB.at.map((at) => at + 0.8) : [fence - 0.25, fence - 0.25])];
+            }
+            if (isTown) roads.street = wander([[fence, fence], [fence, TOWN.row], [TOWN.square[0], TOWN.row]]).map((at) => atBack(s, at));
             const level = R.has(s, 'powerHouse');
             if (level || s.chargers.length || s.chapter >= ROADS.chapter) {
                 const { side, wide } = barnOf(s);
@@ -4949,11 +4980,15 @@
 
         /** Where nothing grows, for drawMeadow(): the bareKey() of every quarter of a tile that's on a road or by a building. It looks up every tuft, so it's a Set. */
         function bareSpots(s, roads) {
-            const spots = Object.values(roads).flatMap((way) => (way ?? []).map((at) => [...at, 0.42])); // [column, row, how far around it]
+            const spots = [roads.back, roads.street, roads.front, roads.door].flatMap((way) => (way ?? []).map((at) => [...at, 0.42])); // [column, row, how far around it]
             for (const at of chargerSpots(s)) spots.push([...at, 0.9]);
             if (R.has(s, 'powerHouse')) for (const aside of [-0.5, 0.5]) spots.push([powerSpot(s)[0] + aside, powerSpot(s)[1], 0.9]);
-            if (R.has(s, 'lab')) spots.push([...LAB.at, 1.75]);
-            if (roads.street) spots.push([...TOWN.square, 1.1], [-7.1, 1.9, 0.9], [-5, 1.9, 0.9], [-3, 1.9, 0.9], ...Object.values(MACHINES).map(([{ at }]) => [...at, 1.05]));
+            if (R.has(s, 'lab')) spots.push([...atBack(s, LAB.at), 1.75]);
+            if (roads.street) spots.push(...[[...TOWN.square, 1.1], [-7.1, 1.9, 0.9], [-5, 1.9, 0.9], [-3, 1.9, 0.9]].map(([col, row, far]) => [...atBack(s, [col, row]), far]), ...Object.keys(MACHINES).map((id) => [...machineSpot(s, id), 1.05]));
+            if (roads.way && backUp(s)) { // without that the lab and the street are around all of it
+                const [[col, row], [toCol, toRow]] = roads.way;
+                for (let part = 0; part <= 1; part += 0.05) spots.push([col + (toCol - col) * part, row + (toRow - row) * part, 0.55]);
+            }
             for (const way of [roads.back, roads.front]) { // and where they get wider at the big road
                 if (way) spots.push([patch[0] + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1], ROADS.half + ROADS.mouth[1] + 0.2]);
             }
@@ -5113,21 +5148,26 @@
         }
 
         /** What lies flat: the roads, the street, and the worn ground around what stands beside them. */
-        function drawRoads(s, { back, street, front, door }) {
+        function drawRoads(s, { back, way, street, front, door }) {
             for (const [n, [col, row]] of chargerSpots(s).entries()) drawWorn(col, row + 0.05, 1.05 + spotLuck(n, 1, 15) / 5000, 0.95 + spotLuck(n, 2, 15) / 5000, ROADS.earth, 0.62);
             const level = R.has(s, 'powerHouse');
             if (level) drawWorn(powerSpot(s)[0], powerSpot(s)[1] + 0.1, powerWide(level) + 0.75, POWER_HOUSE.half[1] + 0.7, ROADS.earth, 0.9);
             if (door) drawWay(door, 0.15, false);
             if (front) drawWay(front, ROADS.half);
             if (back) drawWay(back, ROADS.half);
+            const hasLab = R.has(s, 'lab');
+            if (way && !hasLab) drawStreet(way, 0.36); // under the street, which turns off at its end
             if (street) {
-                for (const [id, [{ at: [col, row] }]] of Object.entries(MACHINES)) if (R.has(s, id)) drawWorn(col, row + 0.15, 1.35, 1.3, ROADS.earth, 0.85);
+                for (const id of Object.keys(MACHINES)) {
+                    const [col, row] = machineSpot(s, id);
+                    if (R.has(s, id)) drawWorn(col, row + 0.15, 1.35, 1.3, ROADS.earth, 0.85);
+                }
                 drawStreet(street, TOWN.half);
-                drawRings(TOWN.square, 0.36, 0.9);
+                drawRings(atBack(s, TOWN.square), 0.36, 0.9);
             }
-            if (R.has(s, 'lab')) {
-                drawStreet([[ROADS.fence - 0.05, ROADS.fence - 0.05], [LAB.at[0] + 0.8, LAB.at[1] + 0.8]], 0.36);
-                drawRings(LAB.at, 1, LAB.paving);
+            if (hasLab) {
+                drawStreet(way, 0.36);
+                drawRings(atBack(s, LAB.at), 1, LAB.paving);
             }
         }
 
@@ -5135,7 +5175,7 @@
 
         const LAMP_UP = 47; // how high up the light of a street lamp is
         const isThere = (s, [, , id]) => !id || R.has(s, id); // whether what it belongs to has been bought
-        const lampPosts = (s) => (hasTown(s) ? TOWN.lamps.filter((lamp) => isThere(s, lamp)) : []);
+        const lampPosts = (s) => (hasTown(s) ? TOWN.lamps.filter((lamp) => isThere(s, lamp)).map((lamp) => atBack(s, lamp)) : []);
 
         const TOWN_THINGS = {
             lamp(x, y) {
@@ -5252,10 +5292,10 @@
 
         function drawTown(s) {
             if (!hasTown(s)) return;
-            const things = [...TOWN.things.filter(([, ...at]) => isThere(s, at)), ...lampPosts(s).map((at) => ['lamp', ...at]), ['tree', ...TOWN.square]];
+            const things = [...TOWN.things.filter(([, ...at]) => isThere(s, at)).map(([what, ...at]) => [what, ...atBack(s, at)]), ...lampPosts(s).map((at) => ['lamp', ...at]), ['tree', ...atBack(s, TOWN.square)]];
             things.sort((one, other) => one[1] + one[2] - other[1] - other[2]);
             for (const [what, col, row] of things) TOWN_THINGS[what](...corner(col, row));
-            for (const ends of TOWN.bunting.map((pair) => pair.map((n) => TOWN.lamps[n]))) if (ends.every((lamp) => isThere(s, lamp))) drawBunting(...ends);
+            for (const ends of TOWN.bunting.map((pair) => pair.map((n) => TOWN.lamps[n]))) if (ends.every((lamp) => isThere(s, lamp))) drawBunting(...ends.map((lamp) => atBack(s, lamp)));
         }
 
         const isMaking = (s, id) => s.machines[id].doneAt > 0 && !s.machines[id].waits;
@@ -5265,9 +5305,9 @@
          * windows. They stand still when there's nothing to do, and with still.
          */
         function drawMachines(s, now, still) {
-            for (const [id, [{ at }]] of Object.entries(MACHINES)) {
+            for (const id of Object.keys(MACHINES)) {
                 if (!R.has(s, id)) continue;
-                const [x, y] = place(...at);
+                const [x, y] = place(...machineSpot(s, id));
                 if (x + 120 < sight[0] || x - 120 > sight[2] || y + 60 < sight[1] || y - 200 > sight[3]) continue;
                 const isOn = isMaking(s, id);
                 const moves = isOn && !still;
@@ -5484,7 +5524,7 @@
                 if (!isPlain()) drawMeadow(cols, rows, bare, sees);
                 drawRoads(s, roads);
                 if (guest) drawSurroundings(cols, rows);
-                if (!R.has(s, 'mill')) drawTree(-2.9, 0.1, 1.05); // the street comes there with the mill
+                if (!R.has(s, 'mill') && !(hasTown(s) && backUp(s))) drawTree(-2.9, 0.1, 1.05); // the street comes there with the mill, and on a small farm with any of the machines
                 drawTree(0.3, -3, 1.15);
                 if (!roads.back) drawTree(-1.9, -1.8, 0.9); // where the road goes
                 drawLab(s);
@@ -5552,7 +5592,7 @@
         /** An empty picture for all the ground the camera can get to, in this game and with this size of the canvas. */
         function startWide(key, soil) {
             const [aside, down] = [view.width, view.height].map((size, n) => (size / 2 + Math.abs(size / 2 - middle[n])) / leastScale());
-            const [left, top] = [edge[0] - aside, edge[1] - down];
+            const [left, top] = [edge[0] - aside, highest - down];
             return startLand(Math.ceil((edge[2] + aside - left) * WIDE_SCALE), Math.ceil((edge[3] + down - top) * WIDE_SCALE), [WIDE_SCALE, -left * WIDE_SCALE, -top * WIDE_SCALE], key, [...soil]);
         }
 
@@ -8638,7 +8678,7 @@
                 if ([0, 0.33, 0.67, 1].some((part) => isOnBlock(point, [edge + wing.wide * part, side - wide], [end - wing.behind - wing.long, end - wing.behind], outer + (inner - outer) * part))) return 'barn';
             }
             if (R.has(s, 'lab')) {
-                const [labX, labY] = place(...LAB.at);
+                const [labX, labY] = place(...atBack(s, LAB.at));
                 const [aside, up] = [point[0] - labX, labY - point[1]];
                 const { wide: half, high: top, tower } = LAB;
                 const isOnHouse = Math.hypot(aside, (up - Math.min(top, Math.max(0, up))) * 2) <= half; // round, from the ground to its roof
@@ -8649,7 +8689,7 @@
             const [powerCol, powerRow] = powerSpot(s);
             if (level && [0, 0.5, 0.9].some((part) => isOnBlock(point, around(powerCol, powerWide(level)), around(powerRow, POWER_HOUSE.half[1] * (1 - part)), POWER_HOUSE.high + POWER_HOUSE.roof * part))) return 'powerHouse';
             const isOver = (id, across, along, high) => {
-                const [col, row] = MACHINES[id][0].at;
+                const [col, row] = machineSpot(s, id);
                 return R.has(s, id) > 0 && isOnBlock(point, around(col, across), around(row, along), high);
             };
             if (isOver('kitchen', ...KITCHEN.half, KITCHEN.high + KITCHEN.roof * 0.6)) return 'kitchen';
@@ -8871,12 +8911,12 @@
             lamps.push([doorX, doorY - high * 0.4, 70 + high, 0.7]);
             if (barnStage(s) >= 2) lamps.push([wallX, wallY - high * 0.55, 50 + high, 0.7]); // its window, once it isn't boarded up
             if (R.has(s, 'lab')) {
-                const [x, y] = place(...LAB.at);
+                const [x, y] = place(...atBack(s, LAB.at));
                 lamps.push([x + 12, y - 8, 125, 0.8], [x + LAB.tower.at[0], y - (LAB.tower.glass[0] + LAB.tower.glass[1]) / 2, 80, 0.8]);
             }
-            for (const [id, [{ at }]] of Object.entries(MACHINES)) {
+            for (const id of Object.keys(MACHINES)) {
                 if (!R.has(s, id)) continue;
-                const [x, y] = place(...at);
+                const [x, y] = place(...machineSpot(s, id));
                 const bright = isMaking(s, id) ? 0.85 : 0.4;
                 if (id === 'kitchen') for (const one of KITCHEN_WINDOWS) lamps.push([x + kitchenWindow(one)[0][0], y + kitchenWindow(one)[0][1] - 8, 62, bright]);
                 else lamps.push([x + 8, y - 26, id === 'mill' ? 95 : 90, bright]);
