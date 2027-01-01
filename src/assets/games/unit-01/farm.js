@@ -1630,9 +1630,9 @@
      * what the crop has in CROPS, so a new crop gets its marks by itself. says: a few words. count: the number on the mark on the shelf, if any.
      */
     function traitsOf(crop) {
-        const { count, times, regrow, noWater, night, giant, glass, fibre, spreads } = CROPS[crop];
+        const { count, times, noWater, night, giant, glass, fibre, spreads } = CROPS[crop];
         return [
-            times && { icon: 'markAgain', says: `${times + 1} harvests (${duration(regrow)} apart)`, count: times + 1 },
+            times && { icon: 'markAgain', says: `regrow (${times + 1} times)`, count: times + 1 },
             count[1] > 1 && { icon: 'markMany', says: `${count.join('-')} from each harvest` },
             noWater && !glass && { icon: 'markDry', says: 'needs no water' }, // a greenhouse waters what grows in it anyway
             night && { icon: 'markNight', says: 'only grows at night' },
