@@ -313,8 +313,8 @@
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // The two dirt roads (roadsOf()), in tiles. half: half as wide as they are, fence: the column and row outside the fence where they go along it, behind: the row the back
     // one is in behind the silos, far enough up the big road to come out past the loading station. lines: how many rows past the patch the front one is, with one line of charging stations,
-    // with the power house, and with two lines. mouth: how far before the big road they start to get wider, and how much wider they are to each side when they're there. sway: how far the back one and the street go to the sides on the way, as the front one is straight. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
-    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], mouth: [0.85, 0.5], sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
+    // with the power house, and with two lines. join: and where it comes to the big road after it has been around them. mouth: how far before the big road they start to get wider, and how much wider they are to each side when they're there. sway: how far the back one and the street go to the sides on the way, as the front one is straight between its corners. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
+    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, mouth: [0.85, 0.5], sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
     // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
     // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]. The last two lamps and bushes are by the lab's entrance, and only there with it
     const TOWN = {
@@ -4958,7 +4958,7 @@
             const road = cols + ROAD.aside;
             const roads = { back: null, way: null, street: null, front: null, door: null };
             const isTown = hasTown(s);
-            const { fence, behind, lines } = ROADS;
+            const { fence, behind, join, lines } = ROADS;
             const aside = rows < 4 ? BACK_UP.aside : 0;
             if (isTown || R.has(s, 'lab')) {
                 const silo = silosOf(s).pop(); // the one furthest back: the road turns out behind them before it
@@ -4976,7 +4976,11 @@
                 const door = side - wide / 2;
                 const [powerCol, powerRow] = powerSpot(s);
                 const row = rows + lines[s.chargers.length > DOCK.line ? 2 : level ? 1 : 0];
-                roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [road, row]], 0); // out of the door, round one corner and straight on to the big road
+                // Out of the door, round one corner and along the charging stations and the power house. Past the last of them it turns in towards the patch again before the
+                // big road, if there's room for that. With nothing there to go around it runs straight on
+                const past = Math.max(...chargerSpots(s).map(([col]) => col + DOCK.half), level && !isPowerAside(s) ? powerCol + powerWide(level) : -Infinity);
+                const turns = past > -Infinity && past + 1.7 < cols;
+                roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], ...(turns ? [[past, row], [past + 1.05, rows + join], [road, rows + join]] : [[road, row]])], 0);
                 if (level) {
                     const out = powerCol + powerWide(level) - 0.3; // the column its door is in
                     roads.door = wander([[out, powerRow + POWER_HOUSE.half[1]], [out - 0.1, row], ...(isPowerAside(s) ? [[door + 0.8, row]] : [])]); // on a small farm the other road turns before it gets to the door
