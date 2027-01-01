@@ -8208,7 +8208,7 @@
                 tallied.one.y = y - 40;
             }
             Object.assign(tallied, { count: tallied.count + count, coins: tallied.coins + coins, fibre: tallied.fibre + fibre, combo, x, y: y - 40, at: drawn });
-            Object.assign(tallied.one, { text: `+${tallied.count}${tallied.fibre > 0 ? `, ${tallied.fibre} fibre` : ''}`, coins: tallied.coins, born: null });
+            Object.assign(tallied.one, { text: `+${tallied.count}${tallied.fibre > 0 ? `, ${tallied.fibre} fiber` : ''}`, coins: tallied.coins, born: null });
         }
 
         /** Moves that text to the last tile, with a small jump in its size for each harvest. */

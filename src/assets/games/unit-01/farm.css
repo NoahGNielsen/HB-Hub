@@ -157,7 +157,7 @@
 }
 
 /* Each board has a dark edge and a shadow on the grass */
-.farm-hud :is(.farm-coins, .farm-goal, .farm-vines, .farm-weather, .farm-menu, .farm-zoom, .farm-buffs, .farm-note, .farm-status, .farm-plan-hint, .farm-belt-empty, .farm-stick, .farm-fps) {
+.farm-hud :is(.farm-coins, .farm-goal, .farm-vines, .farm-weather, .farm-menu, .farm-zoom, .farm-buffs, .farm-note, .toast, .farm-status, .farm-plan-hint, .farm-belt-empty, .farm-stick, .farm-fps) {
   box-shadow: inset 0 0 0 1.5px var(--farm-board-edge), 0 3px 0 rgba(0, 0, 0, 0.28);
 }
 
@@ -925,8 +925,8 @@
   mask-image: linear-gradient(90deg, var(--back), #000 44px calc(100% - 44px), var(--more));
 }
 
-.farm-picks-scroll.has-back { --back: transparent; }
-.farm-picks-scroll.has-more { --more: transparent; }
+:is(.farm-picks-scroll, .farm-belt).has-back { --back: transparent; }
+:is(.farm-picks-scroll, .farm-belt).has-more { --more: transparent; }
 
 .farm-picks-list {
   display: contents; /* so the squares of both lists share the row */
@@ -1086,17 +1086,29 @@
   stroke-linejoin: round;
 }
 
-/* The crops another farm can stay out of: one row of cards that scrolls when there's more than fits */
+/* On another farm, how it's run and the crops: each is one row of cards, that scrolls when there's more than fits, with the
+   same round buttons in its ends as the seeds (makeBelt() in farm.js) */
+.farm-belt-row {
+  max-width: 100%;
+  position: relative;
+}
+
+.farm-belt-row .farm-picks-more {
+  bottom: calc(50% - 18px);
+}
+
 .farm-belt {
-  min-height: 66px;
+  --back: #000; /* faded towards an end with more, as .farm-picks-scroll */
+  --more: #000;
+  min-height: 56px;
   display: flex;
   align-items: stretch;
   justify-content: safe center;
   gap: 6px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--text) 40%, transparent) transparent;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, var(--back), #000 44px calc(100% - 44px), var(--more));
 }
 
 .farm-belt-empty {
@@ -1240,6 +1252,16 @@
   }
 }
 
+/* The Weeder before it's bought, which only keeps its place */
+.farm-tool.is-locked {
+  opacity: 0.75;
+}
+
+.farm-tool.is-locked .farm-icon {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
 .farm-tool:hover,
 .farm-fertiliser:hover {
   background: color-mix(in srgb, var(--text) 8%, var(--background));
@@ -1348,12 +1370,14 @@
   cursor: crosshair;
 }
 
-/* On one of the other farms: its farmer's box is Niels' (.farm-talk), with how it's run and the crops under it as cards. What's
-   about the player's own farm is gone meanwhile, and Niels waits with what he's saying */
+/* On one of the other farms: its farmer's box is Niels' (.farm-talk), but lower, with the buttons at its side and the lowest price over
+   them, so there's room for the field over it. How it's run and the crops are under it as cards. What's about the player's own farm is
+   gone meanwhile, and Niels waits with what he's saying */
 .farm-visit {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 .farm-visit[hidden],
@@ -1362,24 +1386,57 @@
 }
 
 .farm-visit .farm-talk {
+  width: min(960px, 100%);
+  padding: 6px 10px 6px 6px;
   box-sizing: border-box;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.farm-visit .farm-talk-face {
+  width: 72px;
+  height: 72px;
+  border-width: 4px;
+}
+
+.farm-visit .farm-talk-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-content: center;
+}
+
+.farm-visit .farm-talk-name {
+  line-height: 1.2;
 }
 
 .farm-visit .farm-talk-text {
-  min-height: 1.4em;
-  margin-bottom: 2px;
+  min-height: 1.3em;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.3;
 }
 
 .farm-visit-facts {
-  margin: 0 0 8px;
-  font-size: 0.85rem;
+  margin: 0;
+  font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 }
 
+.farm-visit .farm-talk-buttons {
+  width: 246px;
+  margin: 0;
+  grid-column: 2;
+  grid-row: 1 / 4;
+  align-self: center;
+  flex-wrap: wrap;
+}
+
 .farm-visit .farm-plan-hint {
   margin-bottom: 0;
+  padding-block: 3px;
 }
 
 .farm-visit .farm-belt {
@@ -1388,7 +1445,13 @@
 
 /* How the farm is run: the parts of its field, a gap, and what to buy for it */
 .farm-visit-run .farm-cards + * {
-  margin-left: 8px;
+  margin-left: 4px;
+}
+
+/* Narrower cards than the crops', so all of them fit on most computers */
+.farm-visit-run .farm-fertiliser {
+  padding: 4px 9px 4px 6px;
+  column-gap: 6px;
 }
 
 .farm-visit-run .farm-fertiliser:disabled {
@@ -1402,11 +1465,13 @@
   text-overflow: ellipsis;
 }
 
-/* The lowest price, at the other end of the line with the buttons in the farmer's box */
+/* The lowest price, on a line of its own over the buttons in the farmer's box */
 .farm-visit-least {
-  margin-right: auto;
+  --text: var(--farm-ink); /* the ring around the switch */
+  flex: 1 0 100%;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 6px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -1421,7 +1486,11 @@
 
 .farm-visit-least .casino-input {
   width: 68px;
-  padding: 6px 8px;
+  padding: 3px 8px;
+  border: 2px solid var(--farm-wood);
+  background: #fffdf7;
+  color: var(--farm-ink);
+  font-weight: 700;
 }
 
 /* A crop that can't be on that part of the field yet: pressing it says why */
@@ -1430,14 +1499,8 @@
 }
 
 @media (max-height: 800px) {
-  /* On another farm: its farmer's box is as low as it goes, with the buttons at its side and the lowest price over them, so there's room for the field over it */
-  .farm-visit {
-    gap: 4px;
-  }
-
+  /* On another farm: its farmer's box is as low as it goes */
   .farm-visit .farm-talk {
-    width: 100%;
-    padding: 6px 10px 6px 6px;
     grid-template-columns: 60px minmax(0, 1fr);
     gap: 10px;
   }
@@ -1445,50 +1508,18 @@
   .farm-visit .farm-talk-face {
     width: 60px;
     height: 60px;
-    border-width: 4px;
-  }
-
-  .farm-visit .farm-talk-main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 10px;
-    align-content: center;
   }
 
   .farm-visit .farm-talk-name {
-    margin: 0;
     line-height: 1.1;
   }
 
   .farm-visit .farm-talk-text {
-    margin: 0;
     font-size: 0.85rem;
-    line-height: 1.3;
   }
 
   .farm-visit-facts {
-    margin: 0;
     font-size: 0.78rem;
-  }
-
-  .farm-visit .farm-talk-buttons {
-    margin: 0;
-    grid-column: 2;
-    grid-row: 1 / 4;
-    align-self: center;
-    flex-wrap: wrap;
-    width: 246px;
-  }
-
-  .farm-visit .farm-plan-hint {
-    padding-block: 2px;
-    display: block;
-  }
-
-  .farm-visit-least {
-    margin: 0;
-    flex: 1 0 100%;
-    justify-content: flex-end;
   }
 }
 
@@ -1535,22 +1566,26 @@
   }
 }
 
-/* The messages: the site's (mainStyle.css), but at the top of the farm under the weather, so no button is behind them, and a bit
-   longer, as they can hold two sentences */
+/* The messages: the site's (mainStyle.css), but a wooden sign like the one over the tools (.farm-note), at the top of the farm under
+   the weather, so no button is behind them, and a bit longer, as they can hold two sentences */
 .farm .toast {
   --toast-duration: 6s; /* as TOAST_MS in farm.js */
   width: fit-content;
   max-width: min(420px, 100%);
+  padding: 8px 16px;
   position: absolute;
   top: 48px;
   right: 0;
   left: 0;
   margin-inline: auto;
+  background: var(--farm-panel);
+  line-height: 1.4;
+  text-align: center;
   pointer-events: auto;
 }
 
 /* With every effect off, the site's would go away at once. farm.js takes it away instead. */
-:root[data-effects="maxPerformance"] .farm :is(.toast, .toast-timer) {
+:root[data-effects="maxPerformance"] .farm .toast {
   animation: none !important;
 }
 
@@ -4857,7 +4892,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* A switch */
-:is(.farm-trader, .farm-settings) input[type="checkbox"] {
+:is(.farm-trader, .farm-settings, .farm-visit-least) input[type="checkbox"] {
   width: 46px;
   height: 26px;
   margin: 0;
@@ -4868,11 +4903,11 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   cursor: var(--farm-point);
 }
 
-:is(.farm-trader, .farm-settings) input[type="checkbox"]:checked {
+:is(.farm-trader, .farm-settings, .farm-visit-least) input[type="checkbox"]:checked {
   background: radial-gradient(circle at 33px 50%, #fff 9px, transparent 10px) #2c7429;
 }
 
-:is(.farm-trader, .farm-settings) input[type="checkbox"]:focus-visible {
+:is(.farm-trader, .farm-settings, .farm-visit-least) input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -5939,7 +5974,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-board-parts {
   display: grid;
   grid-template-columns: minmax(0, 2.1fr) minmax(20px, 0.35fr) minmax(0, 1.25fr) minmax(20px, 0.35fr) minmax(0, 1fr);
-  align-items: center;
+  align-items: start; /* so the names are on one line, also while there's a button under the batteries */
 }
 
 .farm-dials {
@@ -6038,7 +6073,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 /* The wires, which light up and move while there's power in them */
 .farm-wire {
   height: 10px;
-  margin: 0 -2px;
+  margin: 56px -2px 0; /* at the middle of the batteries */
   border-radius: 5px;
   background: linear-gradient(#59636f, #39424d);
 }
@@ -6056,7 +6091,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 /* The batteries: ten glass jars in a wooden rack, that fill from the first */
 .farm-cells {
-  height: 74px;
+  height: 70px; /* so what is in them is on the same line as what the dials say */
   margin: 6px 0 4px;
   padding: 8px 8px 0;
   display: grid;
@@ -7578,8 +7613,13 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* Only the start screen and the farm are there, until the player goes on to it */
-.farm.is-at-start :is(.farm-hud, .farm-chat-panel) {
+.farm:is(.is-at-start, :has(> .farm-post[open])) :is(.farm-hud, .farm-chat-panel) {
   visibility: hidden;
+}
+
+/* A message that's up waits there until the menu is closed again */
+.farm:has(> .farm-post[open]) .toast {
+  animation-play-state: paused;
 }
 
 /* What the camera looks at is beside the menu, so the farm glides over there, and back when the menu closes (sizePicture() in farm.js) */
@@ -9077,7 +9117,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
    tag, and the one that's pressed is on the counter in front, where it's bought */
 .farm-shop {
   --farm-ware: 88px; /* the picture */
-  --farm-ware-row: 176px; /* and the shelf, the tag, the name and how many there are under it */
+  --farm-ware-row: 182px; /* and the shelf, the tag, the name and how many there are under it */
   --farm-paper: #fffaf0;
   --farm-ink: #2e1b0e;
   --text: var(--farm-ink);
@@ -9085,7 +9125,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --farm-growth: #1d6b2a;
   --wall: #f2b63c;
   --wall-dark: #e9a92c;
-  min-height: min(600px, var(--farm-window-most)); /* so the counter stays where it is in every tab */
+  min-height: var(--farm-window-most); /* as tall in every tab as with a full shelf, so the counter stays where it is */
 }
 
 .farm-shop[data-wall="fertiliser"] { --wall: #9ed27c; --wall-dark: #90c66d; }
@@ -9183,8 +9223,9 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
 }
 
+/* It hangs under the shelf, and so under the stickers at the foot of a crop */
 .farm-ware-price {
-  margin: -5px 0 5px;
+  margin: 5px 0;
   padding: 3px 9px;
   flex: none;
   position: relative;
@@ -9248,14 +9289,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* A round sticker for each thing that's special about a crop (makeMarks() in farm.js): at its foot on the shelf, and with the words on the counter */
-#farm-shop-seeds {
-  --farm-ware-row: 182px; /* the price tags hang a little lower, under the stickers */
-}
-
-#farm-shop-seeds .farm-ware-price {
-  margin-top: 5px;
-}
-
 .farm-marks {
   display: flex;
   gap: 1px;
@@ -9499,10 +9532,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 @media (max-width: 600px) {
   .farm-shop {
     --farm-ware: 68px;
-    --farm-ware-row: 162px;
-  }
-
-  #farm-shop-seeds {
     --farm-ware-row: 168px;
   }
 
@@ -9525,10 +9554,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 @media (max-height: 520px) {
   .farm-shop {
     --farm-ware: 56px;
-    --farm-ware-row: 134px;
-  }
-
-  #farm-shop-seeds {
     --farm-ware-row: 140px;
   }
 
@@ -10355,7 +10380,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 /* The android: the workshop where it gets dressed. A roller door that's rolled up on top, a mint green pegboard for a wall, and a workbench at the bottom with
    what was pressed last. On the left it stands on a lift in front of a mirror, over the hooks with its equipment, and the hats and the paint are on the
-   wall. What it has on isn't there, but its outline is, as on a wall for tools */
+   wall. What it has on is lit up */
 .farm-workshop {
   --farm-door: var(--farm-awning-height, 62px);
   --farm-ink: #18302a;
@@ -10590,13 +10615,14 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   translate: 0 -4px;
 }
 
-.farm-look:is([aria-pressed="true"], [aria-checked="true"]) :is(canvas, .farm-icon) {
-  filter: brightness(0) opacity(0.24);
-  translate: none;
-}
-
-.farm-look:is([aria-pressed="true"], [aria-checked="true"])::before {
-  z-index: 1; /* in front of the outline */
+/* What it has on has a light behind it instead of the peg, as what's on the counter in the Shop. The cans have a brush on the one that's used */
+.farm-look:is([aria-pressed="true"], [aria-checked="true"]):not(.farm-cans *)::before {
+  width: 104px;
+  height: 78px;
+  top: -10px;
+  left: calc(50% - 52px);
+  background: radial-gradient(closest-side, rgba(255, 246, 205, 0.95), rgba(255, 246, 205, 0));
+  box-shadow: none;
 }
 
 .farm-look-name {
@@ -10636,14 +10662,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   inset: 56px -3px auto;
   border-radius: 0;
   background: linear-gradient(#fffdf4 2px, #d5cfb9 0);
-}
-
-.farm-cans .farm-look[aria-pressed="true"] canvas {
-  filter: drop-shadow(0 3px 2px rgba(24, 48, 42, 0.35));
-}
-
-.farm-cans .farm-look[aria-pressed="true"]::before {
-  z-index: auto;
 }
 
 .farm-cans .farm-look-name {
@@ -10805,6 +10823,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-gear .farm-look::before {
     top: 11px;
+  }
+
+  .farm-gear .farm-look[aria-checked="true"]:not(.farm-cans *)::before {
+    height: 52px;
   }
 
   .farm-gear .farm-look-tag {

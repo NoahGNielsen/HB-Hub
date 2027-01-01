@@ -104,7 +104,7 @@ const HBHUB_FARM_BERRY_AWAY_MS = 300000;
 const HBHUB_FARM_FERTILISERS = [
     'waterGel' => ['name' => 'Water Gel', 'text' => 'Keeps the tile wet until the harvest', 'price' => 3, 'wet' => true],
     'quickGrow' => ['name' => 'Quick Grow', 'text' => 'The crop grows 50% faster', 'price' => 10, 'speed' => 1],
-    'flavourFeed' => ['name' => 'Flavour Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'price' => 20, 'tasty' => true],
+    'flavourFeed' => ['name' => 'Flavor Feed', 'text' => 'The harvest is tasty: it sells for 50% more', 'price' => 20, 'tasty' => true],
     'boneMeal' => ['name' => 'Bone Meal', 'text' => 'One more crop from the harvest', 'price' => 50, 'more' => 1],
     'rootBooster' => ['name' => 'Root Booster', 'text' => 'The plant grows back once after its last harvest', 'price' => 20, 'again' => true],
     'purge' => ['name' => 'Purge Powder', 'text' => 'Fertilizer Drones put it on sick tiles. Everything there and on the 8 tiles around wilts, and a Tiller Drone can clear it. The next crop there grows 50% slower and is low quality: it sells for 50% less', 'price' => 40, 'needs' => 'purgeTank'],
@@ -212,13 +212,13 @@ const HBHUB_FARM_SHOP = [
 
 // The DNA Lab (see "The DNA Lab" in farmRules.js), where the player makes strains: a crop with some of these genes, each in
 // levels. id => most: the highest level. points: how many points each level uses, of the GENE_POINTS there are for one
-// strain. risk: what each level adds to the chance that a seed fails, in percent (Stabiliser takes some away). gives: what
+// strain. risk: what each level adds to the chance that a seed fails, in percent (Stabilizer takes some away). gives: what
 // each level does:
 // speed: percent less growing time, also for growing back. yield: percent more crops from each harvest. weather: ms the crop
 // goes on growing as a wet one after the soil has dried, so a drought does less to it (a crop that never needs water can't
 // have it). health: percent less chance that it gets sick, of a bad fertilizer, a sick neighbour or by failing. weeds:
 // percent less chance of weeds. crows: percent of the crows that turn back from it, on top of a scarecrow's. taste: the
-// chance in percent that a harvest is tasty, like with Flavour Feed. titan: the chance in percent that a seed grows into a
+// chance in percent that a harvest is tasty, like with Flavor Feed. titan: the chance in percent that a seed grows into a
 // giant (see HBHUB_FARM_TITAN_HARVEST). wildRoots: the chance in percent that it grows back once more. stable: nothing but its risk.
 // rare: it takes more than coins to research it.
 // research: what it costs to research each level, one after the other, before a strain can have it (the owner's idea, also
@@ -282,7 +282,7 @@ const HBHUB_FARM_GENES = [
         ['coins' => 300000, 'crops' => ['pumpkin' => 200, 'chili' => 100], 'fertilisers' => ['rootBooster' => 40]],
         ['coins' => 600000, 'crops' => ['pumpkin' => 300, 'chili' => 200], 'fertilisers' => ['rootBooster' => 80]],
     ]],
-    'stable' => ['name' => 'Stabiliser', 'text' => 'Takes {n}% off the risk that a seed fails', 'most' => 5, 'points' => 1, 'risk' => -4, 'gives' => 0, 'research' => [
+    'stable' => ['name' => 'Stabilizer', 'text' => 'Takes {n}% off the risk that a seed fails', 'most' => 5, 'points' => 1, 'risk' => -4, 'gives' => 0, 'research' => [
         ['coins' => 5000, 'crops' => ['potato' => 50], 'fertilisers' => ['rootBooster' => 5]],
         ['coins' => 12000, 'crops' => ['corn' => 100], 'fertilisers' => ['rootBooster' => 10]],
         ['coins' => 30000, 'crops' => ['corn' => 150, 'cabbage' => 30], 'fertilisers' => ['rootBooster' => 20]],
@@ -451,7 +451,7 @@ const HBHUB_FARM_ANDROID_HATS = [
 const HBHUB_FARM_STICKERS = [
     'harvested' => ['name' => 'First harvest', 'text' => 'Harvest one'],
     'lots' => ['name' => 'A whole load', 'text' => 'Harvest {n} in all'],
-    'tasty' => ['name' => 'Tasty', 'text' => 'Harvest a tasty one, with Flavour Feed on it or Sweet Taste from the DNA Lab'],
+    'tasty' => ['name' => 'Tasty', 'text' => 'Harvest a tasty one, with Flavor Feed on it or Sweet Taste from the DNA Lab'],
     'golden' => ['name' => 'Golden', 'text' => 'Catch one while it is golden'],
     'strain' => ['name' => 'Home-made', 'text' => 'Harvest one grown from a strain you made in the DNA Lab'],
     'titan' => ['name' => 'Giant', 'text' => 'Harvest one that has grown into a giant, from a strain with Giant Growth'],
@@ -528,7 +528,7 @@ const HBHUB_FARM_GOODS = [
 // What's neither in the silo nor in the pantry, but has a counter of its own, so it can't take up the machines' room. sells: coins each,
 // always the same. fibre is what's left of a vine that's cut (HBHUB_FARM_FIBRE)
 const HBHUB_FARM_LOOSE = [
-    'fibre' => ['name' => 'Vine Fibre', 'sells' => 200],
+    'fibre' => ['name' => 'Vine Fiber', 'sells' => 200],
 ];
 const HBHUB_FARM_MACHINES = ['mill', 'press', 'kitchen']; // their names, texts and prices are in HBHUB_FARM_SHOP
 const HBHUB_FARM_MACHINE_SPEED = [100, 75, 50]; // percent of a batch's time, on each level
@@ -677,7 +677,7 @@ const HBHUB_FARM_CHAPTERS = [
         ['text' => 'Buy More Land', 'what' => 'bought', 'id' => 'land', 'count' => 4,
             'help' => 'Four more pieces. I know, it\'s a lot. But the more you have, the more it earns, and the faster the next one comes.'],
     ]],
-    ['name' => 'Out of hand', 'text' => 'The neighbours are looking over the fence. Soon it may be your fence.', 'reward' => 100000, 'tasks' => [
+    ['name' => 'Out of hand', 'text' => 'The neighbors are looking over the fence. Soon it may be your fence.', 'reward' => 100000, 'tasks' => [
         ['text' => 'Harvest pumpkins', 'what' => 'picked', 'id' => 'pumpkin', 'count' => 500,
             'help' => 'Here\'s something I learned late: plant pumpkins on nine tiles in a square, three by three. They grow into one giant, and that gives twice as many.'],
         ['text' => 'Buy one of the other farms', 'what' => 'farms', 'count' => 1,
@@ -888,7 +888,7 @@ const HBHUB_FARM_STORY = [
     ]],
 
     'hands' => ['chapter' => 3, 'lines' => [
-        ['happy', 'The neighbours asked who I\'ve hired. I said it was family.'],
+        ['happy', 'The neighbors asked who I\'ve hired. I said it was family.'],
         ['happy', 'There are better tools under Progress now, for planting and for reaching further. Start with the ones that would save you the most work.'],
         ['worried', 'And keep an eye on the silo for me. When it\'s full you can\'t harvest, and that\'s no fun with a whole field ready.'],
     ]],
@@ -910,7 +910,7 @@ const HBHUB_FARM_STORY = [
     ]],
 
     'sky' => ['chapter' => 4, 'lines' => [
-        ['happy', 'There was a catalogue in the mail. Farm machines that fly. I laughed, and then I read it twice.'],
+        ['happy', 'There was a catalog in the mail. Farm machines that fly. I laughed, and then I read it twice.'],
         ['happy', 'I think you\'ve earned some help. Unlock the Farm Drone under Progress and buy one. It does whatever a tile needs, as long as there are seeds in the barn.'],
         ['happy', 'And the factories have started to call. Get the Truck, and we can take their orders under Contracts. They even pay some of the money before you start.'],
     ]],
@@ -937,7 +937,7 @@ const HBHUB_FARM_STORY = [
         ['sad', 'I\'m a little hurt, to be honest.'],
     ]],
     'more5' => ['chapter' => 5, 'when' => ['what' => 'done', 'count' => 1], 'more' => true, 'lines' => [
-        ['happy', 'When I was young, I stopped working when the list was done. The neighbour didn\'t. Guess who got the big tractor.'],
+        ['happy', 'When I was young, I stopped working when the list was done. The neighbor didn\'t. Guess who got the big tractor.'],
         ['happy', 'So have a look under Progress before you go on. This is still there, and I think it would do you good: {left}.'],
     ]],
 
@@ -1059,7 +1059,7 @@ const HBHUB_FARM_TREE = [
     'carrot' => ['chapter' => 1, 'needs' => ['radish'], 'cost' => 40, 'place' => [1, 2], 'about' => 'A bit slower than radishes, and worth the wait.', 'says' => ['happy', 'Carrots. They\'re supposed to be good for your eyes. I\'ve eaten them all my life, and I still can\'t find my glasses.'], 'tempts' => ['happy', 'Have you thought about carrots? One of them usually sells for almost twice what a radish does. That would make it easier for you to save up.']],
     'hoe' => ['chapter' => 1, 'needs' => [], 'place' => [4, 1], 'about' => 'Half the work when you turn grass into soil you can plant in.', 'says' => ['proud', 'Two tiles in one go! With my old hoe it was one tile, and then a rest.'], 'tempts' => ['happy', 'There\'s a Better Hoe under Progress that I\'d like you to have. It tills two tiles at a time, so that\'s half the work, for good.']],
 
-    'lettuce' => ['chapter' => 2, 'needs' => ['carrot'], 'cost' => 100, 'place' => [1, 1], 'about' => 'One seed gives four harvests, as it grows back three times.', 'says' => ['happy', 'Lettuce. You cut it, and it grows back. My hair used to do that.'], 'tempts' => ['happy', 'If you\'d like something new to grow, try lettuce. You pay for one seed and harvest four times. That\'s the kind of maths I like.']],
+    'lettuce' => ['chapter' => 2, 'needs' => ['carrot'], 'cost' => 100, 'place' => [1, 1], 'about' => 'One seed gives four harvests, as it grows back three times.', 'says' => ['happy', 'Lettuce. You cut it, and it grows back. My hair used to do that.'], 'tempts' => ['happy', 'If you\'d like something new to grow, try lettuce. You pay for one seed and harvest four times. That\'s the kind of math I like.']],
     'waterGel' => ['chapter' => 2, 'needs' => [], 'cost' => 80, 'place' => [3, 1], 'about' => 'Good where no sprinkler reaches. Not even a drought dries it out.', 'says' => ['surprised', 'Water that stays where you put it? I could have used that back when I carried all those buckets.'], 'tempts' => ['happy', 'Have you looked at Water Gel? You can do without it. But a crop only grows at half speed when it\'s dry, and with the gel it stays wet until you harvest it.']],
     'gloves' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [4, 1], 'about' => 'Harvest one crop right after the other, and the bonus coins reach their top in half the time.', 'says' => ['happy', 'Good gloves. I had one pair for 20 years. By the end they were mostly holes.'], 'tempts' => ['happy', 'I think you\'d be happy with the Gloves. Your combo grows twice as fast with them, and a full combo doubles what a harvest pays.']],
     'can' => ['chapter' => 2, 'needs' => ['hoe'], 'place' => [5, 1], 'about' => 'Soil dries out quickly, so this saves you a lot of watering.', 'says' => ['happy', 'Three tiles from one can! Mine was empty after one, and the tap was always at the other end.'], 'tempts' => ['happy', 'That old can of mine is slow going, I know. There\'s a Big Watering Can under Progress that waters three tiles at once. I think it would make your days easier.']],
@@ -1077,10 +1077,10 @@ const HBHUB_FARM_TREE = [
 
     'corn' => ['chapter' => 4, 'needs' => ['potato'], 'cost' => 1200, 'place' => [1, 1], 'about' => 'A good price for a short wait, so it is a fine crop for a big field.', 'says' => ['happy', 'Corn. They say you can hear it grow on a warm night. I stood and listened once, but it was only my knee.']],
     'onion' => ['chapter' => 4, 'needs' => ['squash'], 'cost' => 800, 'place' => [2, 1], 'about' => 'It never needs water, so plant it where your sprinklers do not reach.', 'says' => ['sad', 'Onions. If my eyes are wet, that\'s why. There\'s no other reason.'], 'tempts' => ['happy', 'There are always some corners no sprinkler reaches. Onions never need water, so you could plant them there and earn a bit more.']],
-    'flavourFeed' => ['chapter' => 4, 'needs' => ['quickGrow'], 'cost' => 800, 'place' => [3, 1], 'about' => 'The more a crop sells for, the more you get out of it, so save it for the expensive ones.', 'says' => ['surprised', 'I tasted a carrot that had been given some of that. I had to go and sit down.'], 'tempts' => ['happy', 'You take good care of those crops, so they should pay you well. With Flavour Feed a tasty one sells for 50% more, and there\'s a sticker for it too.']],
-    'wheelbarrow' => ['chapter' => 4, 'needs' => ['seedBag'], 'place' => [4, 1], 'about' => 'Sweep over a ripe row to bring it all in, and get a good combo on the way.', 'says' => ['happy', 'A wheelbarrow! Mine had a flat tyre from 1994 until the day I sold it.'], 'tempts' => ['happy', 'That\'s a lot to carry in by hand. Drag a Wheelbarrow over a ripe row, and the whole row comes in at once, with a good combo on top.']],
-    'truck' => ['chapter' => 4, 'needs' => ['barn'], 'place' => [7, 1], 'about' => 'Contracts pay well over the usual price, whatever the market does, but you have to deliver in time.', 'says' => ['worried', 'That\'s a big truck. Do you have a licence for it? No, don\'t tell me.']],
-    'drone' => ['chapter' => 4, 'needs' => [], 'cost' => 1000, 'place' => [8, 1], 'about' => 'Your first helper. It uses your seeds, and works for up to two hours after you have left.', 'says' => ['happy', 'That\'s the one from page 12 in the catalogue! They have it in the Shop now. I\'ll stand over here while you unpack it.']],
+    'flavourFeed' => ['chapter' => 4, 'needs' => ['quickGrow'], 'cost' => 800, 'place' => [3, 1], 'about' => 'The more a crop sells for, the more you get out of it, so save it for the expensive ones.', 'says' => ['surprised', 'I tasted a carrot that had been given some of that. I had to go and sit down.'], 'tempts' => ['happy', 'You take good care of those crops, so they should pay you well. With Flavor Feed a tasty one sells for 50% more, and there\'s a sticker for it too.']],
+    'wheelbarrow' => ['chapter' => 4, 'needs' => ['seedBag'], 'place' => [4, 1], 'about' => 'Sweep over a ripe row to bring it all in, and get a good combo on the way.', 'says' => ['happy', 'A wheelbarrow! Mine had a flat tire from 1994 until the day I sold it.'], 'tempts' => ['happy', 'That\'s a lot to carry in by hand. Drag a Wheelbarrow over a ripe row, and the whole row comes in at once, with a good combo on top.']],
+    'truck' => ['chapter' => 4, 'needs' => ['barn'], 'place' => [7, 1], 'about' => 'Contracts pay well over the usual price, whatever the market does, but you have to deliver in time.', 'says' => ['worried', 'That\'s a big truck. Do you have a license for it? No, don\'t tell me.']],
+    'drone' => ['chapter' => 4, 'needs' => [], 'cost' => 1000, 'place' => [8, 1], 'about' => 'Your first helper. It uses your seeds, and works for up to two hours after you have left.', 'says' => ['happy', 'That\'s the one from page 12 in the catalog! They have it in the Shop now. I\'ll stand over here while you unpack it.']],
     'charger' => ['chapter' => 4, 'needs' => ['drone'], 'cost' => 500, 'place' => [10, 1], 'about' => 'Drones wait in line to charge, so one more plug gets them back to work sooner.', 'says' => ['happy', 'One more plug, and less standing in line. I wish they\'d do that at the post office.'], 'tempts' => ['happy', 'The drones have to take turns at the plug in the barn. A Charging Station fills them up in less than half the time, and then they can help you again.']],
 
     'tomato' => ['chapter' => 5, 'needs' => ['corn'], 'cost' => 3000, 'place' => [1, 1], 'about' => 'It grows back five times, so one seed lasts for a long while.', 'says' => ['happy', 'Tomatoes. You should eat one while it\'s still warm from the sun. I\'ll do it for you.']],
@@ -1094,10 +1094,10 @@ const HBHUB_FARM_TREE = [
     'waterDrone' => ['chapter' => 5, 'needs' => ['drone'], 'cost' => 2000, 'place' => [9, 1], 'about' => 'It looks after the crops your sprinklers do not reach.', 'says' => ['worried', 'A watering can that flies. If it starts watering me, I\'m going inside.'], 'tempts' => ['happy', 'Dry crops only grow at half speed. Nobody says you need a Water Drone, but your harvests will come sooner with one.']],
     'weedDrone' => ['chapter' => 5, 'needs' => ['waterDrone'], 'cost' => 2000, 'place' => [9, 2], 'about' => 'Weeds drink the water and take half the harvest, so it is good to be rid of them early.', 'says' => ['happy', 'It takes the weeds while they\'re small. I used to wait until they were taller than me. That was a mistake.'], 'tempts' => ['happy', 'Weeds take half the harvest, and it\'s hard to spot them all. A Weeder Drone pulls them as soon as they come up, so you can think about something else.']],
     'feedDrone' => ['chapter' => 5, 'needs' => ['weedDrone'], 'cost' => 3000, 'place' => [9, 3], 'about' => 'It takes the fertilizer from your barn, so keep some in stock.', 'says' => ['worried', 'It drops the fertilizer from up there? Good to know. I\'m moving my chair.'], 'tempts' => ['happy', 'You don\'t have to spread all that fertilizer yourself. A Fertilizer Drone knows what you put on each tile, and does it again for the next crop.']],
-    'fastCharger' => ['chapter' => 5, 'needs' => ['charger'], 'cost' => 3000, 'place' => [10, 1], 'about' => 'For when you have so many drones that most of them are waiting for a plug.', 'says' => ['surprised', 'Full again already? I need two hours for a nap, and I\'m still tired afterwards.'], 'tempts' => ['happy', 'With many drones, the line for a plug gets long. A Fast Charging Station fills a battery in two minutes, and then they\'re off again.']],
+    'fastCharger' => ['chapter' => 5, 'needs' => ['charger'], 'cost' => 3000, 'place' => [10, 1], 'about' => 'For when you have so many drones that most of them are waiting for a plug.', 'says' => ['surprised', 'Full again already? I need two hours for a nap, and I\'m still tired afterward.'], 'tempts' => ['happy', 'With many drones, the line for a plug gets long. A Fast Charging Station fills a battery in two minutes, and then they\'re off again.']],
 
     'peanut' => ['chapter' => 6, 'needs' => ['tomato'], 'cost' => 6000, 'place' => [1, 1], 'about' => 'A bit of a gamble: a tile gives anything from one to nine.', 'says' => ['happy', 'Peanuts! You never know how many you get until you pull them up. My father called that gambling. He loved it.']],
-    'rootBooster' => ['chapter' => 6, 'needs' => ['boneMeal'], 'cost' => 6000, 'place' => [3, 1], 'about' => 'You get one more harvest from the same seed, so use it where the seeds are expensive.', 'says' => ['happy', 'One last harvest after the last harvest. I said that every autumn for 41 years.'], 'tempts' => ['happy', 'Root Booster gives you one more harvest from a seed you\'ve already paid for. It may be a bit greedy, but I won\'t tell anybody.']],
+    'rootBooster' => ['chapter' => 6, 'needs' => ['boneMeal'], 'cost' => 6000, 'place' => [3, 1], 'about' => 'You get one more harvest from the same seed, so use it where the seeds are expensive.', 'says' => ['happy', 'One last harvest after the last harvest. I said that every fall for 41 years.'], 'tempts' => ['happy', 'Root Booster gives you one more harvest from a seed you\'ve already paid for. It may be a bit greedy, but I won\'t tell anybody.']],
     'lab' => ['chapter' => 6, 'needs' => [], 'place' => [5, 1], 'about' => 'Research takes time, coins and crops, and the stronger you make a strain, the more of its seeds fail.', 'says' => ['worried', 'That\'s a lot of glass for one room. I haven\'t touched anything. Well, one thing. It was like that when I got here.']],
     'boots' => ['chapter' => 6, 'needs' => ['tiller'], 'place' => [4, 1], 'about' => 'A big farm is a long walk. With Steady Grip, a row is done before you know it.', 'says' => ['surprised', 'Did you just hop? You did. You hop now. No, no, don\'t stop, it suits you.'], 'tempts' => ['happy', 'Nobody has to have Jump Boots. But you walk 50% faster in them, and the time you save, you can spend on something that pays.']],
     'giantSprinkler' => ['chapter' => 6, 'needs' => ['scarecrow'], 'cost' => 8000, 'place' => [6, 1], 'about' => 'It waters as many tiles as seven small ones, and takes up less of your land.', 'says' => ['surprised', 'That\'s not a sprinkler, that\'s a fountain! I\'ll go and find my swimming trunks.'], 'tempts' => ['happy', 'If you\'d like more room to plant, have a look at the Giant Sprinkler. It waters 56 tiles and only takes up four, so you need fewer of the small ones.']],
@@ -1107,8 +1107,8 @@ const HBHUB_FARM_TREE = [
     'moonmelon' => ['chapter' => 7, 'needs' => ['pumpkin'], 'cost' => 60000, 'place' => [1, 2], 'about' => 'It sleeps all day and grows in the dark, so plant it before you go to bed. It never needs water.', 'says' => ['happy', 'It only grows when it\'s dark. So do my worries, but nobody pays me for those.'], 'tempts' => ['happy', 'Here\'s one that grows while you rest. A Moonmelon only needs the night, and one of them usually sells for as much as four pumpkins.']],
     'chili' => ['chapter' => 7, 'needs' => ['cabbage'], 'cost' => 12000, 'place' => [2, 1], 'about' => 'The seeds are expensive, but each one grows back ten times.', 'says' => ['worried', 'Chili. I put a whole one in my soup once. I don\'t remember the rest of that week.'], 'tempts' => ['happy', 'Don\'t let the price of chili seeds scare you. You only pay once, and then you harvest eleven times. After that, the rest is profit.']],
     'backpack' => ['chapter' => 7, 'needs' => ['boots'], 'place' => [4, 1], 'about' => 'One more plug for when your drones stand in line. They find you wherever you are, also when you are away.', 'says' => ['surprised', 'So now they come and charge on your back? Mine complains if I carry the newspaper.'], 'tempts' => ['happy', 'With the Battery Backpack, a tired drone can come to you. It\'s full again in four minutes on your back, and you\'ll never be short of company.']],
-    'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colours, and give it a new hat', 'icon' => 'paintShop', 'about' => 'Only for the looks. A colour or a hat you have bought is yours, so you can change back and forth.', 'says' => ['happy', 'So you want to look nice? Good for you. I\'ve had this shirt since 1998, and it still has most of its buttons.'], 'tempts' => ['happy', 'This one won\'t earn us anything, so I\'ll be honest: it\'s paint and hats. But you\'ve worked hard, and you should have something just because it\'s nice.']],
-    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 30000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load. You can visit them, and ask them to leave a crop or two to you.', 'says' => ['surprised', 'You can buy the neighbours now? Their farms, I mean. Don\'t tell them I got excited.']],
+    'paintShop' => ['chapter' => 7, 'needs' => ['backpack'], 'cost' => 10000, 'place' => [5, 1], 'name' => 'Paint jobs', 'text' => 'Paint your android in new colors, and give it a new hat', 'icon' => 'paintShop', 'about' => 'Only for the looks. A color or a hat you have bought is yours, so you can change back and forth.', 'says' => ['happy', 'So you want to look nice? Good for you. I\'ve had this shirt since 1998, and it still has most of its buttons.'], 'tempts' => ['happy', 'This one won\'t earn us anything, so I\'ll be honest: it\'s paint and hats. But you\'ve worked hard, and you should have something just because it\'s nice.']],
+    'buyout' => ['chapter' => 7, 'needs' => ['trader'], 'cost' => 30000, 'place' => [7, 1], 'name' => 'Other farms', 'text' => 'Buy out the farms around you, and get a share of all they sell', 'icon' => 'greenAcres', 'about' => 'They go on farming as before, and you get coins each time one of them sells a load. You can visit them, and ask them to leave a crop or two to you.', 'says' => ['surprised', 'You can buy the neighbors now? Their farms, I mean. Don\'t tell them I got excited.']],
 
     'mill' => ['chapter' => 8, 'needs' => [], 'place' => [1, 1], 'about' => 'Wheat and corn are worth more as flour and cornmeal, and the kitchen bakes with both.', 'says' => ['proud', 'Look at it turn! I could stand here and watch it all day. I think I will.']],
     'press' => ['chapter' => 8, 'needs' => ['mill'], 'place' => [3, 1], 'about' => 'Presses oil out of peanuts and juice out of tomatoes. The kitchen fries in the oil.', 'says' => ['happy', 'Oil from peanuts, and juice from tomatoes! I\'ve only ever pressed flowers. They were for Ulla.']],
@@ -1121,7 +1121,7 @@ const HBHUB_FARM_TREE = [
     'fence' => ['chapter' => 9, 'needs' => [], 'cost' => 50000, 'place' => [1, 1], 'name' => 'Vine fence', 'text' => 'Put a fence around a root, and it holds back the next vines the root sends out', 'icon' => 'vineFence', 'about' => 'Put it up before you hit the root, as each hit makes it send out more. It goes around the heart too.', 'says' => ['worried', 'I\'ve built fences all my life, but only to keep cows in. A cow has never tried to climb one.'], 'tempts' => ['worried', 'I don\'t like how close those vines get to you. Put a Vine fence around a root before you hit it, and it holds back the next ones that come out.']],
     'shears' => ['chapter' => 9, 'needs' => [], 'place' => [3, 1], 'about' => 'Cut a vine close to its root, and all that has grown from it withers.', 'says' => ['worried', 'Those are sharp! Cut close to the root, and stay away from my trousers.'], 'tempts' => ['happy', 'That\'s a lot of vines to cut one at a time. Get the Shears, and every cut takes the ones around it too. Then you can rest a lot sooner.']],
     'vineBlades' => ['chapter' => 9, 'needs' => ['shears'], 'place' => [5, 1], 'about' => 'Your Weeder Drones cut vines already, but the thick stems take them a while. Roots are up to you.', 'says' => ['worried', 'You\'ve put knives on the ones that fly? I\'m sure it\'s fine. I\'ll watch it from indoors.'], 'tempts' => ['happy', 'You shouldn\'t have to do all this alone. With Vine Blades, your Weeder Drones cut a thick stem in one go instead of three.']],
-    'rope' => ['chapter' => 9, 'needs' => ['fence'], 'cost' => 75000, 'place' => [1, 2], 'text' => 'A recipe for the press: the fibre from the vines you cut', 'about' => 'Worth more than the fibre that goes in it. Keep some of that for your fences.', 'says' => ['proud', 'You can make rope out of that stuff? Good. It owes us something.'], 'tempts' => ['happy', 'The fibre from the vines just lies there. Nobody is asking for rope, but the Press can make it, and it sells for good money. Let the vines pay for the trouble.']],
+    'rope' => ['chapter' => 9, 'needs' => ['fence'], 'cost' => 75000, 'place' => [1, 2], 'text' => 'A recipe for the press: the fiber from the vines you cut', 'about' => 'Worth more than the fiber that goes in it. Keep some of that for your fences.', 'says' => ['proud', 'You can make rope out of that stuff? Good. It owes us something.'], 'tempts' => ['happy', 'The fiber from the vines just lies there. Nobody is asking for rope, but the Press can make it, and it sells for good money. Let the vines pay for the trouble.']],
     'weedkiller' => ['chapter' => 9, 'needs' => [], 'cost' => 100000, 'place' => [7, 1], 'text' => 'A recipe for the kitchen: chili and onion. Use it on a root, and it opens again sooner after a hit', 'about' => 'It also works on what the roots grow from. Not for eating.', 'says' => ['surprised', 'Chili and onion? That\'s my brother\'s stew! Nothing survived that either.'], 'tempts' => ['worried', 'You can do it without Weedkiller. But a root that has been soaked in it opens again in half the time, and I\'d like this to be over.']],
 
     'greenhouse' => ['chapter' => 10, 'needs' => [], 'cost' => 200000, 'place' => [3, 1], 'about' => 'No rain, no drought, no crows and no moles. Move it when you like: what grows there stays where it is.', 'says' => ['happy', 'A house made of glass! I\'ll have to stop walking around in my nightshirt.']],
@@ -1492,7 +1492,7 @@ const HBHUB_FARM_VINE_RAIN = 25;
 // than VINE_GENES_MOST percent (shut gives way). The other genes do nothing here. Tried with the sim: the toughest strain takes at most 25% longer than one with no genes.
 const HBHUB_FARM_VINE_GENES = [
     'speed' => ['does' => 'fast', 'gives' => [2, 4, 6, 8, 10], 'text' => 'The vines spread {n}% faster'],
-    'yield' => ['does' => 'fibre', 'gives' => [1, 1, 2, 2, 3], 'text' => 'A thick stem leaves {n} more fibre'],
+    'yield' => ['does' => 'fibre', 'gives' => [1, 1, 2, 2, 3], 'text' => 'A thick stem leaves {n} more fiber'],
     'weather' => ['does' => 'rain', 'gives' => [4, 7, 10], 'text' => 'Rain makes them spread another {n}% faster'],
     'health' => ['does' => 'shut', 'gives' => [2, 4, 6, 8], 'text' => 'Roots stay shut {n}% longer after a hit'],
     'weeds' => ['does' => 'stem', 'gives' => [1, 1, 2], 'text' => '{n} in 4 thick stems take one more cut'],
@@ -1508,7 +1508,7 @@ const HBHUB_FARM_VINE_STORY = [
     ['name' => 'It is learning', 'text' => 'Three roots this time, and they come up where you are not looking. What the vines cover stands still, but it is still there under them.', 'trick' => 'The vines go for the crop next to them that is worth the most now. Something cheap in between leads them astray, and a fence around a root holds them back.'],
     ['name' => 'Nights are the worst', 'text' => 'You can hear it creak in the dark. Three more roots of the {name} are up, tougher than the last ones. What are they all growing from?', 'trick' => 'These vines spread {night}% faster while the sun is down. In the dark, fireflies gather over a root that is open.'],
     ['name' => 'All at once', 'text' => 'Four roots this time. It is as if something down there is getting nervous.', 'trick' => 'The roots hold on to each other. Pull all four out within {link} of the first, or the ones that are out come back once, with only {again} hits in them.'],
-    ['name' => 'Something big', 'text' => 'These four are the thickest yet, and they all point the same way: down. Pull them out, and there is only one thing left for them to have come from.', 'trick' => 'Each root is armoured, and gets its strength from a thick stem somewhere out on the farm. Cut that stem, and the armour falls off.'],
+    ['name' => 'Something big', 'text' => 'These four are the thickest yet, and they all point the same way: down. Pull them out, and there is only one thing left for them to have come from.', 'trick' => 'Each root is armored, and gets its strength from a thick stem somewhere out on the farm. Cut that stem, and the armor falls off.'],
     ['name' => 'The heart', 'text' => 'The ground opens, and there it is: the first {name} that got away, as tall as your barn. It hits back when you hit it, and calls for new roots when it gets weak. Bring it down.'],
     ['name' => 'Quiet again', 'text' => 'The heart has fallen, and every vine on the farm has let go. In the stump you find a gene that nobody made, Wild Roots, and a handful of seeds that are still warm. When you look up, an android stands at the fence of the farm next door. It has written down everything. The sign on its chest says Unit 02.'],
 ];
@@ -1521,10 +1521,10 @@ const HBHUB_FARM_VINE_STORY = [
 // a page the player has found by then, and otherwise only hint (the sounds in his house).
 const HBHUB_FARM_VINE_NOTES = [
     ['title' => 'Night 1', 'text' => 'There was a light on in the laboratory, so I stopped at the fence. An old man was counting seeds. He counted to 40, and then he started again. The label on the tray says {name}. I do not know why he counts them twice. I will come back tomorrow.'],
-    ['title' => 'Night 4', 'text' => 'The old man counted to 39 tonight. He looked under the table, and then in his pockets. He did not look at the plant in the pot. When I came, it was facing the lamp. When I left, it was facing the window. I am absolutely sure of this. I looked away and looked back four times, and I am not going crazy. Plants turn towards the light, but there was no light outside the window. There was only me.'],
+    ['title' => 'Night 4', 'text' => 'The old man counted to 39 tonight. He looked under the table, and then in his pockets. He did not look at the plant in the pot. When I came, it was facing the lamp. When I left, it was facing the window. I am absolutely sure of this. I looked away and looked back four times, and I am not going crazy. Plants turn toward the light, but there was no light outside the window. There was only me.'],
     ['title' => 'Night 9', 'text' => '38 seeds. The lid of the tray moves when nobody is in the room. The old man put a heavy book on it, and said good night to the plant. I stayed to see what would happen. At 03:12 the book was on the floor. He came back, picked it up and went to find a heavier one.'],
-    ['title' => 'Night 12', 'text' => 'The lamps went out at 02:10. At 02:31 the window opened. The old man had gone to bed, and it was opened from the inside. Something climbed out. It went past me, so close that I could have touched it, through the grass and towards the field. I did not move. The old man\'s door was not far away, and he would have woken up if I had knocked. But I did not knock. I only stood there and wrote down what I saw. I think that was a mistake.'],
-    ['title' => 'Night 19', 'text' => 'It is under the old man\'s house now. I can hear it when I put my hand on the ground. It grows around the stones, and always towards the field. At 03:00 he got up to check the pipes. It is not the pipes. I was at the door this time, but I did not know what to say.'],
+    ['title' => 'Night 12', 'text' => 'The lamps went out at 02:10. At 02:31 the window opened. The old man had gone to bed, and it was opened from the inside. Something climbed out. It went past me, so close that I could have touched it, through the grass and toward the field. I did not move. The old man\'s door was not far away, and he would have woken up if I had knocked. But I did not knock. I only stood there and wrote down what I saw. I think that was a mistake.'],
+    ['title' => 'Night 19', 'text' => 'It is under the old man\'s house now. I can hear it when I put my hand on the ground. It grows around the stones, and always toward the field. At 03:00 he got up to check the pipes. It is not the pipes. I was at the door this time, but I did not know what to say.'],
     ['title' => 'Night 23', 'text' => 'The old man put a cup of coffee by the fence tonight. There was nobody else out there, so I think it was for me. I do not drink coffee, but I stayed with it until it was cold. All the roots go down to the same place, and something down there is awake. The android pulls them out, one after the other, and has not rested for four nights. My first pages were about the seeds and the roots. Now I mostly write about the android. I hope it will be all right.'],
     ['text' => 'Unit 01. It was me at the fence. I came to see how your farm grew so fast, and I stayed to see if you would be all right. I thought you would give up at the third root. I put the pages under the roots because I knew you would look there, and because I did not know how to knock. You take good care of that farm, and of him. I would like to learn how.', 'by' => 'Unit 02'],
 ];
@@ -4464,7 +4464,7 @@ function hbHubFarmHasSeed(array $state, string $id): bool
 }
 
 /**
- * How many of the crop in the silo are tasty (Flavour Feed).
+ * How many of the crop in the silo are tasty (Flavor Feed).
  */
 function hbHubFarmTasty(array $state, string $crop): int
 {

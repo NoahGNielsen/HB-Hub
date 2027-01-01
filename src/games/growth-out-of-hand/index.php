@@ -88,16 +88,16 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <button type="button" class="farm-tile" data-farm-open="barn" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('redBarn') ?> Barn <span class="farm-tile-count" data-farm-barn-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-barn-fill></span></span></button>
                     <!-- Once there's a mill, a press or a kitchen (renderGoods() in farm.js). It shows how full the pantry is -->
                     <button type="button" class="farm-tile" data-farm-open="goods" data-farm-hint="goods" data-farm-goods-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('pantry') ?> Goods <span class="farm-tile-count" data-farm-goods-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-goods-fill></span></span></button>
-                    <!-- Once the greenhouse is unlocked under Progress (renderPower() in farm.js). It shows how full the batteries are, or how many greenhouses have no power -->
+                    <!-- Once the greenhouse is unlocked under Progress, or in Free play from the first greenhouse, solar panel, wind turbine or Power House (renderPower() in farm.js). It shows how full the batteries are, or how many greenhouses have no power -->
                     <button type="button" class="farm-tile" data-farm-open="power" data-farm-hint="power" data-farm-power-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('power') ?> Power <span class="farm-tile-count" data-farm-power-count></span><span class="farm-bar" aria-hidden="true"><span class="farm-bar-fill" data-farm-power-fill></span></span></button>
                     <button type="button" class="farm-tile" data-farm-open="market" data-farm-hint="market" aria-haspopup="dialog" data-farm-waits inert><?= hbHubFarmIcon('market') ?> Market</button>
                     <!-- Once the Truck is unlocked under Progress (renderContracts() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="contracts" data-farm-hint="contracts" data-farm-contracts-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('truck') ?> Contracts <span class="farm-tile-count farm-tile-urgent" data-farm-contracts-urgent hidden></span></button>
-                    <!-- Once buying the other farms is unlocked under Progress (renderBuyout() in farm.js) -->
+                    <!-- Once buying the other farms is unlocked under Progress, or within reach in Free play (renderBuyout() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="buyout" data-farm-hint="buyout" data-farm-buyout-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('greenAcres') ?> Farms</button>
                     <!-- Once there's a drone (renderDrones() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="drones" data-farm-hint="drones" data-farm-drones-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('harvestDrone') ?> Drones</button>
-                    <!-- Once its paint jobs are unlocked under Progress (renderAndroid() in farm.js) -->
+                    <!-- Once its paint jobs are unlocked under Progress, or within reach in Free play (renderAndroid() in farm.js) -->
                     <button type="button" class="farm-tile" data-farm-open="android" data-farm-hint="android" data-farm-android-open aria-haspopup="dialog" data-farm-waits inert hidden><?= hbHubFarmIcon('android') ?> Android</button>
                 </div>
                 <div class="farm-menu farm-menu-game" role="group" aria-label="The game">
@@ -123,7 +123,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <section class="farm-vines" aria-label="The vines" data-farm-vines hidden>
                     <?= hbHubFarmIcon('vineRoot') ?>
                     <div class="farm-vines-main">
-                        <p class="farm-vines-name"><span data-farm-vines-name></span><span class="farm-vines-fibre" title="Vine fibre from what you cut. Sell it or make rope under Goods, or pay for fences with it" data-farm-vines-fibre hidden><?= hbHubFarmIcon('fibre') ?><span data-farm-vines-fibre-count></span><span class="games-visually-hidden"> vine fibre</span></span></p>
+                        <p class="farm-vines-name"><span data-farm-vines-name></span><span class="farm-vines-fibre" title="Vine fiber from what you cut. Sell it or make rope under Goods, or pay for fences with it" data-farm-vines-fibre hidden><?= hbHubFarmIcon('fibre') ?><span data-farm-vines-fibre-count></span><span class="games-visually-hidden"> vine fiber</span></span></p>
                         <p class="farm-vines-text" data-farm-vines-text></p>
                         <p class="farm-vines-text farm-vines-now" data-farm-vines-now hidden></p>
                         <div class="farm-bar" aria-hidden="true"><div class="farm-bar-fill" data-farm-vines-fill></div></div>
@@ -220,12 +220,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                             </div>
                         </div>
                     </section>
-                    <div class="farm-belt farm-visit-run" role="group" aria-label="How the farm is run">
-                        <ul class="farm-cards" data-farm-visit-parts></ul>
-                        <ul class="farm-cards" data-farm-visit-fit></ul>
+                    <div class="farm-belt-row">
+                        <div class="farm-belt farm-visit-run" role="group" aria-label="How the farm is run" data-farm-belt>
+                            <ul class="farm-cards" data-farm-visit-parts></ul>
+                            <ul class="farm-cards" data-farm-visit-fit></ul>
+                        </div>
                     </div>
                     <p class="casino-hint farm-plan-hint" id="farm-visit-ask" data-farm-visit-ask></p>
-                    <div class="farm-belt" role="group" aria-labelledby="farm-visit-ask"><ul class="farm-cards" data-farm-visit-crops></ul></div>
+                    <div class="farm-belt-row"><div class="farm-belt" role="group" aria-labelledby="farm-visit-ask" data-farm-belt><ul class="farm-cards" data-farm-visit-crops></ul></div></div>
                 </div>
                 <div class="farm-tools" role="group" aria-label="Tools" data-farm-tools data-farm-waits inert>
                     <!-- Someone new only has the first one, and gets the others from Niels one at a time (renderTools() in farm.js) -->

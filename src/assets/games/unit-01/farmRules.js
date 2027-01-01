@@ -1845,7 +1845,7 @@
         const hasSeed = (s, crop) => (s.seeds[crop] ?? 0) > 0;
         /** Whether the Shop sells that fertilizer now: it has been unlocked, or the upgrade it needs has been bought. */
         const isOnSale = (s, fertiliser) => isOpen(s, fertiliser) && (!FERTILISERS[fertiliser].needs || has(s, FERTILISERS[fertiliser].needs) > 0);
-        const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavour Feed)
+        const tasty = (s, crop) => s.tasty[crop] ?? 0; // how many of them in the silo are (Flavor Feed)
         const poor = (s, crop) => s.poor[crop] ?? 0; // and how many are low quality (what's left of Purge Powder)
 
         /** Whether the market trades that crop: every one of them, but the one from the heart's stump only once the heart has fallen. */
