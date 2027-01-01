@@ -755,7 +755,7 @@
 }
 
 .farm-note {
-  max-width: min(1000px, 100%);
+  max-width: min(680px, 100%); /* as Niels' box */
   margin: 0;
   padding: 6px 14px;
   border-radius: 12px;
@@ -764,7 +764,7 @@
   line-height: 1.4;
   font-weight: 600;
   text-align: center;
-  text-wrap: balance;
+  text-wrap: pretty; /* not balance: its short lines leave the sign half empty */
 }
 
 .farm-note:has([data-farm-note]:empty) {
@@ -3959,7 +3959,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-chapter-row.is-later .farm-knot,
-.farm-thing.is-locked .farm-icon {
+.farm-thing.is-locked > .farm-icon {
   border: none;
   border-radius: 0;
   background: linear-gradient(152deg, #a3a9b1 34%, #868d97 34% 68%, #6a717b 68%);
@@ -4109,8 +4109,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   cursor: var(--farm-point);
 }
 
-/* The hollow it's in. In front of the roots, so not see-through */
-.farm-thing .farm-icon {
+/* The hollow it's in. In front of the roots, so not see-through. Only its own picture (>), not the coin in its price */
+.farm-thing > .farm-icon {
   width: 42px;
   height: 42px;
   margin-bottom: 5px;
@@ -4129,7 +4129,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-weight: 600;
 }
 
-.farm-thing.is-reached .farm-icon {
+.farm-thing.is-reached > .farm-icon {
   border-color: var(--farm-root);
 }
 
@@ -4137,21 +4137,21 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: var(--farm-growth);
 }
 
-.farm-thing.is-ready .farm-icon {
+.farm-thing.is-ready > .farm-icon {
   border-color: var(--accent);
 }
 
 /* The rock is as big as a hollow with its edge */
-.farm-thing.is-locked .farm-icon {
+.farm-thing.is-locked > .farm-icon {
   padding: 12px;
 }
 
-.farm-thing.is-locked .farm-icon use {
+.farm-thing.is-locked > .farm-icon use {
   filter: grayscale(1) brightness(0.6);
   opacity: 0.6;
 }
 
-.farm-thing:hover .farm-icon {
+.farm-thing:hover > .farm-icon {
   filter: brightness(1.2);
 }
 
@@ -4169,7 +4169,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 /* Just unlocked */
-.farm-thing.is-new .farm-icon {
+.farm-thing.is-new > .farm-icon {
   animation: farm-knot 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -4178,7 +4178,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .farm-thing.is-new .farm-icon {
+  .farm-thing.is-new > .farm-icon {
     animation: none;
   }
 

@@ -596,7 +596,7 @@
         if (R.hasCrow(state, tile, now)) return `${CROPS[crop].name}: a crow is about to eat it! Tap it to shoo it away.`;
         if (R.hasMole(state, tile, now)) return `${CROPS[crop].name}: a mole is digging it up! Tap it to chase it away.`;
         if (state.golden?.tile === tile) return `${CROPS[crop].name}: golden! Harvest it before it fades.`;
-        const weeds = R.hasWeeds(state, tile, now) ? ` Weeds are growing around it: they drink its water and take half the harvest.${WEED_HELP[Number(R.has(state, 'weeder') > 0)]}` : '';
+        const weeds = R.hasWeeds(state, tile, now) ? ` Weeds drink its water and take half the harvest.${WEED_HELP[Number(R.has(state, 'weeder') > 0)]}` : '';
         const giant = R.giantOf(state, tile);
         if (giant) { // the nine of them are one, ripe once all of them are
             const name = `Giant ${CROPS[crop].name.toLowerCase()}`;
