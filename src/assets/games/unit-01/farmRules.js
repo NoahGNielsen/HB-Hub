@@ -101,8 +101,8 @@
 //   next: when something about it changes next, or 0 for not before the player does something. resting: whether the lamps are out as
 //   nobody has been there for a while. ranOut: when a greenhouse last went dark as there wasn't enough. panel and
 //   turbine: how many of each stand on the farm
-// - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, contract, contracted: the
-//   contracts to choose from, the one the player took and what came of them (see "Contracts"). reputation: each
+// - keep, sellAt, traded: the Auto Trader's (see "The Auto Trader"). offers, offersAt, freshAt, contract, contracted: the
+//   contracts to choose from, when the next ones come and can be asked for, the one the player took and what came of them (see "Contracts"). reputation: each
 //   factory's, [thousandths of a full one, the playing time it falls from] (see "Reputation")
 // - owned: the other farms the player has bought, in the order they were: {farm, paid, got, avoids, field, glass, drones, sellAt, kept}, its number in CONFIG.farms,
 //   what it cost (with what has been built there), the coins its commission has paid so far and the crops the player asked it to stay out of (see "Buying farms").
@@ -2562,7 +2562,8 @@
         // paid once got is all of wants (fillContract()). A contract can ask for goods instead of crops, once the player can make some (newGoodsOffer()): they
         // go in from the pantry and the machines in the same way. Breaking it (the move "n") costs contractFine, and one that runs out only
         // has to pay back the upfront part. Either way what was delivered is gone. After it's over, s.offersAt is the round
-        // the next offers come at. That's looked at after each round of the market, before the Auto Trader, so it all
+        // the next offers come at. The player can also swap the offers for new ones (the move "fresh"), and s.freshAt is the
+        // round they can do that again from, contractFresh after the last time. offersAt is looked at after each round of the market, before the Auto Trader, so it all
         // stands still with the market. s.contracted counts
         // them: {made, done, goods: how many of those were for goods, missed, broken, got: coins from the done ones, fines: coins paid for the broken ones}, where
         // made is how many have been drawn, which a new one's luck is worked out from.
@@ -4150,6 +4151,15 @@
                 return { coins: -fine };
             },
 
+            // ["fresh"]: swap all the offers for new ones, once every contractFresh rounds. Not while the next ones are on their way
+            fresh(s) {
+                if (!s.offers.length) return no('noOffers');
+                if (s.freshAt > s.rounds) return no('tooFresh');
+                s.freshAt = s.rounds + CONFIG.contractFresh;
+                newOffers(s);
+                return {};
+            },
+
             // ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. Fences are only built with fibre, never paid for with coins,
             // and the move has to say so. The last job also pays the bonus, and then it's over
             help(s, n, pay = null) {
@@ -4261,7 +4271,7 @@
                 vines: { plant: null, wave: 0, next: 0, on: [], back: [], luck: 0, cut: 0, pulled: 0, won: 0, notes: 0 },
                 berryAt: 0, berries: 0,
                 greenhouses: [], housesMost: 0, power: { stored: 0, made: 0, gives: 0, at: now, next: 0, resting: false, ranOut: 0, panel: 0, turbine: 0 },
-                offers: [], offersAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
+                offers: [], offersAt: 0, freshAt: 0, contract: null, contracted: { made: 0, done: 0, goods: 0, missed: 0, broken: 0, got: 0, fines: 0 },
                 outbreak: null, outbreakAt: 0, outbreaks: { made: 0, jobs: 0, whole: 0, got: 0 },
                 reputation: CONFIG.factories.map(() => [0, 0]), owned: [],
                 tapTime: 0, played: 0, lastAction: now, milestones: {}, loadedAt: 0, slot: 0,
@@ -4349,7 +4359,7 @@
         function apply(s, [kind, ...args], at) {
             advance(s, at);
             if (!isKey(MOVES, kind)) return no('unknown');
-            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
+            const isTap = !['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'fresh', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'].includes(kind); // on a tile, so a tile's number comes first
             if (isTap && !Number.isInteger(args[0])) return no('unknown');
 
             // The tap limit: tapTime is when all the taps so far have been worked off

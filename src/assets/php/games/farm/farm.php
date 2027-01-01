@@ -554,8 +554,9 @@ const HBHUB_FARM_GOODS_BACK = [20, 40];
 // silo for it and what's harvested for it goes in by itself (the owner's idea). Breaking
 // it costs a fine of CONTRACT_FINE thousandths of what it pays in all, and the upfront part is kept. It lasts
 // CONTRACT_ROUNDS rounds of the market, and one that runs out costs no fine, but the upfront part is paid back. The next
-// offers come CONTRACT_WAIT ([fewest, most]) rounds after it's done, missed or broken. Counted in rounds, it all stands
-// still with the market. The offers, the upfront part and the fine are the owner's numbers, the rest are first picks, not
+// offers come CONTRACT_WAIT ([fewest, most]) rounds after it's done, missed or broken. While there are offers, the player
+// can also swap all of them for new ones, once every CONTRACT_FRESH rounds. Counted in rounds, it all stands
+// still with the market. The offers, the upfront part, the fine and CONTRACT_FRESH are the owner's numbers, the rest are first picks, not
 // tuned with the sim.
 const HBHUB_FARM_CONTRACT_OFFERS = 9;
 const HBHUB_FARM_CONTRACT_KINDS = 3;
@@ -566,6 +567,7 @@ const HBHUB_FARM_CONTRACT_UPFRONT = 150;
 const HBHUB_FARM_CONTRACT_FINE = 450;
 const HBHUB_FARM_CONTRACT_ROUNDS = 45;
 const HBHUB_FARM_CONTRACT_WAIT = [2, 6];
+const HBHUB_FARM_CONTRACT_FRESH = 20; // minutes, as a round is one (HBHUB_FARM_MARKET_MS)
 // Contracts for goods, once the player can make some of what a factory orders (goods in HBHUB_FARM_FACTORIES): the first of the offers always is one, and
 // CONTRACT_GOODS thousandths of the others. They ask for 1 to CONTRACT_GOODS_KINDS goods, CONTRACT_BATCHES ([fewest, most])
 // batches of them in all, and pay CONTRACT_GOODS_PAY thousandths of their usual price. The rest is as for the crops.
@@ -1759,6 +1761,7 @@ function hbHubFarmConfig(): array
         'contractFine' => HBHUB_FARM_CONTRACT_FINE,
         'contractRounds' => HBHUB_FARM_CONTRACT_ROUNDS,
         'contractWait' => HBHUB_FARM_CONTRACT_WAIT,
+        'contractFresh' => HBHUB_FARM_CONTRACT_FRESH,
         'reputationStep' => HBHUB_FARM_REPUTATION_STEP,
         'reputationLoss' => HBHUB_FARM_REPUTATION_LOSS,
         'reputationWaitMs' => HBHUB_FARM_REPUTATION_WAIT_MS,
@@ -7660,6 +7663,22 @@ function hbHubFarmMoveBreakContract(array &$state): ?string
 }
 
 /**
+ * ["fresh"]: swap all the offers for new ones, once every HBHUB_FARM_CONTRACT_FRESH rounds. Not while the next ones are on their way.
+ */
+function hbHubFarmMoveFreshOffers(array &$state): ?string
+{
+    if ($state['offers'] === []) {
+        return 'noOffers';
+    }
+    if ($state['freshAt'] > $state['rounds']) {
+        return 'tooFresh';
+    }
+    $state['freshAt'] = $state['rounds'] + HBHUB_FARM_CONTRACT_FRESH;
+    hbHubFarmNewOffers($state);
+    return null;
+}
+
+/**
  * ["help", n, "fibre"]: deliver job n of the outbreak, all of it at once. Fences are only built with fibre, never paid for with coins, and the move has
  * to say so. The last job also pays the bonus, and then it's over.
  */
@@ -8040,7 +8059,7 @@ function hbHubFarmNewState(int $seed, int $now, string $mode = 'story'): array
         'vines' => ['plant' => null, 'wave' => 0, 'next' => 0, 'on' => [], 'back' => [], 'luck' => 0, 'cut' => 0, 'pulled' => 0, 'won' => 0, 'notes' => 0],
         'berryAt' => 0, 'berries' => 0,
         'greenhouses' => [], 'housesMost' => 0, 'power' => ['stored' => 0, 'made' => 0, 'gives' => 0, 'at' => $now, 'next' => 0, 'resting' => false, 'ranOut' => 0, 'panel' => 0, 'turbine' => 0],
-        'offers' => [], 'offersAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
+        'offers' => [], 'offersAt' => 0, 'freshAt' => 0, 'contract' => null, 'contracted' => ['made' => 0, 'done' => 0, 'goods' => 0, 'missed' => 0, 'broken' => 0, 'got' => 0, 'fines' => 0],
         'outbreak' => null, 'outbreakAt' => 0, 'outbreaks' => ['made' => 0, 'jobs' => 0, 'whole' => 0, 'got' => 0],
         'reputation' => array_fill(0, count(HBHUB_FARM_FACTORIES), [0, 0]), 'owned' => [],
         'tapTime' => 0, 'played' => 0, 'lastAction' => $now, 'milestones' => [], 'loadedAt' => 0, 'slot' => 0,
@@ -8142,10 +8161,10 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
 {
     hbHubFarmAdvance($state, $at);
     $kind = $move[0] ?? null;
-    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'redraw', 'raze', 'lamps', 'rank', 'back'], true)) {
+    if (!in_array($kind, ['t', 'p', 'w', 'h', 'm', 'x', 'd', 's', 'f', 'v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'fresh', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'cut', 'fence', 'spray', 'help', 'glass', 'shift', 'redraw', 'raze', 'lamps', 'rank', 'back'], true)) {
         return 'unknown';
     }
-    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'], true); // on a tile, so a tile's number comes first
+    $isTap = !in_array($kind, ['v', 'g', 'c', 'j', 'b', 'r', 'z', 'u', 'i', 'k', 'o', 'e', 'a', 'n', 'fresh', 'l', 'q', 'avoid', 'field', 'house', 'crew', 'least', 'paint', 'wear', 'hat', 'research', 'lab', 'bin', 'unlock', 'chapter', 'make', 'cancel', 'reserve', 'seen', 'told', 'help', 'lamps', 'rank', 'raze', 'back'], true); // on a tile, so a tile's number comes first
     $first = $move[1] ?? null;
     if ($isTap && !is_int($first)) {
         return 'unknown';
@@ -8184,6 +8203,7 @@ function hbHubFarmApply(array &$state, array $move, int $at): ?string
         'o' => hbHubFarmMoveSellAt($state, $first, $move[2] ?? null),
         'a' => hbHubFarmMoveTakeContract($state, $first),
         'n' => hbHubFarmMoveBreakContract($state),
+        'fresh' => hbHubFarmMoveFreshOffers($state),
         'l' => hbHubFarmMovePlan($state, $first, $move[2] ?? null, $move[3] ?? null),
         'q' => hbHubFarmMoveBuyFarm($state, $first),
         'avoid' => hbHubFarmMoveAvoid($state, $first, $move[2] ?? null),

@@ -1118,6 +1118,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 </div>
                 <div class="farm-window-foot">
                     <p data-farm-contracts-done></p>
+                    <button type="button" class="casino-btn" data-farm-contracts-fresh hidden>New contracts</button>
                     <ul class="farm-stores">
                         <li><?= hbHubFarmIcon('silo') ?> Silo <span data-farm-contracts-silo></span></li>
                         <li data-farm-contracts-pantry-row><?= hbHubFarmIcon('pantry') ?> Pantry <span data-farm-contracts-pantry></span></li>

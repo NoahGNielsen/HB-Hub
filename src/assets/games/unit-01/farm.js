@@ -276,6 +276,8 @@
         noWeeds: 'There are no weeds here to pull.',
         noCrow: 'It has gone already.',
         noOffer: 'That contract is gone.',
+        noOffers: 'New contracts are on their way already.',
+        tooFresh: `You can only ask for new contracts once every ${CONFIG.contractFresh} minutes.`,
         noOutbreak: 'They have got help already.',
         isDelivered: 'You have delivered that already.',
         tooFew: 'You don\'t have enough of that any more.',
@@ -1649,8 +1651,6 @@
         }));
     }
 
-    /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
-    const priceNow = (id, now) => R.marketPrice(state, id) * R.priceBonus(state, id, now) / 1000;
     /** The same, and with no words the part is hidden. */
     function writeCoins(part, words) {
         part.hidden = words === '';
@@ -1666,6 +1666,8 @@
         else if (part.textContent !== text) part.textContent = text;
     }
 
+    /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
+    const priceNow = (id, now) => R.marketPrice(state, id) * R.priceBonus(state, id, now) / 1000;
 
     /** 'rising', 'falling' or 'steady': how the market's best price has moved since right before its last round. */
     function wayOf(id) {
@@ -2963,11 +2965,11 @@
         return iconText.slice(from, iconText.indexOf('</symbol>', from));
     }
 
-    /** Puts a drawing on the canvas, if it isn't there already. units: how wide the drawing is. draw(context) draws it, in those units. */
-    function putDrawing(canvas, name, units, draw, isSmall = canvas.closest('.farm-sticker-row') !== null) {
     /** Its viewBox, [left, top, width]: most are 0, 0 and 32 by 32, and a few are bigger, so nothing of them is cut off. */
     const iconFrame = (name) => iconText.slice(iconText.indexOf(`<symbol id="${name}"`)).match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
 
+    /** Puts a drawing on the canvas, if it isn't there already. units: how wide the drawing is. draw(context) draws it, in those units. */
+    function putDrawing(canvas, name, units, draw, isSmall = canvas.closest('.farm-sticker-row') !== null) {
         const size = Math.round(units * SHARPNESS[isSmall && pagesBeside.matches ? 'small' : 'big'] * devicePixelRatio);
         const key = `${name} ${size}`;
         if (canvas.dataset.drawn === key) return;
@@ -3025,14 +3027,14 @@
         const names = canvas.dataset.icons;
         putDrawing(canvas, names, 32, (context) => {
             for (const name of names.split(' ')) {
-                drawIconPart(context, new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${iconMarkup(name)}</svg>`, 'image/svg+xml').documentElement, {});
-            }
                 const [left, top, width] = iconFrame(name);
                 context.save();
                 context.scale(32 / width, 32 / width);
                 context.translate(-left, -top);
-        }, isSmall);
+                drawIconPart(context, new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${iconMarkup(name)}</svg>`, 'image/svg+xml').documentElement, {});
                 context.restore();
+            }
+        }, isSmall);
     }
 
     /** Draws the paper of a sticker, or the dashed outline that's in its place when it's missing. Its colours are the canvas's fill and stroke in farm.css. */
@@ -4623,6 +4625,14 @@
     }
 
     find('contracts-break').addEventListener('click', () => contractMove('n'));
+    find('contracts-fresh').addEventListener('click', () => {
+        if (act('fresh')) {
+            say(`The factories sent ${number(state.offers.length)} new contracts.`);
+            find('contracts-scroll').scrollTop = 0;
+        }
+        render();
+        if (find('contracts').closest('dialog').open) root.querySelector('[data-farm-contracts-tab="orders"]').focus({ preventScroll: true }); // the button has to wait now, and can't have the focus
+    });
     find('contracts-lorry').addEventListener('animationend', (event) => event.currentTarget.classList.remove('is-arriving'));
 
     /** Writes the text in that part of the card, when it's new. */
@@ -4698,6 +4708,16 @@
         }
         hold.classList.toggle('is-full', isFull);
         putIn(hold, 'farm-hold-count', `${number(got[id])} / ${number(wants[id])}`);
+    }
+
+    /** New contracts: only there with the contracts to choose from, and it says how long it is until it can be pressed again. */
+    function writeFresh(now) {
+        const button = find('contracts-fresh');
+        button.hidden = contractsTab !== 'orders' || state.offers.length === 0;
+        const rounds = state.freshAt - state.rounds;
+        const at = roundTime(state.freshAt, now);
+        button.disabled = rounds > 0;
+        put('contracts-fresh', rounds > 0 ? `New contracts in ${duration(at === null ? rounds * CONFIG.marketMs : at - now)}` : 'New contracts');
     }
 
     /** The one that was taken: its note, with the time that's left, and the truck. */
@@ -4870,6 +4890,7 @@
         put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
         find('contracts-pantry-row').hidden = !R.hasMachine(state);
         put('contracts-pantry', `${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}`);
+        writeFresh(now);
         if (contractsTab === 'help') {
             const { outbreaks: { jobs, whole, got: paid } } = state;
             put('contracts-done', jobs ? `${plural(jobs, 'emergency job')} done for ${inCoins(paid)}, and ${plural(whole, 'outbreak')} stopped` : 'No emergency jobs done yet');
@@ -7889,6 +7910,11 @@
             element.append(...inside);
             return element;
         };
+        const dd = (text) => {
+            const element = make('dd', '');
+            setText(element, text);
+            return element;
+        };
         const groups = statGroups();
         find('stats-top').replaceChildren(...topStats().map(([name, picture, count]) => make('li', '', icon(picture), make('b', '', count), make('span', '', name))));
         find('stats-more').hidden = groups.length > 2;
@@ -7910,11 +7936,6 @@
             renderShop(true);
         }
         if (name === 'goods') {
-        const dd = (text) => {
-            const element = make('dd', '');
-            setText(element, text);
-            return element;
-        };
             showGoodsTab(tab ?? goodsTab);
             if (goodsTab === 'press') tipDone('openPress');
             if (goodsTab === 'kitchen') tipDone('openKitchen');
@@ -8073,7 +8094,7 @@
         fence: 'build', spray: 'spray', glass: 'glass', shift: 'glass', redraw: 'glass', raze: 'raze',
         v: 'sell', z: 'sell', g: paid, c: paid, b: paid, u: paid, e: paid, crew: 'drone', house: 'glass', field: 'plant', least: 'tool', r: 'drone', q: 'unlock', unlock: 'unlock', chapter: 'chapter',
         i: 'spray', paint: 'spray', wear: 'wear', hat: 'wear', research: 'lab', lab: 'lab', bin: 'throw', j: 'throw',
-        make: 'cook', cancel: 'take', lamps: 'switch', l: 'tool', a: 'stamp', n: 'throw', help: ({ isWhole }) => (isWhole ? 'done' : 'sell'),
+        make: 'cook', cancel: 'take', lamps: 'switch', l: 'tool', a: 'stamp', n: 'throw', fresh: 'stamp', help: ({ isWhole }) => (isWhole ? 'done' : 'sell'),
     };
 
     function soundOf([kind], result) {
@@ -8838,6 +8859,10 @@
     /** What to tell the player about an offer of theirs that's over (hbHubFarmTradesDone()). */
     function tradeText({ by, gives, wants, coins }) {
         const names = new Map(tradeItems().map(({ item, name }) => [item, name.toLowerCase()]));
+        const many = (item, count) => { // the seeds are in the plural already, and a fertilizer has none
+            const [list, id] = item.split('.');
+            return ['silo', 'goods', 'loose'].includes(list) && names.has(item) ? counted(id, count) : `${number(count)} ${names.get(item) ?? item}`;
+        };
         const [items, extra] = by === null ? [gives, -coins] : [wants, coins];
         const got = LIST.format([...Object.entries(items).map(([item, count]) => many(item, count)), ...(extra > 0 ? [plural(extra, 'coin')] : [])]);
         if (by === null) return `Nobody took your offer, so you got ${got} back.`;
@@ -8858,10 +8883,6 @@
                 pantry: Math.max(0, R.pantryCap(state) - R.goodsCount(state)),
                 barn: R.barnRoom(state),
             },
-        };
-        const many = (item, count) => { // the seeds are in the plural already, and a fertilizer has none
-            const [list, id] = item.split('.');
-            return ['silo', 'goods', 'loose'].includes(list) && names.has(item) ? counted(id, count) : `${number(count)} ${names.get(item) ?? item}`;
         };
     });
     document.addEventListener('farm:trade', async ({ detail: { fields, then } }) => then(await saveWith(TRADE_URL, fields)));
