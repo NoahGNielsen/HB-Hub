@@ -8452,20 +8452,44 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-credits-maker {
   margin: auto;
-  padding: 24px 72px;
+  padding: 24px;
 }
 
-.farm-credits-maker p {
-  margin: 4px 0 20px;
-  font-size: clamp(2.2rem, min(6vw, 10dvh), 4.5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
-.farm-credits-maker img {
-  width: 96px;
+/* The name is lettered as the game's logo (makerName.svg). The initials grow up first, and then the rest of it between them */
+.farm-credits-maker svg {
+  width: min(100vw - 48px, 145dvh, 960px);
   height: auto;
+  margin-top: 12px;
+  display: block;
+  overflow: visible; /* they grow a little too high at first */
+}
+
+.farm-credits-maker svg [class] {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: farm-credits-grow 0.5s ease-out backwards;
+}
+
+.farm-credits-maker svg .farm-maker-initial:nth-of-type(4) {
+  animation-delay: 0.1s;
+}
+
+.farm-credits-maker svg .farm-maker-initial:nth-of-type(5) {
+  animation-delay: 0.2s;
+}
+
+.farm-credits-maker svg .farm-maker-rest {
+  animation-delay: 0.45s;
+}
+
+.farm-credits-maker svg .farm-maker-pumpkin {
+  animation-delay: 0.6s;
+}
+
+@keyframes farm-credits-grow {
+  from { transform: scale(0.8, 0); }
+  55% { transform: scale(0.96, 1.12); }
+  80% { transform: scale(1.02, 0.96); }
 }
 
 .farm-credits-testers {
@@ -8552,11 +8576,13 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   overflow-wrap: anywhere;
 }
 
+.farm.is-still .farm-credits-maker svg [class],
 .farm.is-still .farm-credits-testers canvas {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .farm-credits-maker svg [class],
   .farm-credits-testers canvas {
     animation: none;
   }
@@ -8567,8 +8593,8 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     padding-block: 12px;
   }
 
-  .farm-credits-maker p {
-    margin-bottom: 8px;
+  .farm-credits-maker svg {
+    margin-top: 4px;
   }
 
   .farm-credits-testers span {

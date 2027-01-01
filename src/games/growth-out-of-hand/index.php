@@ -1341,8 +1341,8 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Credits, from the start screen: who made the game and who has tested it (assets/php/games/farm/credits.php). Not a window: it's over the whole farm, and the
-             testers' own androids stand on the ground at the bottom with their names in the soil. farm.js draws them (drawTesters()). What others have made for the game (the
+        <!-- Credits, from the start screen: who made the game and who has tested it (assets/php/games/farm/credits.php). Not a window: it's over the whole farm, with the
+             maker's name lettered as the game's logo (makerName.svg), and the testers' own androids stand on the ground at the bottom with their names in the soil. farm.js draws them (drawTesters()). What others have made for the game (the
              music and the sounds) is in legal/credits.php -->
         <dialog class="farm-credits" data-farm-popup="credits" aria-labelledby="farm-credits-title">
             <h2 class="games-visually-hidden" id="farm-credits-title">Credits</h2>
@@ -1351,8 +1351,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </button>
             <section class="farm-credits-maker">
                 <h3>Lead Dev</h3>
-                <p>Noah G. Nielsen</p>
-                <img src="/assets/images/games/ngnLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/ngnLogo.svg') ?>" alt="" width="60" height="22">
+                <?php readfile($_SERVER['DOCUMENT_ROOT'] . '/assets/games/unit-01/makerName.svg'); // in the page itself, so farm.css can move the letters ?>
             </section>
             <section class="farm-credits-testers">
                 <h3>Game Testers</h3>

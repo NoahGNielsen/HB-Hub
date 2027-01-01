@@ -23,6 +23,7 @@ $swaps = [
     "<?php include \$_SERVER['DOCUMENT_ROOT'] . '/assets/php/navPanel.php'; ?>" => '',
     "<?php include \$_SERVER['DOCUMENT_ROOT'] . '/assets/php/footer.php'; ?>" => '',
     "hbHubFarmChatReadId(hbHubDatabase(), (int) \$hbHubUser['userId'])" => '0',
+    'hbHubFarmTesters(hbHubDatabase())' => "array_map(static fn (string \$name): array => ['name' => \$name, 'skin' => null, 'hat' => null], HBHUB_FARM_TESTERS)",
 ];
 $page = file_get_contents($root . '/games/growth-out-of-hand/index.php');
 foreach ($swaps as $from => $to) {

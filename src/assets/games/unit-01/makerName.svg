@@ -1,0 +1,94 @@
+<!-- The name of who made Growth out of hand, for its Credits (.farm-credits-maker in farm.css). Lettered as the game's logo (growthOutOfHandLogo.svg, where the
+     pumpkin, the leaves and the vine are from too): every letter is a drawn line, so it needs no font. The page has it in the HTML and not as a picture,
+     so the letters can grow up one after the other: first the initials, N G N, and then the rest. Each part has its own dark outline and is drawn from the back to
+     the front, which works as the outlines are narrower than the space between the letters -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 22 1506 250" role="img" aria-label="Noah G. Nielsen">
+    <defs>
+        <path id="farm-maker-n1" d="M40 230V62L132 230V62"/>
+        <path id="farm-maker-g" d="M690 98Q668 62 634 62C590 62 572 100 572 146C572 194 592 230 634 230C670 230 692 204 692 162H650"/>
+        <path id="farm-maker-n2" transform="translate(22)" d="M812 230V62L904 230V62"/>
+        <path id="farm-maker-ah" d="M298 230L344 120L390 230M316 196H372M430 120V230M502 120V230M430 175H502"/>
+        <path id="farm-maker-ielsen" transform="translate(22)" d="M948 120V230M1042 120H992V230H1042M992 175H1034M1084 120V230H1130M1228 136C1218 123 1208 120 1196 120C1178 120 1168 131 1168 146C1168 180 1230 166 1230 202C1230 219 1216 230 1198 230C1182 230 1171 223 1165 211M1320 120H1270V230H1320M1270 175H1312M1362 230V120L1434 230V120"/>
+        <path id="farm-maker-pumpkin" d="M356 104C376 92 398 100 408 118C424 132 426 200 408 224C396 242 376 246 356 242C336 246 316 242 304 224C286 200 288 132 304 118C314 100 336 92 356 104Z"/>
+        <path id="farm-maker-stem" d="M340 106C346 92 346 76 336 62L356 50C372 68 372 90 374 106Q357 116 340 106Z"/>
+        <path id="farm-maker-leaf" d="M0 0C-10 -14 -34 -12 -36 -32C-38 -46 -26 -52 -18 -50C-18 -66 -6 -74 0 -80C6 -74 18 -66 18 -50C26 -52 38 -46 36 -32C34 -12 10 -14 0 0Z"/>
+        <path id="farm-maker-vine-behind" transform="translate(22)" d="M1410 192C1410 172 1459 171 1459 151M1410 124C1410 104 1459 106 1459 84"/>
+        <path id="farm-maker-vine-front" transform="translate(22)" d="M1450 253C1463 243 1468 227 1459 217C1450 207 1410 209 1410 192M1459 151C1459 135 1410 140 1410 124"/>
+    </defs>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <!-- The rest of the name, in cream -->
+        <g class="farm-maker-rest">
+            <use href="#farm-maker-ah" y="10" stroke="#17331f" stroke-width="44"/>
+            <use href="#farm-maker-ah" stroke="#17331f" stroke-width="44"/>
+            <use href="#farm-maker-ah" y="4" stroke="#d9b877" stroke-width="24"/>
+            <use href="#farm-maker-ah" stroke="#fff6dc" stroke-width="24"/>
+        </g>
+        <g class="farm-maker-rest">
+            <g stroke="#17331f">
+                <use href="#farm-maker-ielsen" y="10" stroke-width="44"/>
+                <use href="#farm-maker-ielsen" stroke-width="44"/>
+                <use href="#farm-maker-vine-behind" stroke-width="22"/>
+                <use href="#farm-maker-vine-front" stroke-width="22"/>
+            </g>
+            <use href="#farm-maker-vine-behind" stroke="#4f9a3a" stroke-width="8"/>
+            <use href="#farm-maker-ielsen" y="4" stroke="#d9b877" stroke-width="24"/>
+            <use href="#farm-maker-ielsen" stroke="#fff6dc" stroke-width="24"/>
+            <use href="#farm-maker-vine-front" stroke="#17331f" stroke-width="16"/>
+            <use href="#farm-maker-vine-front" stroke="#6fbf4b" stroke-width="8"/>
+            <g fill="#7fcf5a" stroke="#17331f" stroke-width="40" paint-order="stroke">
+                <use href="#farm-maker-leaf" transform="translate(1481 86) rotate(24) scale(.52)"/>
+                <use href="#farm-maker-leaf" transform="translate(1481 217) rotate(70) scale(.4)"/>
+            </g>
+            <g fill="#7fcf5a" stroke="#4f9a3a" stroke-width="6">
+                <use href="#farm-maker-leaf" transform="translate(1481 86) rotate(24) scale(.52)"/>
+                <use href="#farm-maker-leaf" transform="translate(1481 217) rotate(70) scale(.4)"/>
+            </g>
+        </g>
+        <!-- The initials, bigger and in gold -->
+        <g class="farm-maker-initial">
+            <use href="#farm-maker-n1" y="10" stroke="#17331f" stroke-width="54"/>
+            <use href="#farm-maker-n1" stroke="#17331f" stroke-width="54"/>
+            <use href="#farm-maker-n1" y="5" stroke="#d98a1f" stroke-width="32"/>
+            <use href="#farm-maker-n1" stroke="#ffd04f" stroke-width="32"/>
+        </g>
+        <g class="farm-maker-initial">
+            <g stroke="#17331f" stroke-width="54">
+                <use href="#farm-maker-g" y="10"/>
+                <use href="#farm-maker-g"/>
+                <path d="M746 228V238"/>
+            </g>
+            <use href="#farm-maker-g" y="5" stroke="#d98a1f" stroke-width="32"/>
+            <use href="#farm-maker-g" stroke="#ffd04f" stroke-width="32"/>
+            <path d="M746 233V233" stroke="#d98a1f" stroke-width="32"/>
+            <path d="M746 228V228" stroke="#ffd04f" stroke-width="32"/>
+        </g>
+        <g class="farm-maker-initial">
+            <use href="#farm-maker-n2" y="10" stroke="#17331f" stroke-width="54"/>
+            <use href="#farm-maker-n2" stroke="#17331f" stroke-width="54"/>
+            <use href="#farm-maker-n2" y="5" stroke="#d98a1f" stroke-width="32"/>
+            <use href="#farm-maker-n2" stroke="#ffd04f" stroke-width="32"/>
+        </g>
+        <!-- The o is a pumpkin -->
+        <g class="farm-maker-pumpkin">
+            <g transform="translate(-68 47) scale(.8)">
+                <g fill="#17331f" stroke="#17331f" stroke-width="26">
+                    <use href="#farm-maker-pumpkin" y="12"/>
+                    <use href="#farm-maker-pumpkin"/>
+                    <use href="#farm-maker-stem"/>
+                    <use href="#farm-maker-leaf" transform="translate(372 84) rotate(62) scale(.7)"/>
+                </g>
+                <use href="#farm-maker-leaf" transform="translate(372 84) rotate(62) scale(.7)" fill="#7fcf5a" stroke="#4f9a3a" stroke-width="5"/>
+                <use href="#farm-maker-stem" fill="#5fa945" stroke="#3f7f33" stroke-width="4"/>
+                <use href="#farm-maker-pumpkin" fill="#ee7f22"/>
+                <g fill="#f79a45">
+                    <ellipse cx="356" cy="174" rx="21" ry="58"/>
+                    <ellipse cx="312" cy="174" rx="11" ry="44"/>
+                    <ellipse cx="400" cy="174" rx="11" ry="44"/>
+                </g>
+                <path d="M330 106C314 136 314 212 330 240M382 106C398 136 398 212 382 240" stroke="#bf5a14" stroke-width="5"/>
+                <use href="#farm-maker-pumpkin" stroke="#bf5a14" stroke-width="5"/>
+                <ellipse cx="320" cy="132" rx="6" ry="13" transform="rotate(22 320 132)" fill="#ffd9ae"/>
+            </g>
+        </g>
+    </g>
+</svg>
