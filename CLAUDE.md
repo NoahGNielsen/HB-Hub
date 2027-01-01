@@ -39,7 +39,7 @@ Last updated 01/01-27
   game there, and the same copy on both), and main never reads that table, so new fields in an Ore Mining Inc. save need
   no care for main's code. Growth out of hand does the same with `HBHub-FarmDevSaves`, which starts empty. Anything that should act
   differently on them asks `hbHubIsDevSite()` (`src/assets/php/devSite.php`, which has the list of hosts; `src/.htaccess` repeats it for the noindex header), never
-  the host itself. Code on `dev` and `farming-game` must never break the main site: a
+  the host itself. Code on `dev` and `dev2` must never break the main site: a
   migration run for dev hits the live data too, so schema changes have to stay backwards compatible with the code on
   `main` (add nullable/defaulted columns and new tables; don't rename, drop or change the meaning of columns, tables,
   JSON keys or stored values that `main` still uses until that code is live). Anything dev writes (game state,
@@ -71,8 +71,8 @@ HB Hub (https://hbhub.noahgajnielsen.dk) is a messaging site for the owner's sch
 Pushing to `main` deploys: [.github/workflows/ftp-upload.yml](.github/workflows/ftp-upload.yml) syncs `src/` to
 `hbhub/` over FTPS. Pushing to `dev` deploys the test site, dev.noahgajnielsen.dk, the same way
 ([.github/workflows/ftp-upload-dev.yml](.github/workflows/ftp-upload-dev.yml), to `dev_public/`), and pushing to
-`farming-game` deploys the second one, dev2.noahgajnielsen.dk
-([.github/workflows/ftp-upload-farming-game.yml](.github/workflows/ftp-upload-farming-game.yml), to `dev2/`). Both use
+`dev2` deploys the second one, dev2.noahgajnielsen.dk
+([.github/workflows/ftp-upload-dev2.yml](.github/workflows/ftp-upload-dev2.yml), to `dev2/`). Both use
 the **same database** as the main site, except Ore Mining Inc. and Growth out of hand saves, which are kept apart (see Rules). **The
 database is not migrated automatically**: the owner runs the `database/migrations/` files by hand, so tell them when a
 push needs one run first.
@@ -130,7 +130,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
-- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): in beta since January 2027, new work on it is done on the `farming-game` branch, and the plan is
+- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): in beta since January 2027, new work on it is done on the `dev2` branch, and the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
   change goes in both, and then run `python tools/farm/parity.py`: it plays random games through both and says which move went wrong. A

@@ -1,5 +1,5 @@
 <?php
-// Which sites are test sites: dev.noahgajnielsen.dk (the dev branch) and dev2.noahgajnielsen.dk (the farming-game
+// Which sites are test sites: dev.noahgajnielsen.dk (the dev branch) and dev2.noahgajnielsen.dk (the dev2
 // branch). They share the live database and the site config file with the main site (the sites' folders are side by side,
 // and the config is one level above them), so the code goes by the host to tell them apart. The host routes the request
 // to the test site's folder in the first place, so a request to the main site can't pass for one.

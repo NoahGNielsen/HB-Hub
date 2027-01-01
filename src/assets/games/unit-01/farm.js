@@ -8280,7 +8280,7 @@
         }
     }
 
-    /** Does that now, or once the farm is here. Then it's the only thing they can choose, but Leaderboard, Settings and Quit. */
+    /** Does that now, or once the farm is here. Then it's the only thing they can choose, but Leaderboard, Settings, Credits and Quit. */
     function whenLoaded(what) {
         slotsPopup.close();
         if (state) {
@@ -8300,7 +8300,7 @@
         put('menu-now', farm && !isNew ? `${farOf(farm)} · ${inCoins(farm.coins)}` : '');
         find('menu-go').closest('li').hidden = isNew;
         for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
-        for (const name of ['menu-leaderboard-plank', 'menu-leave-plank', 'menu-collection']) find(name).hidden = !isAtStart;
+        for (const name of ['menu-leaderboard-plank', 'menu-credits-plank', 'menu-leave-plank', 'menu-collection']) find(name).hidden = !isAtStart;
         menu.classList.toggle('is-asking', asking !== null);
         for (const name of Object.keys(QUESTIONS)) find(`menu-${name}`).classList.toggle('is-asked', asking === name);
         const isFreeLocked = !canPlayFree();

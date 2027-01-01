@@ -1,10 +1,10 @@
-# Same as ftp-upload-dev.yml, but for the farming game: a push to the farming-game branch syncs src/ to the folder that
+# Same as ftp-upload-dev.yml, but for the second test site: a push to the dev2 branch syncs src/ to the folder that
 # dev2.noahgajnielsen.dk points at, so it can be tested without getting in the way of the dev branch. Uses the same FTP
 # login as the other sites. No IndexNow ping here either.
 on:
   push:
-    branches: [ "farming-game" ]
-name: 🌾 Deploy farming game site on push
+    branches: [ "dev2" ]
+name: 🌾 Deploy dev2 site on push
 permissions:
   contents: read
 jobs:

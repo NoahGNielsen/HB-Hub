@@ -263,7 +263,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         <!-- The start screen, and the menu Escape opens while playing (see "The menu" in farm.js): the game's logo with a word under it for each thing to
              do. Its look is "The menu" in farm.css. It's before the popups, as it hides while one of them is open. New game asks how to
              play, and while playing Quit asks where to go, with other words in the same place (is-asking). On the start screen Quit is a link, as there's only one
-             place to go from there, and so is Leaderboard (leaderboard.php), which is only there -->
+             place to go from there, and so is Leaderboard (leaderboard.php), which is only there, as is Credits -->
         <dialog class="farm-post" aria-labelledby="farm-post-title" data-farm-menu>
             <div class="farm-post-body">
                 <h2 class="farm-post-title" id="farm-post-title"><img src="/assets/images/games/growthOutOfHandLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/growthOutOfHandLogo.svg') ?>" alt="Growth out of hand" width="940" height="472"></h2>
@@ -275,6 +275,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <li><button type="button" class="farm-plank" data-farm-menu-load aria-haspopup="dialog">Load</button></li>
                         <li data-farm-menu-leaderboard-plank><a class="farm-plank" href="/games/growth-out-of-hand/leaderboard">Leaderboard</a></li>
                         <li><button type="button" class="farm-plank" data-farm-open="settings" aria-haspopup="dialog">Settings</button></li>
+                        <li data-farm-menu-credits-plank><button type="button" class="farm-plank" data-farm-open="credits" aria-haspopup="dialog">Credits</button></li>
                         <li data-farm-menu-leave-plank><a class="farm-plank" href="/games/">Quit</a></li>
                         <li data-farm-menu-quit-plank hidden><button type="button" class="farm-plank" data-farm-menu-quit>Quit</button></li>
                     </ul>
@@ -1333,6 +1334,35 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         Some of these are held back by <strong>Effects</strong> under <a href="/settings#block">Gambling and Games</a> in your HB Hub settings.
                     </p>
                     <p class="farm-options-note">Saved in this browser only.</p>
+                </div>
+            </div>
+        </dialog>
+
+        <!-- Credits, from the start screen: who made the game and who has tested it. The same board as Settings. What others have made for it (the music and the sounds) is in legal/credits.php -->
+        <dialog class="farm-window farm-settings farm-credits" data-farm-popup="credits" aria-labelledby="farm-credits-title">
+            <div class="farm-window-body">
+                <div class="farm-window-head">
+                    <h2 id="farm-credits-title">Credits</h2>
+                    <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <div class="farm-window-scroll">
+                    <section class="farm-options-part">
+                        <h3>Lead Dev</h3>
+                        <ul class="farm-credits-names">
+                            <li>Noah G. Nielsen</li>
+                        </ul>
+                    </section>
+                    <section class="farm-options-part">
+                        <h3>Game Testers</h3>
+                        <ul class="farm-credits-names">
+                            <li>__God__</li>
+                            <li>Fred The King</li>
+                            <li>Mr. Dac Le</li>
+                            <li>vhen</li>
+                        </ul>
+                    </section>
                 </div>
             </div>
         </dialog>

@@ -1628,7 +1628,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, Drones, the android, Farms, Stats, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, Drones, the android, Farms, Stats, Settings, Credits and the save slots have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -7613,7 +7613,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --farm-first: clamp(72px, 12dvh, 104px);
   --farm-site: 60px; /* the site's top bar, which is over the start screen */
   --farm-logo: 252px;
-  --farm-words: 5; /* how many there are after the first one: Leaderboard is only on the start screen, and Save only while playing */
+  --farm-words: 6; /* how many there are after the first one: Leaderboard and Credits are only on the start screen, and Save only while playing */
   width: 100%;
   max-width: none;
   height: 100%;
@@ -7636,6 +7636,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post:modal {
   --farm-site: 0px;
   --farm-logo: 190px;
+  --farm-words: 5;
 }
 
 .farm-post::backdrop {
@@ -8329,6 +8330,25 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   .farm-settings input[type="range"] {
     width: 130px;
   }
+}
+
+/* Credits: the same board as Settings, only as wide as the names need, with a lighter board for each part */
+.farm-credits {
+  width: min(480px, calc(100vw - 48px));
+}
+
+.farm-credits .farm-options-part + .farm-options-part {
+  margin-top: 16px;
+}
+
+.farm-credits-names {
+  margin: 0;
+  padding: 0 0 8px;
+  display: grid;
+  gap: 4px;
+  list-style: none;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 /* On smaller screens the Shop's tabs have their name under the picture too */
