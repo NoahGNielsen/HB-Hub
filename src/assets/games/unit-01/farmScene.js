@@ -291,8 +291,9 @@
     const HOME = { at: [3.05, 1.2], half: [1, 0.66], high: 38, roof: 36, top: 90, out: 0.1, chimney: -0.5, door: [-0.15, 0.15], gate: [-2.2, 1.15], turn: 0.45, waits: -1.3, tiles: [18, 6], stages: 6 };
     const HOME_BOX = { left: -204, top: -114, width: 304, height: 198 }; // what its picture covers around that, with the garden
     // The power house of chapter 10, along the patch's front left side beside the charging stations: the column of its left end and how many rows its middle is past the patch's
-    // last one, far enough not to cover the crops, or a drone on the last station in the line, half its size in tiles, which grows away from the stations with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are
-    const POWER_HOUSE = { at: [5.4, 1.85], half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
+    // last one, far enough not to cover the crops, or a drone on the last station in the line, half its size in tiles, which grows away from the stations with each level (more batteries), and in pixels its walls and its roof over them. cells: how many lamps show how full the batteries are.
+    // room: how many columns there have to be between its right end and the big road. On a small farm there aren't, and then it's on the other side of the dirt road from the barn, with its right end in the column `small` and growing to the left
+    const POWER_HOUSE = { at: [5.4, 1.85], small: -3.05, room: 0.25, half: [0.56, 0.62], grows: 0.13, high: 46, roof: 26, cells: 5 };
     // A wind turbine, on its 2x2: how high up its hub is, how long its blades are, and how many ms one that makes 1 kW takes to turn 1 radian
     const TURBINE = { hub: 136, blade: 52, turnMs: 5200 };
     const TURBINE_BOX = { left: -62, top: -166, width: 124, height: 204 }; // and what its tower's picture covers around the middle of its 2x2
@@ -4084,20 +4085,29 @@
             s.vines.won > 0 ? place(patch[0] + ROAD.aside + PICNIC.at[0], PICNIC.at[1])[1] + PICNIC.lawn * TILE_H / 2 - TILE_H / 2 : -Infinity,
         ];
 
+        /** How far to the left the farm goes: to the patch's left corner, or to the power house when that's further out, as it is on a small farm. */
+        function leftOf(s) {
+            const level = R.has(s, 'powerHouse');
+            if (!level || !isPowerAside(s) || view.width < SMALL) return edge[0];
+            const [col, row] = powerSpot(s);
+            return Math.min(edge[0], place(col - powerWide(level), row + POWER_HOUSE.half[1])[0]);
+        }
+
         function fit(s, isGliding = false, isWhole = false) {
             measure(s);
+            const left = leftOf(s);
             const right = edge[2] + (R.has(s, 'truck') && view.width >= SMALL ? ROADSIDE : 0);
             const hasLab = R.has(s, 'lab') && view.width >= SMALL;
             const labTop = place(...LAB.at)[1] + LAB.tower.at[1] - LAB.tower.high - TILE_H / 2; // with its antenna
             const front = view.width < SMALL ? edge[3] : Math.max(edge[3], ...frontsOf(s)); // the patch's front corner, or what stands further down than that
-            const all = Math.min(whole, open.width / (right - edge[0] + TILE_W / 2), hasLab ? open.height / (front - labTop + TILE_H / 2) : Infinity);
+            const all = Math.min(whole, open.width / (right - left + TILE_W / 2), hasLab ? open.height / (front - labTop + TILE_H / 2) : Infinity);
             const scale = Math.min(SCALE_FIT, Math.max(isWhole ? Math.min(SCALE_MIN, all) : SCALE_FAR, all));
             let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
             // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
             if (hasLab) y = Math.max(edge[1], (labTop + front) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
             // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house (so not in Free play)
             const half = open.width / 2 / scale;
-            const x = view.width < SMALL || right > edge[2] || R.isFree(s) ? (edge[0] + right) / 2 : Math.max((edge[0] + right) / 2, Math.min(edge[2] + ROADSIDE - half, edge[0] - TILE_W / 4 + half));
+            const x = view.width < SMALL || right > edge[2] || R.isFree(s) ? (left + right) / 2 : Math.max((left + right) / 2, Math.min(edge[2] + ROADSIDE - half, left - TILE_W / 4 + half));
             goTo({ x, y, scale }, isGliding ? GLIDE_MS : 0);
         }
 
@@ -4812,8 +4822,14 @@
             ctx.globalAlpha = 1;
         }
 
-        /** The column and row of the power house's middle, once it's bought: as wide as its level, with its left end where it always was. */
-        const powerSpot = (s) => [POWER_HOUSE.at[0] + powerWide(R.has(s, 'powerHouse')), R.size(s)[1] + POWER_HOUSE.at[1]];
+        /** Whether the power house, as wide as it is now, would be on the big road in its usual place. So on a farm with up to 6 columns, and with 7 from its third level. */
+        const isPowerAside = (s) => POWER_HOUSE.at[0] + powerWide(R.has(s, 'powerHouse')) * 2 + POWER_HOUSE.room > R.size(s)[0] + ROAD.aside - ROAD.wide;
+
+        /** The column and row of the power house's middle, once it's bought: as wide as its level, with its left end where it always was, or on a small farm its right end (isPowerAside()). */
+        function powerSpot(s) {
+            const wide = powerWide(R.has(s, 'powerHouse'));
+            return [isPowerAside(s) ? POWER_HOUSE.small - wide : POWER_HOUSE.at[0] + wide, R.size(s)[1] + POWER_HOUSE.at[1]];
+        }
 
         function drawPowerHouse(s) {
             const level = R.has(s, 'powerHouse');
@@ -4917,7 +4933,10 @@
                 const [powerCol, powerRow] = powerSpot(s);
                 const row = rows + lines[s.chargers.length > DOCK.line ? 2 : level ? 1 : 0];
                 roads.front = wander([[door, rows + BARN_ROW - 0.2], [door, row], [road, row]], 0); // out of the door, round one corner and straight on to the big road
-                if (level) roads.door = wander([[powerCol + powerWide(level) - 0.3, powerRow + POWER_HOUSE.half[1]], [powerCol + powerWide(level) - 0.4, row]]);
+                if (level) {
+                    const out = powerCol + powerWide(level) - 0.3; // the column its door is in
+                    roads.door = wander([[out, powerRow + POWER_HOUSE.half[1]], [out - 0.1, row], ...(isPowerAside(s) ? [[door + 0.8, row]] : [])]); // on a small farm the other road turns before it gets to the door
+                }
             }
             return roads;
         }
@@ -5472,7 +5491,7 @@
                 drawMachineHouses(s);
                 drawTown(s);
                 drawTree(cols - 0.9, -5, 1); // behind the silos and the loading station, on the far side of the road
-                drawTree(-3.9, rows + 2.1, 1.1); // out of the way of the charging stations
+                drawTree(R.has(s, 'powerHouse') && isPowerAside(s) ? -7.2 : -3.9, rows + 2.1, 1.1); // out of the way of the charging stations, and of the power house on a small farm
                 drawBarn(s);
                 chargerPlaces(s).forEach((at, n) => drawDeck(s.chargers[n], at));
                 drawPowerHouse(s);
