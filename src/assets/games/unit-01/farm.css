@@ -394,10 +394,6 @@
   --farm-line: 1px solid var(--farm-board-edge);
 }
 
-.farm-post-book {
-  --farm-panel: color-mix(in srgb, var(--secondary) 65%, transparent);
-}
-
 .farm-menu {
   grid-area: left;
   min-width: 150px; /* so the side is as wide whatever is in the silo and the barn, and before the later buttons are there */
@@ -7869,47 +7865,76 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: #f07a7a; /* as .farm-status */
 }
 
-/* The top right corner of the start screen: a small trophy for the leaderboard, and a book for the Global Collection */
+/* The top right corner of the start screen: a trophy for the leaderboard, and a book for the Global Collection. They're drawn as the logo and the words, with
+   its dark green around them and nothing behind them, and have their name under them, which is on a small orange plank when it's pointed at or has the focus */
 .farm-post-corner {
   position: absolute;
-  top: var(--farm-gap);
-  right: var(--farm-gap);
+  top: 14px;
+  right: 20px; /* as the logo in the other corner */
   display: flex;
-  gap: var(--farm-gap);
+  gap: 8px;
 }
 
 .farm-post-corner[hidden] {
   display: none;
 }
 
-.farm-post-book {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  display: grid;
-  place-items: center;
+.farm-post-badge {
+  padding: 6px 4px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   border: none;
   border-radius: 12px;
-  background: var(--farm-panel);
-  color: var(--text);
+  background: none;
+  color: #fff3d6;
+  font: inherit;
+  text-decoration: none;
   cursor: var(--farm-point);
 }
 
-.farm-post-book .farm-icon {
-  width: 32px;
-  height: 32px;
+.farm-post-badge .farm-icon {
+  width: 60px;
+  height: 60px;
+  overflow: visible;
+  filter: drop-shadow(2px 0 0 #17331f) drop-shadow(-2px 0 0 #17331f) drop-shadow(0 2px 0 #17331f) drop-shadow(0 -2px 0 #17331f) drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
+  transition: translate 0.15s, rotate 0.15s;
 }
 
-.farm-post-book:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--text) 10%, var(--farm-panel));
+.farm-post-badge-name {
+  padding: 3px 12px;
+  border-radius: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-shadow: 0 2px 0 #17331f;
+  -webkit-text-stroke: 5px #17331f;
+  paint-order: stroke fill;
+  transition: color 0.15s, background-color 0.15s, text-shadow 0.15s, -webkit-text-stroke-color 0.15s, rotate 0.15s;
 }
 
-.farm-post-book:focus-visible {
+.farm-post-badge:is(:hover, :focus-visible):not(:disabled) .farm-icon {
+  translate: 0 -3px;
+  rotate: -4deg;
+}
+
+.farm-post-badge:is(:hover, :focus-visible):not(:disabled) .farm-post-badge-name {
+  rotate: -1.5deg;
+  background-color: var(--accent);
+  box-shadow: inset 0 2px rgba(255, 255, 255, 0.3), inset 0 -3px rgba(46, 27, 14, 0.25), 0 3px 0 rgba(0, 0, 0, 0.35);
+  color: var(--farm-ink);
+  text-shadow: 0 0 0 transparent;
+  -webkit-text-stroke-color: transparent; /* as the words */
+}
+
+.farm-post-badge:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.farm-post-book:disabled {
+.farm-post-badge:disabled {
   opacity: 0.55;
   cursor: default;
 }
@@ -7951,7 +7976,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more) {
+:is(.farm.is-still, :root[data-effects="maxPerformance"] .farm) :is(.farm-plank, .farm-plank-more, .farm-post-badge .farm-icon, .farm-post-badge-name) {
   transition: none;
 }
 
