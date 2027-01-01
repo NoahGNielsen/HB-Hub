@@ -9964,7 +9964,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-fleet-teams {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 8px 24px;
 }
 
 .farm-fleet-team h4 {
