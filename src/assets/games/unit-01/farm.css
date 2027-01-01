@@ -7870,14 +7870,14 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   color: #f07a7a; /* as .farm-status */
 }
 
-/* The Global Collection: a small book in the corner of the start screen, where the zoom buttons are while playing */
+/* The Global Collection: a small book in the top right corner of the start screen */
 .farm-post-book {
   width: 48px;
   height: 48px;
   padding: 0;
   position: absolute;
+  top: var(--farm-gap);
   right: var(--farm-gap);
-  bottom: var(--farm-gap);
   display: grid;
   place-items: center;
   border: none;
@@ -7910,6 +7910,21 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   cursor: default;
 }
 
+/* The logo of who made the game, in the bottom right corner of the start screen. The shadow is so it can be read on a light field too */
+.farm-post-maker {
+  width: 96px;
+  height: auto;
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  filter: drop-shadow(0 2px 3px rgba(var(--farm-dark), 0.8));
+  pointer-events: none;
+}
+
+.farm-post-maker[hidden] {
+  display: none;
+}
+
 /* No room beside it: it's over the farm, and dark all the way across */
 @media (max-width: 999px) {
   .farm-post {
@@ -7917,7 +7932,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 
   .farm-post-status {
-    margin-right: 48px; /* not under the book in the corner */
+    margin-right: 112px; /* not under the logo in the corner */
   }
 }
 

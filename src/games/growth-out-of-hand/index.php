@@ -300,8 +300,9 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-plank-wood" aria-hidden="true" data-farm-menu-wood></div>
                 <p class="farm-post-status" role="status" data-farm-menu-status></p>
             </div>
-            <!-- The Global Collection, in the corner. Only on the start screen (renderMenu() in farm.js) -->
+            <!-- The Global Collection in the top right corner, and the logo of who made the game in the bottom right one. Only on the start screen (renderMenu() in farm.js) -->
             <button type="button" class="farm-post-book" aria-label="Global Collection" title="Global Collection" data-farm-menu-collection aria-haspopup="dialog" hidden><?= hbHubFarmIcon('book') ?></button>
+            <img class="farm-post-maker" src="/assets/images/games/ngnLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/ngnLogo.svg') ?>" alt="Noah Gaj Nielsen" width="60" height="22" data-farm-menu-maker hidden>
         </dialog>
 
         <!-- Everything there is to buy, in four parts with a tab each (see "The Shop" in farm.js). What's on sale stands on shelves, and the one that's pressed is on the counter with the buttons that buy it -->
