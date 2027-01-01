@@ -11,7 +11,7 @@
 // - hbHubGamesHomeLive(): for the multiplayer games, how many public games are waiting for players and how many
 //   people sit at a game right now. Only numbers, never who.
 // - hbHubGamesHomeBests(): the user's own best in each game played alone, whether or not it's on a leaderboard, and
-//   their Ore Mining Inc. ore a second and which chapter of Growth out of hand they're in.
+//   their Ore Mining Inc. ore a second and the coins they've earned in all in Growth out of hand.
 // The rooms' state holds hidden things (everyone's hand in UNO, the cards' order in Matador), so only what the user
 // can see in the game anyway comes out of it: whose turn it is, how many play and the round.
 require_once __DIR__ . '/../database.php';
@@ -571,6 +571,18 @@ function hbHubGamesHomeFarmChapter(PDO $db, int $userId): ?array
 }
 
 /**
+ * The coins the user's farm in Growth out of hand has earned in all (not what they have now), in words, or null when they
+ * have no farm. It's that farm's own, so it's another number after a new game or a loaded slot.
+ */
+function hbHubGamesHomeFarmCoins(PDO $db, int $userId): ?string
+{
+    $statement = $db->prepare('SELECT saveCoinsAllTime FROM ' . hbHubFarmSavesTable() . ' WHERE userId = ?');
+    $statement->execute([$userId]);
+    $coins = $statement->fetchColumn();
+    return $coins === false ? null : hbHubGamesHomeBigNumber((float) $coins);
+}
+
+/**
  * The user's farm in Growth out of hand, with the chapter they're in, or that it's in Free play.
  */
 function hbHubGamesHomeFarm(PDO $db, int $userId): array
@@ -673,7 +685,7 @@ function hbHubGamesHomeLive(PDO $db): array
 /**
  * The user's own best in each game played alone: [key => ['label' => what it is, 'value' => the best]], or null for a
  * game they have no best in yet. Ore Mining Inc.'s is its ore a second, and Growth out of hand's
- * the chapter they're in. A game that has levels shows the hardest one they've done.
+ * the coins their farm has earned in all. A game that has levels shows the hardest one they've done.
  *
  * @return array<string, ?array{label: string, value: string}>
  */
@@ -744,15 +756,9 @@ function hbHubGamesHomeBests(PDO $db, int $userId): array
     $perSecond = hbHubGamesHomeMiner($db, $userId);
     $bests['miner'] = $perSecond !== null ? ['label' => 'Ore a second', 'value' => $perSecond] : null;
 
-    // Growth out of hand: the chapter they're in
-    $farm = hbHubGamesHomeFarmChapter($db, $userId);
-    $bests['unit01'] = match (true) {
-        $farm === null => null,
-        $farm['isFree'] => ['label' => 'Mode', 'value' => 'Free play'],
-        $farm['chapter'] < 1 => null,
-        $farm['chapter'] > count(HBHUB_FARM_CHAPTERS) => ['label' => 'Chapters', 'value' => 'All done'],
-        default => ['label' => 'Chapter', 'value' => (string) $farm['chapter']],
-    };
+    // Growth out of hand: the coins their farm has earned in all
+    $coins = hbHubGamesHomeFarmCoins($db, $userId);
+    $bests['unit01'] = $coins !== null ? ['label' => 'Coins earned', 'value' => $coins] : null;
 
     return $bests;
 }
