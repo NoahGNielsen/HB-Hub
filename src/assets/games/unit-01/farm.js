@@ -67,6 +67,7 @@
 
     const MOVED = 8; // CSS pixels a finger can slide and still be a tap
     const BUSY_MS = 800; // this long after the player worked on a tile, a drag that starts on the field is taken for more work, so it doesn't move the picture
+    const KEY_HOLD_MS = 350; // 1 or 5 held down this long opens the row with what there is to choose
     const ZOOM_STEP = 1.3; // one press on the zoom buttons
     const WHEEL_MOST = 0.4; // the most one step of the wheel zooms: e to the power of this, 1.5 times
     const MESSAGE_MS = 4000; // how long say() stays
@@ -1210,15 +1211,55 @@
 
     document.addEventListener('keydown', (event) => {
         if (visit || event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input, select, textarea') || document.querySelector('dialog[open]')) return;
+        if (event.repeat && (event.key === '1' || event.key === '5')) return; // held down, see holdKey()
         const button = toolButtons.find((one) => one.getAttribute('aria-keyshortcuts') === event.key); // 5 is Build's, 6 the Drone controller's and F the fertilizer's
         const isF = event.key.toLowerCase() === 'f';
         if (isPlaying && (event.key === '5' || isF)) setPlanning(false); // also when there's none to choose. setTool() does it for the others
         if (isPlaying && isF) setDrafting(false);
+        if (isPlaying && event.key === '1' && seedRow.hidden) holdKey(event.code, openSeeds); // before setTool(), which closes the row
         if (isPlaying && button && !button.hidden) setTool(button.dataset.farmTool);
-        if (isPlaying && event.key === '5' && !buildButton.hidden) nextBuild();
+        if (isPlaying && event.key === '5' && !buildButton.hidden) {
+            if (buildRow.hidden) holdKey(event.code, openBuild, nextBuild);
+            else nextBuild();
+        }
         if (isPlaying && event.key === '6' && state.drones.length) setPlanning(!isPlanning);
         if (isPlaying && isF) nextFertiliser();
     });
+
+    // Held down, 1 and 5 open the same row as a click on their button, and it stays open when the key goes up. 5 doesn't
+    // take the next thing to build until then, as what's in the hand shouldn't change when it's the row that's wanted
+    let heldKey = null; // the one that's down and hasn't opened its row yet: {code, timer, onTap}
+
+    /** open: the row's, from makeRow(). onTap(): what the key does when it goes up before the row opens. */
+    function holdKey(code, open, onTap = () => {}) {
+        const timer = setTimeout(() => {
+            heldKey = null;
+            if (!isPlaying || visit || document.querySelector('dialog[open]')) return;
+            setDrafting(false); // the tools aren't there while a greenhouse is drawn
+            closeRows();
+            open(true);
+        }, KEY_HOLD_MS);
+        heldKey = { code, timer, onTap };
+    }
+
+    /** The key is done with before its row opened. isTap: it still does what a short press does. */
+    function endHold(isTap) {
+        if (!heldKey) return;
+        const { timer, onTap } = heldKey;
+        clearTimeout(timer);
+        heldKey = null;
+        if (isTap && isPlaying && !visit && !document.querySelector('dialog[open]')) onTap();
+    }
+
+    document.addEventListener('keyup', (event) => {
+        if (event.code === heldKey?.code) endHold(true);
+    });
+    // Something else is pressed before it goes up: it was a short press, and comes first
+    document.addEventListener('keydown', (event) => {
+        if (event.code !== heldKey?.code) endHold(true);
+    }, true);
+    document.addEventListener('pointerdown', () => endHold(true), true);
+    addEventListener('blur', () => endHold(false)); // it's never heard of when it goes up in another window
 
     /** Someone new only has the Omni-tool, and gets the others from Niels one at a time. */
     function renderTools() {
@@ -1426,7 +1467,7 @@
     }
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as squares that choose
-    // which one to put down (5 on the keyboard goes through them). While there are vines it has the fence too, with what one costs,
+    // which one to put down (5 on the keyboard goes through them, and held down it opens the row). While there are vines it has the fence too, with what one costs,
     // and the Weedkiller from the pantry, which both go on a root. From chapter 10 it has the next greenhouse, and one to draw
 
     const buildsLeft = () => [...PLACED.filter((id) => R.spare(state, id) > 0), ...(canFence() ? [FENCE] : []), ...(canSpray() ? [SPRAY] : []), ...(canBuildHouse() ? [HOUSE] : []), ...(canDraft() ? [CUSTOM] : [])];
