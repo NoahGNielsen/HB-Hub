@@ -5,8 +5,8 @@ gets built in which order, where it goes, and how we know a step is done.
 
 **Today (1 Jan 2027):** the game has grown past this plan, and is described in [features/games.md](../features/games.md). It has 10 chapters
 with Niels, drones, the DNA Lab, the market, contracts, goods, the vines, greenhouses with power, farms to buy, trading, chat and
-Free play, and it saves in `HBHub-FarmDevSaves` on the test sites. What comes after the last chapter (the ending, prestige, seasons and the
-leaderboard) isn't built. The prices have been through sims with bots (the last ones on 26 Dec 2026, see the table in §5), but not a playtest with
+Free play, and it saves in `HBHub-FarmDevSaves` on the test sites. It has a
+leaderboard too, since 1 Jan 2027. What comes after the last chapter (the ending, prestige and seasons) isn't built. The prices have been through sims with bots (the last ones on 26 Dec 2026, see the table in §5), but not a playtest with
 real players.
 Phones are left out on purpose. The rest of this file is the plan as it was, for why things are like they are.
 

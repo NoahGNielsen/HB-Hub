@@ -7539,7 +7539,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   --farm-first: clamp(72px, 12dvh, 104px);
   --farm-site: 60px; /* the site's top bar, which is over the start screen */
   --farm-logo: 252px;
-  --farm-words: 4; /* how many there are after the first one */
+  --farm-words: 5; /* how many there are after the first one: Leaderboard is only on the start screen, and Save only while playing */
   width: 100%;
   max-width: none;
   height: 100%;
@@ -7562,7 +7562,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-post:modal {
   --farm-site: 0px;
   --farm-logo: 190px;
-  --farm-words: 5; /* Save too */
 }
 
 .farm-post::backdrop {
