@@ -91,7 +91,7 @@ const HBHUB_FARM_BERRY_AWAY_MS = 300000;
 // speed: how much more the crop grows each ms, where a wet crop grows by 2 and a dry one by 1 (so 1 is 50% faster when wet).
 // wet: the tile stays wet. more: how many more crops the harvest gives. tasty: they sell for TASTY_BONUS more.
 // again: after the crop's last harvest it grows back once, so this one waits for the last harvest. The id is also the name
-// of its icon in icons.svg, and its colour on the farm is in farmScene.js (FERTILISER).
+// of its icon in icons.svg, and its colour on the farm is in farmScene.js (SACK and FERTILISER).
 // needs: the upgrade (HBHUB_FARM_SHOP) that opens it instead, as it isn't in the tree itself.
 // HBHUB_FARM_PURGE is another sort: it's never put on a tile to work there, by hand or in the drone plan. The Fertilizer
 // Drones spread it on sick tiles by themselves, before anything else, and it kills all that grows on the tile and the 8

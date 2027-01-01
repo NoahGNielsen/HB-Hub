@@ -4,7 +4,7 @@
 // window.hbHubFarmScene(canvas, R, CONFIG, guest) gives back (R is the rules). guest is only there for one of the other farms, when the player visits it
 // (farmVisit.js, which has what's in it: see LOOKS there): that farm's colours and what stands on it, with its farmer instead of Niels. The farms behind the start screen are guests too
 // (FARMS in farmTitle.js), and their own android (guest.robot) works there instead of the player's (guest.works). Each farm shown has a scene of its own:
-//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, still, bars, plan, draft, covered, talks, ratio, plain}
+//   draw(s, now, options)          draws the game s as it is at that time. options: {hover, area, square, house, point, tool, fed, still, bars, plan, draft, covered, talks, ratio, plain}
 //     The drones (s.drones) fly to the tile each one is going to work on, sink down over it while they work, and bits fly
 //     when the job is done, or to the charger they're at (see "The drones"). A crow (s.crow) pecks at its crop and flies in and away,
 //     with a few more circling over it (see "The crows"), and at night a mole (s.mole) digs under one (see "The moles") and fireflies show the way to it and to a
@@ -16,7 +16,7 @@
 //     house: where a greenhouse is about to be put down, {at: its first tile, shape: a custom one's (see "Greenhouses" in farmRules.js) or null, isOk: whether it can stand there,
 //       bad: the tiles with something in the way of a custom one, moves: the number of the one that's being moved or changed, or -1}, or null. at is -1 when nothing is left of the one that's being changed
 //     point: a tile with an arrow over it
-//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine or fertiliser). still: nothing moves by itself
+//     tool: what the android holds (hand, can, shovel, weeder, sprinkler, giantSprinkler, scarecrow, panel, turbine or fertiliser). fed: which fertilizer that is. still: nothing moves by itself
 //     bars: whether growing crops have their bar
 //     ratio: how many of the canvas's pixels there are to a CSS pixel. plain: without the grass, the glow, the rain and other things that are only there to look at
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
@@ -48,7 +48,7 @@
 //   middleTile(s)                  the tile in the middle of the open part of the picture, which the keys work on while the player marks tiles
 //   distance(tile), canReach(tile) how many tiles away the middle of that tile is, and whether it's close enough to work on
 //                                  (further with Long Arms in the game drawn last). It's the same at every zoom
-//   face(tile), work(tool)         turns it towards the tile, and a swing with that tool. It shows its back after walking up
+//   face(tile), work(tool, fed)    turns it towards the tile, and a swing with that tool (fed: which fertilizer, with that one). It shows its back after walking up
 //                                  the screen, until it walks another way or works on a tile further down
 //   float(tile, text, isGolden, coins, wait)  a text flying up from a tile, with the coins it gave under it when there are any. wait: that many ms from now
 //   cropOn(s, tile, now)           what the ripe crop there looks like, asked before it's harvested, for
@@ -181,7 +181,10 @@
         crisps: ['#f2c94c', '#d9542b'], soup: ['#e98a3a', '#8794a4'], pie: ['#e0a04c', '#a5652a'], jam: ['#d3263c', '#f1ece0'], cake: ['#f7d9d3', '#d99a52'],
         rope: ['#e6c892', '#a3743a'], weedkiller: ['#e8efe6', '#d9542b'],
     };
-    const FERTILISER = { // each one's grains on the soil, the same colour as on its sack in icons.svg
+    const SACK = { // the band around each fertilizer's sack in the android's hand, the same colour as on its sack in icons.svg
+        waterGel: '#5fa8d6', quickGrow: '#3f9138', flavourFeed: '#d93a64', boneMeal: '#9b6a3e', rootBooster: '#8358bd', purge: '#e3d33b',
+    };
+    const FERTILISER = { // and its grains on the soil, most of them lighter so they can be seen there
         waterGel: '#5fa8d6', quickGrow: '#8fdc6e', flavourFeed: '#ee4f77', boneMeal: '#f1f4f8', rootBooster: '#b48ae6', purge: '#e3d33b',
     };
     const DRONE = { // each kind's body (when it isn't painted: CONFIG.droneSkins) and what hangs under it, the same colours as its icon in icons.svg
@@ -3356,6 +3359,7 @@
      *   hat, hatLook        the hat's id and it in CONFIG.androidHats, or null for its straw hat
      *   light               whether its light in the dark is on. Only the lamp on its antenna shows it here
      *   step, bob           how far the feet are apart and the body is up. held, swing: the tool in its hand and how far it's swung, 0 to 1
+     *   fed                 which fertilizer is in the sack, when that's the tool
      *   turn                which way the tool points: 0 is down, -Math.PI / 2 to the front and -Math.PI up. Without it, it goes along with the arm
      *   lit                 whether its lamps are on. still, now
      *   isToolOnly          only the arm with the tool again, over what was drawn in front of it
@@ -3377,6 +3381,7 @@
         let hat = null; // one of HATS, or null for the straw hat, and the colours it has
         let hatLook = null;
         let isLeft = false;
+        let fed = null; // the fertilizer in the sack it holds
 
         /** What it holds, with the hand at 0, 0 and the tool hanging or pointing down from there. */
         function drawTool(tool) {
@@ -3451,7 +3456,7 @@
                 p.box(COLOURS.trunk, -6, -14, 12, 3.4, 1.5);
             } else if (tool === 'fertiliser') { // a small sack
                 p.box(COLOURS.metal, -6, 1, 12, 15, 3);
-                p.box(COLOURS.leaf, -6, 6, 12, 5, 0);
+                p.box(SACK[fed] ?? COLOURS.leaf, -6, 6, 12, 5, 0);
             }
         }
 
@@ -3621,6 +3626,7 @@
             hat = HATS[pose.hat] ?? null;
             hatLook = pose.hatLook;
             isLeft = pose.isLeft;
+            fed = pose.fed;
             if (pose.isToolOnly) {
                 ctx.translate(0, -pose.bob);
                 if (pose.away) drawToolArm(9.5, pose.step, pose.held, pose.swing, pose.turn, look.body);
@@ -3973,7 +3979,7 @@
         const speed = { x: 0, y: 0, zoom: 0 }; // how fast the camera's x, y and 1 / scale change now, a ms
         let drag = null; // while the picture is dragged: {x, y, path}, where the camera would be without an edge to stop at, and where it was lately: [time, x, y] each
         let isStill = false; // nothing glides (the Effects setting)
-        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, workAt: -Infinity, aim: [0, 0], isOnIt: false, from: [0, 0, 0], isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
+        const android = { x: 0, y: 0, goX: 0, goY: 0, left: false, away: false, tool: null, fed: null, workAt: -Infinity, aim: [0, 0], isOnIt: false, from: [0, 0, 0], isBack: null }; // goX, goY: see steer(). away: its back is to the camera. isBack: which way the sickle goes, null for the first cut (see sickleSwing())
         let floats = []; // {x, y, text, colour, coins, born}, born null until it's drawn the first time
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same, and {turn, spin} when it's a leaf
         let drawn = 0;
@@ -6911,7 +6917,7 @@
         // ----- The android
 
         /** isToolOnly: only its arm with the tool, which is on top of the tile in front of it that it turns over. */
-        function drawAndroid(s, now, { still, tool }, isToolOnly = false) {
+        function drawAndroid(s, now, { still, tool, fed }, isToolOnly = false) {
             let { x, y } = android;
             const hasSteps = !still && isWalking();
             const boots = R.wears(s, 'boots');
@@ -6938,7 +6944,7 @@
                 if (!isPlain() && !isToolOnly) drawTrail(now);
             }
             paintAndroid({
-                still, now, step, bob, held, swing, turn: hoeTurn(points), isToolOnly, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
+                still, now, step, bob, held, fed: working < 1 ? android.fed : fed, swing, turn: hoeTurn(points), isToolOnly, lit: still || now % 1600 < 1100, away: android.away, isLeft: android.left,
                 skin: guest?.works ? guest.robot : CONFIG.androidSkins[s.skin], hat: s.hat, hatLook: CONFIG.androidHats[s.hat], light: R.wears(s, 'light'), boots, backpack: R.wears(s, 'backpack'),
             });
             ctx.restore();
@@ -7258,7 +7264,8 @@
             if (tile !== standsOn() && y > android.y + TILE_H / 4) android.away = false;
         }
 
-        function work(tool) {
+        /** fed: which fertilizer it puts down, when that's the tool. That's the sack it holds until the arm is down, also when it was the last of it. */
+        function work(tool, fed = null) {
             if (tool === 'sickle') {
                 const since = android.tool === 'sickle' ? drawn - android.workAt : Infinity;
                 if (since < STROKE_MS) return; // the same stroke takes this one along
@@ -7270,6 +7277,7 @@
                 android.from = isGoing ? swingOf(drawn) : SWINGS[tool].at(-1).slice(1); // in the middle of the last one, the arm goes on from where it is
             }
             android.tool = tool;
+            android.fed = fed;
             android.workAt = drawn;
         }
 
@@ -9028,7 +9036,7 @@
             }
         }
 
-        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', still = false, bars = true, plan = null, draft = false, covered = false, talks = false, ratio = hbHubEffects.canvasRatio(), plain = hbHubEffects.level === 'maxPerformance' } = {}) {
+        function draw(s, now, { hover = -1, area = [], square = -1, house = null, point = -1, tool = 'hand', fed = null, still = false, bars = true, plan = null, draft = false, covered = false, talks = false, ratio = hbHubEffects.canvasRatio(), plain = hbHubEffects.level === 'maxPerformance' } = {}) {
             isPlainNow = plain;
             isMarking = plan !== null || draft;
             const width = Math.round(view.width * ratio);
@@ -9114,7 +9122,7 @@
             drawDocks(s, now, still); // over the shadows, as a drone in line hangs over the cabinets
 
             // What stands on the soil, from the back to the front, with the android in between
-            const how = { still, bars, tool, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
+            const how = { still, bars, tool, fed, giants: R.giants(s), giantParts: {} }; // giantParts: giantPart() for each giant, by its top left tile
             const howUnder = { ...how, still: true, bars: false }; // for what's under a vine
             giantsSeen = how.giants;
             const crow = watchCrows(s, now, still);

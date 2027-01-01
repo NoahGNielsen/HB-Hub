@@ -717,7 +717,7 @@
         } else if (withTool === 'fertiliser') {
             const result = act('f', tile, fertiliser);
             if (result) {
-                scene.work('fertiliser');
+                scene.work('fertiliser', fertiliser);
                 scene.burst(tile, result.sick ? 'sick' : 'fertiliser', fertiliser);
                 if (!state.fertilisers[fertiliser]) {
                     tool = 'hand';
@@ -8988,7 +8988,7 @@
             const plan = isPlanning ? { area: planArea(), what: layer, value: brushValue(planDrag?.isErasing) } : null;
             const looks = { still, bars: settings.bars, ratio: sharpness(), plain: isPlain() };
             if (visit) visit.draw(state, now, { ...looks, area: visit.pick === 'avoid' ? [] : visit.tilesOf(Number(visit.pick)), covered: isCovered, talks: time < visit.talksUntil });
-            else scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, ...looks, plan, draft: isDrafting, covered: isCovered, talks: talk !== null && !talkBox.hidden });
+            else scene.draw(state, now, { hover: tile, area: areaOf(tile), square: squareAt(tile), house: ghostAt(tile), point: step.tile ?? -1, tool, fed: fertiliser, ...looks, plan, draft: isDrafting, covered: isCovered, talks: talk !== null && !talkBox.hidden });
         }
         if (time - rendered > RENDER_MS) {
             rendered = time;
