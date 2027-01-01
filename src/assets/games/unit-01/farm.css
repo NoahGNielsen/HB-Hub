@@ -145,6 +145,20 @@
   grid-template: "top top top" auto "left clear right" minmax(0, 1fr) "left dock right" auto / auto minmax(0, 1fr) auto;
   gap: var(--farm-gap);
   pointer-events: none;
+  /* It's all boards of the same dark wood, as the posts of the menu: what's in them is set by these, so a new panel gets it too */
+  --text: #fff1d6;
+  --secondary: #3f2b1c;
+  --background: #26180e; /* the bars, and the buttons that aren't orange */
+  --farm-board-edge: #2a1a0f;
+  --farm-board-rim: #7d593a;
+  --farm-grain: linear-gradient(rgba(255, 226, 180, 0.16), transparent 3px), repeating-linear-gradient(178.6deg, transparent 0 7px, rgba(24, 12, 4, 0.16) 8px 9px, transparent 10px 15px, rgba(255, 220, 170, 0.05) 16px 18px, transparent 19px 23px);
+  --farm-panel: var(--farm-grain), linear-gradient(#583e2a, #432d1d);
+  --farm-panel-hover: var(--farm-grain), linear-gradient(#73523a, #5a3e29);
+}
+
+/* Each board has a dark edge and a shadow on the grass */
+.farm-hud :is(.farm-coins, .farm-goal, .farm-vines, .farm-weather, .farm-menu, .farm-zoom, .farm-buffs, .farm-note, .farm-status, .farm-plan-hint, .farm-belt-empty, .farm-stick, .farm-fps) {
+  box-shadow: inset 0 0 0 1.5px var(--farm-board-edge), 0 3px 0 rgba(0, 0, 0, 0.28);
 }
 
 .farm-hud :is(button, .farm-goal, .farm-vines, .farm-talk, .farm-belt, .farm-picks-scroll, .farm-plan-hint, .farm-stick, .farm-zoom) {
@@ -184,18 +198,18 @@
   height: 1.15em;
 }
 
-/* A price with the coin icon instead of the word (writeCoins() in farm.js) */
-.farm-price,
-.farm-item-about .farm-price {
+/* A price with the coin icon instead of the word (showCoins() in farm.js). It's the same everywhere, whatever size a window gives its own icons and <span>s */
+.casino.farm .farm-price.farm-price {
   display: inline;
   position: relative; /* for the word that's only for screen readers */
   white-space: nowrap;
 }
 
-.farm-price .farm-icon {
+.casino.farm .farm-price.farm-price > .farm-icon {
   width: 1.15em;
   height: 1.15em;
-  margin-right: 0.25em;
+  margin: 0 0.25em 0 0;
+  position: static;
   display: inline-block;
   vertical-align: -0.22em;
 }
@@ -330,16 +344,18 @@
 }
 
 /* The two sides: the Shop, Progress and the DNA Lab on the left, one for each place and what's opened later on the right, both halfway down,
-   and for the game itself (Chat, Stats, and Menu on touch screens) in the bottom left corner. Each is one panel with a thin line between
-   its buttons, and scrolls when it doesn't fit. More of the farm shows through them, and the zoom buttons, than the rest */
+   and for the game itself (Chat, Stats, and Menu on touch screens) in the bottom left corner. Each is a wooden sign with a plank for each of
+   its buttons, and scrolls when it doesn't fit */
 .farm-menus {
   display: contents;
 }
 
 .farm-menu,
-.farm-zoom,
+.farm-zoom {
+  --farm-line: 1px solid var(--farm-board-edge);
+}
+
 .farm-post-book {
-  --farm-line: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
   --farm-panel: color-mix(in srgb, var(--secondary) 65%, transparent);
 }
 
@@ -408,6 +424,7 @@
 
 .farm-tile + .farm-tile {
   border-top: var(--farm-line);
+  box-shadow: inset 0 1px rgba(255, 226, 180, 0.13); /* the light on the plank's top edge */
 }
 
 /* Menu, which Escape opens where there's a keyboard */
@@ -500,6 +517,7 @@
 
 .farm-zoom-btn + .farm-zoom-btn {
   border-top: var(--farm-line);
+  box-shadow: inset 0 1px rgba(255, 226, 180, 0.13);
 }
 
 /* Beside each other when there's less height, so there's more room for the buttons over them */
@@ -935,7 +953,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  border: 2px solid transparent;
+  border: 2px solid var(--farm-board-rim);
   border-radius: 12px;
   background: var(--farm-panel);
   color: var(--text);
@@ -1184,16 +1202,6 @@
   text-overflow: ellipsis;
 }
 
-/* "Nothing selected" is on two lines, as it says nothing when it's cut off. The picture makes room for them */
-.farm-held.is-nothing .farm-held-now {
-  white-space: normal;
-}
-
-.farm-dock .farm-held.is-nothing .farm-icon {
-  width: calc(var(--farm-slot) - 36px);
-  height: calc(var(--farm-slot) - 36px);
-}
-
 /* The Omni-tool and Build, which open a row with the seeds and the fertilizer, or what to build, with an arrow in the corner that turns over while it's open */
 .farm-held-arrow {
   width: 10px;
@@ -1237,13 +1245,21 @@
   background: color-mix(in srgb, var(--text) 8%, var(--background));
 }
 
-/* On the farm they're see-through like the rest there */
+/* On the farm they're of wood like the rest there, each in a frame that's a bit lighter */
 .farm-hud :is(.farm-tool, .farm-fertiliser) {
+  border-color: var(--farm-board-rim);
   background: var(--farm-panel);
 }
 
 .farm-hud :is(.farm-tool, .farm-fertiliser, .farm-tile):hover {
   background: var(--farm-panel-hover);
+}
+
+/* The chosen one is lit up */
+.farm-hud :is(.farm-tool[aria-pressed="true"], .farm-held.is-used, .farm-fertiliser[aria-pressed="true"]),
+.farm-pick[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--farm-grain), linear-gradient(#8a5a33, #67401f);
 }
 
 .farm-tool[aria-pressed="true"],
@@ -1538,7 +1554,7 @@
   animation: none !important;
 }
 
-/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, Your drones, the android, Farms, Stats, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
+/* The look for the game's popups, that only the Shop, Progress, the DNA Lab, the Collection Book, the Silo, the Barn, the Market, Goods, Power, Contracts, Drones, the android, Farms, Stats, Settings and the save slots have so far (the others still have the one under it): one dark panel like the ones
    on top of the farm, but not see-through, as their text would be behind its own, and as wide as there's room for. The dialog itself is only the frame, so the awning can stick out on
    both sides, and a click on it is outside, which closes it */
 .farm-window {
@@ -5871,7 +5887,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
     linear-gradient(90deg, #5d281b 2px, transparent 0) 0 0 / 44px 36px,
     linear-gradient(90deg, #5d281b 2px, transparent 0) 22px 18px / 44px 36px,
     #8a4430;
-  background-clip: padding-box;
+  background-clip:;
 }
 
 /* The upright joints of every other row are only in that row */
@@ -7390,12 +7406,35 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 /* The road */
 .farm-contracts .farm-window-foot {
   --text: #f4f6f8;
-  padding-block: 18px 14px;
-  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 72px; /* as high with the button as without it */
+  box-sizing: border-box;
+  padding-block: 14px 10px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   border-top: 4px solid #aab4bd;
   background: linear-gradient(transparent 5px, #f3c53c 0 8px, transparent 0), var(--farm-road);
   color: var(--text);
   font-size: 0.85rem;
+}
+
+/* New contracts, between what came of them and the silo. While it has to wait it's only the time, in the road's own colour */
+.farm-contracts .farm-window-foot .casino-btn {
+  min-height: 44px;
+  border: none;
+  background: var(--farm-paper);
+  color: var(--farm-ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.farm-contracts .farm-window-foot .casino-btn:hover:enabled {
+  background: #fff;
+}
+
+.farm-contracts .farm-window-foot .casino-btn:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  opacity: 1;
 }
 
 .farm-stores {
@@ -7420,6 +7459,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-window.farm-contracts button:focus-visible {
   outline-color: var(--farm-ink);
+}
+
+.farm-window.farm-contracts .farm-window-foot button:focus-visible {
+  outline-color: var(--farm-paper);
 }
 
 /* The other popups. The padding is on the inside, so a click on the dialog itself is always outside it, which closes it. */
@@ -8487,6 +8530,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 
   .farm-contracts .farm-window-foot {
+    min-height: 66px;
     padding-block: 12px 6px;
   }
 
@@ -8818,7 +8862,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
   .farm-contracts .farm-window-foot {
     padding-top: 16px;
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
   }
 
   .farm-market .farm-window-body {
@@ -9529,18 +9573,22 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* Your drones: like choosing a character in a game. The chosen one flies over a tile of the farm, with how it's doing on the left and its upgrades and paint on
-   the right, and all of them are squares under it, a group for each kind. It's the farm's own dark green, as the panels on top of the farm */
+/* Drones: like choosing a character in a game. The chosen one flies over a tile of the farm, with how it's doing on the left and its upgrades and paint on
+   the right, and all of them are squares under it, a group for each kind. It's all in their hangar: a round steel roof with a lamp in it, walls of ribbed steel,
+   and a concrete floor with a landing pad under the big one. The others stand in their bays under it, behind a line of hazard stripes */
 .farm-fleet {
-  --farm-dark: #0c1f15;
+  --farm-roof: var(--farm-awning-height, 54px);
+  --farm-dark: #131c24;
+  --farm-steel: #26353f;
   --farm-cream: #fff6dc;
   --farm-glow: #ff8a3d; /* the chosen one */
   --farm-low: #ffb14a;
   --farm-live: #ffd84a; /* charging, as the lamps on the farm */
   --text: #f3f7ea;
-  --secondary: #143222;
+  --secondary: var(--farm-steel);
   --background: var(--farm-dark); /* the bars */
   --farm-growth: #8fdc6e;
+  --farm-hazard: repeating-linear-gradient(135deg, #f2c230 0 11px, var(--farm-dark) 11px 22px);
   min-height: var(--farm-window-most); /* so the squares stay where they are, whichever is chosen */
   font-variant-numeric: tabular-nums;
 }
@@ -9549,9 +9597,46 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   display: none;
 }
 
+/* Less of the roof when there's little height */
+@media (max-height: 700px) {
+  .farm-fleet {
+    --farm-roof: 30px;
+  }
+}
+
+/* The roof, rounded, with a rib for every other 26 pixels, and the beam under it */
+.farm-hangar-roof {
+  height: var(--farm-roof);
+  margin: 0 calc(-1 * var(--farm-awning-out));
+  position: relative;
+  z-index: 1;
+  flex: none;
+  border-radius: 50% 50% 0 0 / calc(100% - 16px) calc(100% - 16px) 0 0;
+  background:
+    linear-gradient(transparent calc(100% - 12px), #5d6f7d 0 calc(100% - 10px), #33434f 0),
+    linear-gradient(rgba(255, 255, 255, 0.35), transparent 55%),
+    repeating-linear-gradient(90deg, #8799a7 0 13px, #5c6e7c 13px 15px, transparent 15px 26px) 50% 0,
+    #708391;
+}
+
+/* The lamp, in the middle of it, right over the big one */
+.farm-hangar-roof::after {
+  content: "";
+  width: 96px;
+  height: 16px;
+  position: absolute;
+  top: calc(100% - 2px);
+  left: calc(50% - 48px);
+  border-radius: 48px 48px 4px 4px / 14px 14px 4px 4px;
+  background: linear-gradient(#3d4d59 calc(100% - 5px), #ffe9a8 0);
+  box-shadow: 0 4px 14px rgba(255, 226, 140, 0.55);
+}
+
 .farm-fleet .farm-window-body {
-  border-radius: 16px;
-  background: radial-gradient(420px 300px at 50% 40%, #438a3c, transparent), linear-gradient(#1c4a2e, #0f2a1c);
+  background:
+    radial-gradient(340px 470px at 50% 0, rgba(255, 232, 160, 0.34), transparent),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.055) 0 2px, transparent 2px 12px, rgba(0, 0, 0, 0.13) 12px 16px, transparent 16px 20px) 50% 0,
+    linear-gradient(#2c3d49, #22303a);
 }
 
 .farm-fleet .farm-window-head {
@@ -9577,8 +9662,10 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-fleet-stage {
+  --floor: 118px; /* how much of it the concrete is */
   min-height: 356px;
   padding: 0 24px;
+  background: linear-gradient(transparent calc(100% - var(--floor)), #17222b 0 calc(100% - var(--floor) + 5px), #56646f 0 calc(100% - var(--floor) + 7px), #45535e 0, #3a4751);
   display: grid;
   flex: 1;
   grid-template-columns: 270px minmax(0, 1fr) 340px;
@@ -9586,10 +9673,21 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   gap: 12px;
 }
 
-/* How it's doing */
+/* How it's doing, on a screen on the wall. The paint is on a board like it */
+.farm-fleet-about,
+.farm-fleet-paints {
+  border: 1px solid #4a5b68;
+  border-radius: 8px;
+  background: #1a252e;
+}
+
+.farm-fleet-about {
+  padding: 14px 16px;
+}
+
 .farm-fleet-about h3 {
   color: var(--farm-cream);
-  font-size: 1.95rem;
+  font-size: 1.7rem;
   font-weight: 900;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -9654,10 +9752,24 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-weight: 700;
 }
 
-/* The big one, over its tile. The tile is what its kind works on */
+/* The big one, over its tile, which is on the landing pad. The tile is what its kind works on */
 .farm-fleet-hero {
   height: 330px;
   position: relative;
+}
+
+.farm-fleet-hero::before {
+  content: "";
+  width: min(100%, 306px);
+  height: 138px;
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  box-sizing: border-box;
+  translate: -50%;
+  border: 6px solid #f2c230;
+  border-radius: 50%;
+  background: #33404a;
 }
 
 .farm-fleet-hero > * {
@@ -9762,8 +9874,9 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   grid-template-columns: 32px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  border-radius: 12px;
-  background: rgba(12, 31, 21, 0.62);
+  border: 1px solid #4a5b68;
+  border-radius: 8px;
+  background: #1a252e;
 }
 
 .farm-fleet-upgrade .farm-icon {
@@ -9807,10 +9920,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   line-height: 1.15;
 }
 
-.farm-fleet-upgrade .casino-btn small {
-  font-size: 0.72rem;
-}
-
 .farm-fleet-upgrade .casino-btn[hidden] {
   display: none;
 }
@@ -9840,6 +9949,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 .farm-fleet-paints {
   display: grid;
+  padding: 4px 2px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
@@ -9943,9 +10053,9 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 
 /* All of them */
 .farm-fleet-all {
-  padding: 8px 24px 12px;
+  padding: 17px 24px 12px;
   flex: none;
-  background: rgba(12, 31, 21, 0.62);
+  background: var(--farm-hazard) 0 0 / 100% 9px no-repeat, #1d2933;
 }
 
 .farm-fleet-bar {
@@ -9985,15 +10095,15 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   position: relative;
   display: block;
   border: none;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.11);
+  border-radius: 5px;
+  background: #3b4b57;
   color: var(--text);
   font: inherit;
   cursor: var(--farm-point);
 }
 
 .farm-fleet-one:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: #516472;
 }
 
 .farm-fleet-one .farm-icon {
@@ -10021,7 +10131,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   inset: auto 4px 3px;
   overflow: hidden;
   border-radius: 3px;
-  background: rgba(12, 31, 21, 0.8);
+  background: var(--farm-dark);
 }
 
 .farm-fleet-charge > i {

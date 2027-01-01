@@ -13,7 +13,7 @@
 // asks how many there are (farmTrade=1 on nav:poll, navUpdates.js), for the number on Trade.
 //
 // farm.js has the game, so this asks it with events on document:
-// - farm:stock fills in detail.stock: {coins, truck, items: [{item, list, name, icon, worth, has, canGet}], room: {silo, pantry, barn}}, or leaves
+// - farm:stock fills in detail.stock: {coins, truck, items: [{item, list, name, many (the name for more than one), icon, worth, has, canGet}], room: {silo, pantry, barn}}, or leaves
 //   it null while the farm isn't loaded. item is as in trade.php ("silo.corn"). truck is null when they have it, and else {why: what to tell them,
 //   canOpen: whether they have Progress yet}
 // - farm:truck opens Progress at the Truck
@@ -67,6 +67,13 @@
         return svg;
     }
 
+    /** A price as the game writes them (showCoins() in farm.js): the coin icon and the number, and "coins" for screen readers. */
+    function price(count) {
+        const box = make('span', '', 'farm-price');
+        box.append(icon('coin'), number(count), make('span', count === 1 ? ' coin' : ' coins', 'games-visually-hidden'));
+        return box;
+    }
+
     let goodUntil = 0; // when the message goes away by itself. Only one that says it went well does
 
     function tell(words, isGood = false) {
@@ -99,7 +106,7 @@
         if (locked) return `You haven't unlocked ${nameOf(locked)} yet.`;
         for (const [item, count] of Object.entries(offer.wants)) {
             const { has } = things.get(item);
-            if (has < count) return `You need ${number(count - has)} more ${nameOf(item)}.`;
+            if (has < count) return `You need ${number(count - has)} more ${nameOf(item, count - has)}.`;
         }
         if (offer.coins > stock.coins) return `You need ${plural(offer.coins - stock.coins, 'more coin')}.`;
         const room = { ...stock.room };
@@ -109,7 +116,7 @@
         return full ? `There's no room for it in your ${full}.` : '';
     }
 
-    const nameOf = (item) => (things.get(item)?.name ?? item).toLowerCase();
+    const nameOf = (item, count = 2) => ((count === 1 ? things.get(item)?.name : things.get(item)?.many) ?? item).toLowerCase();
 
     // ----- The offers
 
@@ -163,10 +170,14 @@
             const row = make('li');
             const thing = things.get(item);
             if (thing) row.append(icon(thing.icon));
-            row.append(make('span', `${number(count)} ${thing?.name ?? item}`));
+            row.append(make('span', `${number(count)} ${(count === 1 ? thing?.name : thing?.many) ?? item}`));
             rows.append(row);
         }
-        if (coins > 0) rows.append(make('li', plural(coins, 'coin'), 'farm-trade-coins'));
+        if (coins > 0) {
+            const row = make('li', '', 'farm-trade-coins');
+            row.append(price(coins));
+            rows.append(row);
+        }
         box.append(make('h3', title), rows);
         return box;
     }
@@ -320,7 +331,7 @@
             if (item in draft[side] || item in draft[other] || !(side === 'gives' ? has > 0 : canGet)) continue;
             const label = GROUPS[from];
             if (!groups.has(label)) groups.set(label, Object.assign(document.createElement('optgroup'), { label }));
-            groups.get(label).append(new Option(`${name} (${side === 'gives' ? `you have ${number(has)}` : `worth ${number(worth)}`})`, item));
+            groups.get(label).append(new Option(`${name} (${side === 'gives' ? `you have ${number(has)}` : `worth ${plural(worth, 'coin')}`})`, item));
         }
         const isFull = Object.keys(draft[side]).length >= Number(form.dataset.kinds);
         const hint = isFull ? 'That\'s all there\'s room for' : groups.size ? 'Add something…' : 'You have nothing to trade yet';
@@ -332,7 +343,9 @@
         const thing = things.get(item);
         const row = make('li', '', 'farm-trade-row');
         const words = make('span', thing.name, 'farm-trade-thing');
-        words.append(make('small', side === 'gives' ? `${number(thing.worth)} each, you have ${number(thing.has)}` : `${number(thing.worth)} each`));
+        const each = make('small');
+        each.append(price(thing.worth), side === 'gives' ? ` each, you have ${number(thing.has)}` : ' each');
+        words.append(each);
         const input = make('input', '', 'casino-input');
         input.type = 'number';
         input.min = 1;
@@ -369,8 +382,8 @@
     /** What each side is worth, and the coins that make them the same. */
     function renderSums() {
         const [gives, wants] = [worthOf(draft.gives), worthOf(draft.wants)];
-        find('worth-gives').textContent = gives ? `Worth ${number(gives)}` : '';
-        find('worth-wants').textContent = wants ? `Worth ${number(wants)}` : '';
+        find('worth-gives').replaceChildren(...(gives ? ['Worth ', price(gives)] : []));
+        find('worth-wants').replaceChildren(...(wants ? ['Worth ', price(wants)] : []));
         const isEmpty = gives + wants === 0;
         const isShort = wants - gives > stock.coins;
         let words = 'Choose what to trade, and the coins are worked out for you.';

@@ -15,7 +15,7 @@
 // assets/php/games/farm/farm.php) and data-icons where its icons are, farmRules.js has the rules, farmScene.js draws the
 // farm on data-farm-canvas (with the drones and the plan for them), farmVisit.js has what the other farms look like when the player visits one, and farm.js does the rest: the tools (data-farm-tool), the seeds, the fertilizer,
 // the weather, the goal, Niels' talks (the story, data-farm-talk), the tips for someone new, the saving, the messages (the site's .toast) and the popups (Shop, Progress, DNA Lab, Collection Book, Silo, Barn, Goods, Power,
-// Your drones, Market, Contracts, Farms, Stats, Settings, Save and Load, and Playing somewhere else).
+// Drones, Market, Contracts, Farms, Stats, Settings, Save and Load, and Playing somewhere else).
 //
 // The game starts at the start screen, which is the menu Escape opens (data-farm-menu) with another farm behind it, where its own android is at work (farmTitle.js), and nothing else on top (is-at-start). With #play in the
 // address it goes straight to the farm, as after a save slot was loaded. The slots' JSON is slots.php, next to this file, and the Global Collection's collection.php.
@@ -886,13 +886,14 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Your drones: the chosen one is big in the middle, over a tile of the farm, with how it's doing on one side and its upgrades and paint on the other. All
+        <!-- Drones: the chosen one is big in the middle, over a tile of the farm, with how it's doing on one side and its upgrades and paint on the other. All
              of them are squares under it, a group for each kind. A colour is only tried on until it's paid for at the bottom, and selling asks there first (see
-             "Your drones" in farm.js and farm.css, and "One drone" in farmRules.js) -->
+             "Drones" in farm.js and farm.css, and "One drone" in farmRules.js) -->
         <dialog class="farm-window farm-fleet" data-farm-popup="drones" aria-labelledby="farm-drones-title">
+            <div class="farm-hangar-roof" aria-hidden="true"></div>
             <div class="farm-window-body">
                 <div class="farm-window-head">
-                    <h2 id="farm-drones-title">Your drones</h2>
+                    <h2 id="farm-drones-title">Drones</h2>
                     <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-drones-coins>0</span> <span class="games-visually-hidden" data-farm-drones-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -1131,7 +1132,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <div class="farm-neighbours-title">
-                        <h2 id="farm-buyout-title">Neighbours</h2>
+                        <h2 id="farm-buyout-title">Farms</h2>
                         <p data-farm-buyout-count></p>
                     </div>
                     <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-buyout-coins>0</span> <span class="games-visually-hidden" data-farm-buyout-coins-unit>coins</span></p>

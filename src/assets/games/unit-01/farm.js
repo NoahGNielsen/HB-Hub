@@ -1,5 +1,5 @@
 // Growth out of hand (games/growth-out-of-hand/): the farming game's page. What the player does on the canvas, the tools, the seeds and the
-// fertilizer, and the popups: Progress, the Shop, the DNA Lab, the Collection Book, the Market (with a graph of each crop's price), Your drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the Power House (what the greenhouses run on), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
+// fertilizer, and the popups: Progress, the Shop, the DNA Lab, the Collection Book, the Market (with a graph of each crop's price), Drones, Contracts, Goods (the mill, the press, the kitchen and the pantry), the Power House (what the greenhouses run on), the silo (with what the Auto Trader sells) and the barn (and throwing things out of it). The rules are in farmRules.js and the drawing in farmScene.js, both loaded before this. The page gives
 // the game's numbers in data-config (hbHubFarmConfig() in assets/php/games/farm/farm.php), where its icons are in
 // data-icons, this tab's random id in data-tab, the player's number in data-user and which rules it has in data-rules.
 //
@@ -169,6 +169,8 @@
 
     const number = (value) => value.toLocaleString('en-US');
     const plural = (count, one) => `${number(count)} ${one}${count === 1 ? '' : 's'}`;
+    const COIN = '\u{1FA99}'; // where showCoins() puts the coin icon, right before a number
+    const inCoins = (count) => `${COIN}${number(count)}`; // "[the coin] 1,200"
     const lower = (text) => text[0].toLowerCase() + text.slice(1); // in the middle of a sentence
     const aOrAn = (name) => `${/^[AEIOU]/i.test(name) ? 'an' : 'a'} ${name}`;
 
@@ -192,6 +194,19 @@
     /** {crop, genes (null for a plain one), price} of that seed, or null when it's gone or not open. */
     const seedOf = (id) => R.seedOf(state, id);
     const wareName = (id) => (CROPS[id] ?? GOODS[id] ?? CONFIG.loose[id]).name; // a crop's, a good's or the fibre's, as contracts and recipes can ask for all of them
+
+    // Those that are called the same however many there are. The others, and a new crop, get their plural from its last letters
+    const UNCOUNTED = ['wheat', 'squash', 'corn', 'vanilla', ...Object.keys(GOODS).filter((id) => !['pie', 'cake'].includes(id)), ...Object.keys(CONFIG.loose)];
+
+    /** Its name for that many: "Pumpkin" or "Pumpkins". */
+    function manyName(id, count) {
+        const name = wareName(id);
+        if (count === 1 || UNCOUNTED.includes(id)) return name;
+        return /[^aeiou]y$/.test(name) ? `${name.slice(0, -1)}ies` : `${name}${/(o|sh|ch|s|x)$/.test(name) ? 'es' : 's'}`;
+    }
+
+    /** "1 pumpkin" or "140 pumpkins", in the middle of a sentence. */
+    const counted = (id, count) => `${number(count)} ${manyName(id, count).toLowerCase()}`;
 
     const strainIds = () => state.strains.map(({ id }) => id);
 
@@ -1011,8 +1026,7 @@
 
     /** Writes the text in that part of the page, when it's new. */
     function put(name, text) {
-        const part = find(name);
-        if (part.textContent !== text) part.textContent = text;
+        setText(find(name), text);
     }
 
     function renderView() {
@@ -1289,7 +1303,7 @@
     /** count: a short number for the corner, or ''. says: what the line over the row says after the name, as [text, class or ''] for each part. isHot: the hot crop. */
     function writePick(button, { name, count = '', says, isOn, isHot = false }) {
         button.setAttribute('aria-pressed', String(isOn));
-        button.setAttribute('aria-label', [name, ...says.map(([text]) => text)].join(', '));
+        button.setAttribute('aria-label', sayCoins([name, ...says.map(([text]) => text)].join(', ')));
         write(button, { 'farm-pick-hot': isHot ? '×2' : '', 'farm-pick-count': count, 'farm-pick-name': name });
         pickTips.set(button, [[name, 'farm-picks-name'], ...says]);
     }
@@ -1345,7 +1359,7 @@
                 tip.replaceChildren(...parts.flatMap(([text, className], n) => {
                     const span = document.createElement('span');
                     span.className = className;
-                    span.textContent = text;
+                    setText(span, text);
                     return n ? [', ', span] : [span];
                 }));
             }
@@ -1460,10 +1474,9 @@
         setPicture(handButton, isFed ? fertiliser : 'hand');
         const count = (isFed ? state.fertilisers[fertiliser] : state.seeds[seed]) ?? 0;
         const isNothing = !isFed && seed === null;
-        put('held', isFed ? FERTILISERS[fertiliser].name : isNothing ? NOTHING : seedName(seed));
+        put('held', isFed ? FERTILISERS[fertiliser].name : isNothing ? 'No seed' : seedName(seed));
         put('held-count', isNothing ? '' : `(${number(count)})`); // on its own, as only a long name is cut off
         handButton.classList.toggle('is-used', isFed); // no tool is, then
-        handButton.classList.toggle('is-nothing', isNothing);
     }
 
     // The Build tool: the sprinklers and the scarecrows (PLACED) bought in the Shop and not put down, as squares that choose
@@ -1503,9 +1516,9 @@
         find('build-empty').hidden = left.length > 0;
         find('builds').hidden = left.length === 0;
         const buildPrice = (id) => {
-            if (id === FENCE) return payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : plural(CONFIG.vineFenceCost, 'coin');
-            if (id === HOUSE) return plural(R.cost(state, HOUSE), 'coin');
-            return id === CUSTOM ? `From ${plural(R.customCost([[[0, 1]]]), 'coin')}` : `${number(buildCount(id))} left`;
+            if (id === FENCE) return payFor() === 'fibre' ? `${number(CONFIG.vineFenceFibre)} fibre` : inCoins(CONFIG.vineFenceCost);
+            if (id === HOUSE) return inCoins(R.cost(state, HOUSE));
+            return id === CUSTOM ? `From ${inCoins(R.customCost([[[0, 1]]]))}` : `${number(buildCount(id))} left`;
         };
         fillList(find('builds'), left, (id) => makePick(icon(aboutBuild(id).icon), () => setTool(id)), (button, id) => {
             button.dataset.farmHint = `build-${id}`;
@@ -1610,23 +1623,24 @@
     /** Fills in the <span>s of a button or a row: {class: text}. A part with no text is hidden. */
     function write(button, texts) {
         for (const span of button.querySelectorAll('span')) {
-            const text = texts[span.className];
-            if (span.textContent !== text) span.textContent = text;
+            if (span.closest('.farm-price')) continue; // what showCoins() made
+            const text = texts[span.className] ?? '';
+            setText(span, text);
             span.hidden = text === '';
         }
     }
 
-    const COIN = '\u{1FA99}'; // where writeCoins() puts the coin icon, right before a number
+    /** What it costs: the coin icon and the number, or "Free". */
+    const priceTag = (price) => (price ? inCoins(price) : 'Free');
 
-    /** What it costs, for writeCoins(): the coin icon and the number, or "Free". */
-    const priceTag = (price) => (price ? `${COIN}${number(price)}` : 'Free');
-
-    /** Writes words with prices in them: each COIN and its number become the icon and the number, and "coins" for screen readers. With no words the part is hidden. */
-    function writeCoins(part, words) {
-        part.hidden = words === '';
+    /**
+     * Writes words with prices in them: each COIN and its number become the icon and the number, and "coins" for screen readers. Every price on a
+     * button, a tag or a list is written like this. Only whole sentences (say(), toasts, what Niels says) have the word. put(), putIn() and write() do it by themselves.
+     */
+    function showCoins(part, words) {
         if ((part.dataset.shows ?? '') === words) return;
         part.dataset.shows = words;
-        part.replaceChildren(...words.split(new RegExp(`(${COIN}[\\d.,]+)`, 'u')).filter(Boolean).map((piece) => {
+        part.replaceChildren(...words.split(new RegExp(`(${COIN}\\d(?:[\\d.,]*\\d)?)`, 'u')).filter(Boolean).map((piece) => {
             if (!piece.startsWith(COIN)) return piece;
             const amount = piece.slice(COIN.length);
             const price = make('span', '', 'farm-price');
@@ -1637,6 +1651,21 @@
 
     /** What one of that crop sells for now, in thousandths of its usual price, with everything that counts. */
     const priceNow = (id, now) => R.marketPrice(state, id) * R.priceBonus(state, id, now) / 1000;
+    /** The same, and with no words the part is hidden. */
+    function writeCoins(part, words) {
+        part.hidden = words === '';
+        showCoins(part, words);
+    }
+
+    /** The same text where there can't be an icon, such as in an aria-label: "14 coins". */
+    const sayCoins = (words) => words.replace(new RegExp(`${COIN}(\\d(?:[\\d.,]*\\d)?)`, 'gu'), (_, amount) => `${amount} coin${amount === '1' ? '' : 's'}`);
+
+    /** Writes a text in that part, if it isn't there already. It can have prices in it (coins()). */
+    function setText(part, text) {
+        if (text.includes(COIN) || part.dataset.shows !== undefined) showCoins(part, text);
+        else if (part.textContent !== text) part.textContent = text;
+    }
+
 
     /** 'rising', 'falling' or 'steady': how the market's best price has moved since right before its last round. */
     function wayOf(id) {
@@ -1698,7 +1727,7 @@
         }
         return [
             `${seedName(id)}: ${price ? `${plural(price, 'coin')} a seed` : 'free seeds'}, ${ripeText(id)}${noWater ? '' : ' (slower when it is dry)'}`,
-            `sells for ${sellsFor(crop, clock())} right now`,
+            `sells for ${sellsFor(crop, clock())} coins right now`,
             ...traitsOf(crop).filter(({ icon: mark }) => mark !== 'markMany').map(({ says }) => says), // how many a harvest gives is in what it sells for
             grow >= LONG_MS ? 'good to plant before you leave' : '',
         ].filter(Boolean).join(', ') + '.';
@@ -1735,7 +1764,7 @@
                     ...(hot === crop ? [['hot ×2', 'farm-picks-hot']] : []),
                     [plural(state.seeds[id], 'seed'), ''],
                     [`ripe in ${duration(growTime(id))}${CROPS[crop].night ? ' of night' : ''}`, ''],
-                    [`sells for ${sellsFor(crop, now)} at ${priceText(crop, now)}`, `is-${wayOf(crop)}`],
+                    [`sells for ${sellsFor(crop, now, COIN)} at ${priceText(crop, now)}`, `is-${wayOf(crop)}`],
                 ],
                 isOn: tool !== 'fertiliser' && seed === id,
                 isHot: hot === crop,
@@ -2304,11 +2333,11 @@
     }
 
     const PLANT_BIG = 7.4; // how big the icons, 32 by 32, are in the scanner
-    const PLANT_WIDE = { squash: 0.68, vineBerry: 0.8, cabbage: 0.9, carrot: 0.9 }; // and how much of that those are that wouldn't fit in the ring
+    const PLANT_WIDE = { squash: 0.9, vineBerry: 0.9, cabbage: 0.9, carrot: 0.9 }; // and how much of that those are that wouldn't fit in the ring
     const PLANT_STEMS = ['wheat', 'corn', 'tomato', 'vanilla']; // those that stand on a stem, with the heap of soil in front of its end. The others lie on top of it
 
     /**
-     * Draws a crop in that <g>. Its icon is cut off at the edges, which shows when it's this big, so what's in it is put here instead, once the file is here.
+     * Draws a crop in that <g>. Its icon is as wide as its leaves (viewBox), so what's in it is put here instead, once the file is here, and every crop has the same ground.
      * The page has loaded it already, so that's at once (loadIconFile()).
      */
     async function drawPlant(plant, crop) {
@@ -2464,7 +2493,7 @@
     const giantsIn = (genes) => Math.round((genes.titan ?? 0) * GENES.titan.gives * (100 - R.strainRisk(genes)) / 100);
 
     /** What a strain's bars don't say. */
-    const strainText = (id, { crop }) => `${ripeText(id).replace('r', 'R')}, sells for ${sellsFor(crop, clock())} coins`;
+    const strainText = (id, { crop }) => `${ripeText(id).replace('r', 'R')}, sells for ${sellsFor(crop, clock(), COIN)}`;
 
     function research(id) {
         const result = act('research', id);
@@ -2591,7 +2620,7 @@
         button.hidden = !cost;
         put('lab-research-time', cost ? `Takes ${duration(R.researchMs(state, id))}, also while the game is closed` : '');
         if (!cost) return;
-        put('lab-research-go', `Research for ${number(cost.coins)}`);
+        put('lab-research-go', `Research for ${inCoins(cost.coins)}`);
         button.setAttribute('aria-label', `Research ${name} level ${level + 1} for ${plural(cost.coins, 'coin')}, takes ${duration(R.researchMs(state, id))}`);
         button.disabled = busy !== null || !canResearch(id);
         button.dataset.gene = id;
@@ -2758,11 +2787,11 @@
         put('lab-points', `${points} of ${plural(CONFIG.genePoints, 'point')} used`);
         drawStrand(find('lab-new-strand'), geneCells(genes));
         const price = R.strainPrice(draft.crop, genes);
-        put('lab-price', price ? plural(price, 'coin') : 'Free');
+        put('lab-price', priceTag(price));
         put('lab-time', points ? duration(R.makeMs(genes)) : '-');
         const trouble = draftTrouble();
         put('lab-trouble', trouble);
-        put('lab-make', points ? `Make strain for ${number(R.makeCost(genes))}` : 'Make strain');
+        put('lab-make', points ? `Make strain for ${inCoins(R.makeCost(genes))}` : 'Make strain');
         find('lab-make').disabled = trouble !== '';
     }
 
@@ -2936,6 +2965,9 @@
 
     /** Puts a drawing on the canvas, if it isn't there already. units: how wide the drawing is. draw(context) draws it, in those units. */
     function putDrawing(canvas, name, units, draw, isSmall = canvas.closest('.farm-sticker-row') !== null) {
+    /** Its viewBox, [left, top, width]: most are 0, 0 and 32 by 32, and a few are bigger, so nothing of them is cut off. */
+    const iconFrame = (name) => iconText.slice(iconText.indexOf(`<symbol id="${name}"`)).match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+
         const size = Math.round(units * SHARPNESS[isSmall && pagesBeside.matches ? 'small' : 'big'] * devicePixelRatio);
         const key = `${name} ${size}`;
         if (canvas.dataset.drawn === key) return;
@@ -2995,7 +3027,12 @@
             for (const name of names.split(' ')) {
                 drawIconPart(context, new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${iconMarkup(name)}</svg>`, 'image/svg+xml').documentElement, {});
             }
+                const [left, top, width] = iconFrame(name);
+                context.save();
+                context.scale(32 / width, 32 / width);
+                context.translate(-left, -top);
         }, isSmall);
+                context.restore();
     }
 
     /** Draws the paper of a sticker, or the dashed outline that's in its place when it's missing. Its colours are the canvas's fill and stroke in farm.css. */
@@ -3669,7 +3706,7 @@
     }
     find('plan-open').addEventListener('click', () => setPlanning(true));
     find('plan-done').addEventListener('click', () => setPlanning(false));
-    find('drones-plan').addEventListener('click', () => { // in Your drones
+    find('drones-plan').addEventListener('click', () => { // in Drones
         find('drones-plan').closest('dialog').close();
         setPlanning(true);
     });
@@ -3891,7 +3928,7 @@
     find('draft-build').addEventListener('click', buildDraft);
     find('draft-close').addEventListener('click', () => setDrafting(false));
 
-    // Your drones: its button by the Market shows while there's a drone. Its popup is like choosing a character in a game: the chosen one is big in the
+    // Drones: its button by the Market shows while there's a drone. Its popup is like choosing a character in a game: the chosen one is big in the
     // middle (hero), with how it's doing, its upgrades and its paint around it, and all of them are squares under it, a group for each kind (the moves
     // "u", "i" and "z", see "One drone" in farmRules.js). A colour is only tried on until Paint is pressed at the bottom, as it's paid each time and
     // what's under it is lost, and selling asks there first. Only written while it's open
@@ -4104,7 +4141,7 @@
         about.append(make('strong', UPGRADES[id].name), ' ', levels, make('p', ''));
         const button = make('button', '', 'casino-btn');
         button.type = 'button';
-        button.append(make('b', ''), make('small', 'coins'));
+        button.append(make('b', ''));
         button.addEventListener('click', () => upgradeDrone(id, button));
         row.append(icon(id), about, button, make('span', 'Best there is', 'farm-fleet-best'));
         return row;
@@ -4124,7 +4161,7 @@
         if (price === null) return;
         button.disabled = state.coins < price;
         button.setAttribute('aria-label', `${plural(price, 'coin')}: buy ${UPGRADES[id].name} for ${droneName(drone)}`);
-        if (button.firstChild.textContent !== number(price)) button.firstChild.textContent = number(price);
+        setText(button.firstChild, inCoins(price));
     }
 
     function makePaint(kind, skin) {
@@ -4141,7 +4178,7 @@
         const name = droneName(drone);
         no.hidden = yes.hidden = droneAsk === null;
         sell.hidden = Boolean(droneAsk?.sell);
-        const worth = plural(R.droneValue(state, drone), 'coin');
+        const worth = inCoins(R.droneValue(state, drone));
         put('drone-sell', `Sell for ${worth}…`);
         if (!droneAsk) {
             put('drone-asking', droneSaid);
@@ -4161,7 +4198,7 @@
             put('drone-ask-text', short > 0 ? `You're only trying it on. You need ${plural(short, 'more coin')}.`
                 : `You're only trying it on. It's only for the looks.${drone.skin === null ? '' : ` It covers ${skinName(drone.skin)}, which costs coins to get back.`}`);
             put('drone-no', 'Put it back');
-            put('drone-yes', cost ? `Paint for ${plural(cost, 'coin')}` : 'Paint it for free');
+            put('drone-yes', cost ? `Paint for ${inCoins(cost)}` : 'Paint it for free');
             yes.disabled = short > 0;
         }
     }
@@ -4243,7 +4280,7 @@
                 button.title = label;
                 button.setAttribute('aria-label', label);
             }
-            write(button, { 'farm-fleet-tag': isOn ? 'On now' : isTried ? 'Trying' : cost ? number(cost) : 'Free' });
+            write(button, { 'farm-fleet-tag': isOn ? 'On now' : isTried ? 'Trying' : priceTag(cost) });
         });
         writeDroneFoot(drone);
     }
@@ -4391,7 +4428,7 @@
         buy.hidden = find('android-undo').hidden = !isTrying;
         if (!isTrying) return;
         const { cost } = WARDROBE[fitting.kind].all[fitting.id];
-        put('android-buy', `Buy for ${plural(cost, 'coin')}`);
+        put('android-buy', `Buy for ${inCoins(cost)}`);
         buy.disabled = state.coins < cost;
     }
 
@@ -4405,7 +4442,7 @@
             draw(button.querySelector('canvas'), id);
             button.setAttribute('aria-pressed', String(isOn));
             button.classList.toggle('is-dear', !isMine && state.coins < all[key].cost);
-            write(button, { 'farm-look-name': all[key]?.name ?? own, 'farm-look-tag': now() === id && isOn ? 'On now' : isMine ? 'Yours' : isOn ? 'Trying it on' : plural(all[key].cost, 'coin') });
+            write(button, { 'farm-look-name': all[key]?.name ?? own, 'farm-look-tag': now() === id && isOn ? 'On now' : isMine ? 'Yours' : isOn ? 'Trying it on' : priceTag(all[key].cost) });
         });
     }
 
@@ -4500,7 +4537,7 @@
     function setReserve(id, field) {
         const count = fieldNumber(field, CONFIG.reserveMost);
         if (count !== null && count !== (state.reserve[id] ?? 0) && act('reserve', id, count)) {
-            say(count ? `You keep ${number(count)} ${wareName(id).toLowerCase()} back. They aren't sold.` : `You keep no ${wareName(id).toLowerCase()} back any more.`);
+            say(count ? `You keep ${counted(id, count)} back. They aren't sold.` : `You keep no ${manyName(id, 0).toLowerCase()} back any more.`);
         }
         field.value = String(state.reserve[id] ?? 0);
         render();
@@ -4511,7 +4548,7 @@
         const label = make('label', 'Keep ', 'farm-reserve');
         const field = document.createElement('input');
         Object.assign(field, { type: 'number', className: 'casino-input', min: 0, max: CONFIG.reserveMost, step: 10, inputMode: 'numeric' });
-        field.setAttribute('aria-label', `Keep this many ${wareName(id).toLowerCase()} back from being sold`);
+        field.setAttribute('aria-label', `Keep this many ${manyName(id, 2).toLowerCase()} back from being sold`);
         field.addEventListener('change', () => setReserve(id, field));
         label.append(field);
         return label;
@@ -4527,7 +4564,8 @@
     // Contracts ('truck' in the shop, see "Contracts" in farmRules.js): its button by the Market shows once the truck is
     // bought. Its popup is the loading station, with three tabs. In the first is a delivery note for each contract to choose from, with a
     // Take button, or only the one the player took: how long it has left, Break, and the truck, with a part for each thing it asks
-    // for that fills as they come in, which they do by themselves. While there are neither, it says when the next ones come. In the last is
+    // for that fills as they come in, which they do by themselves. While there are neither, it says when the next ones come. New contracts under the
+    // notes swaps them all for others, and counts down until it can do that again. In the last tab is
     // each factory with its reputation (see "Reputation" in farmRules.js): a bar, what it does to its contracts and when it falls.
     // Between them is Emergency, from the first outbreak on (see "Outbreaks" in farmRules.js): the farm that needs help, with a note for each job to deliver.
     // Only the tab that's open is written, and only while the popup is
@@ -4548,10 +4586,10 @@
         return state.lastAction + CONFIG.marketAwayMs > now ? state.roundAt + (round - state.rounds - 1) * CONFIG.marketMs : null;
     }
 
-    /** "12 corn, 30 wheat and 8 potato", or "5/12 corn, ..." with how much of it is in once it's taken. */
+    /** "12 corn, 30 wheat and 8 potatoes", or "5/12 corn, ..." with how much of it is in once it's taken. */
     function contractText({ wants, got }) {
         return LIST.format([...Object.keys(CROPS), ...Object.keys(GOODS)].filter((id) => Object.hasOwn(wants, id))
-            .map((id) => `${got ? `${number(got[id])}/` : ''}${number(wants[id])} ${wareName(id).toLowerCase()}`));
+            .map((id) => `${got ? `${number(got[id])}/` : ''}${counted(id, wants[id])}`));
     }
 
     /** Thousandths as a percent, rounded down, so a reputation is only 100% when it's full. */
@@ -4574,7 +4612,7 @@
             lastContract = contract; // it can be done already, from what was in the silo
             scene.takeContract(contract); // so its trucks still come for it then
             const isGoods = Object.keys(contract.wants).some(R.isGood); // it's never both
-            const gave = LIST.format(Object.keys(contract.wants).filter((id) => result.gave[id]).map((id) => `${number(result.gave[id])} ${wareName(id).toLowerCase()}`));
+            const gave = LIST.format(Object.keys(contract.wants).filter((id) => result.gave[id]).map((id) => counted(id, result.gave[id])));
             say(`You took the contract from ${name} and got ${plural(result.coins, 'coin')} upfront. ${gave ? `${gave} went in from your ${isGoods ? 'pantry' : 'silo'}.` : `What ${isGoods ? 'your machines make' : 'you harvest'} for it goes straight in.`}`);
         }
         if (result && kind === 'a' && state.contract) find('contracts-lorry').classList.add('is-arriving');
@@ -4589,8 +4627,7 @@
 
     /** Writes the text in that part of the card, when it's new. */
     function putIn(card, part, text) {
-        const node = card.querySelector(`.${part}`);
-        if (node.textContent !== text) node.textContent = text;
+        setText(card.querySelector(`.${part}`), text);
     }
 
     /** What a contract asks for, in the order of the Shop. */
@@ -4614,14 +4651,14 @@
     function writeOrder(card, offer) {
         const ids = wantedIn(offer);
         putIn(card, 'farm-order-known', `Reputation ${percentDown(R.reputation(state, offer.factory))}`);
-        putIn(card, 'farm-order-pays', plural(offer.pays, 'coin'));
-        putIn(card, 'farm-order-terms', `${number(R.contractUpfront(offer))} upfront, ${plural(offer.rounds, 'minute')}`);
+        putIn(card, 'farm-order-pays', inCoins(offer.pays));
+        putIn(card, 'farm-order-terms', `${inCoins(R.contractUpfront(offer))} upfront, ${plural(offer.rounds, 'minute')}`);
         fillList(card.querySelector('.farm-order-wants'), ids, (id) => {
             const row = make('div', '');
             row.append(icon(id), make('span', '', 'farm-order-want'), make('span', '', 'farm-order-have'));
             return row;
         }, (row, id) => {
-            putIn(row, 'farm-order-want', `${number(offer.wants[id])} ${wareName(id).toLowerCase()}`);
+            putIn(row, 'farm-order-want', counted(id, offer.wants[id]));
             putIn(row, 'farm-order-have', `you have ${number(inStore(id))}`);
             row.classList.toggle('is-enough', inStore(id) >= offer.wants[id]);
         });
@@ -4672,12 +4709,12 @@
         if (box.dataset.icon !== picture) box.replaceChildren(icon(picture));
         box.dataset.icon = picture;
         put('contracts-name', name);
-        put('contracts-pays', `Pays ${plural(contract.pays - R.contractUpfront(contract), 'coin')} more when all of it is in`);
+        put('contracts-pays', `Pays ${inCoins(contract.pays - R.contractUpfront(contract))} more when all of it is in`);
         put('contracts-left', at === null ? 'The time stands still until your next move' : `${duration(at - now)} left`);
         const left = at === null ? contract.until - state.rounds : (at - now) / CONFIG.marketMs;
         find('contracts-time').style.width = `${Math.min(100, Math.max(0, left / (contract.rounds ?? CONFIG.contractRounds) * 100))}%`;
         const stop = find('contracts-break');
-        put('contracts-break', `Break for ${plural(fine, 'coin')}`);
+        put('contracts-break', `Break for ${inCoins(fine)}`);
         stop.disabled = state.coins < fine;
         stop.setAttribute('aria-label', `Break the contract from ${name} for a fine of ${plural(fine, 'coin')}`);
         fillList(find('contracts-holds'), wantedIn(contract).map((id) => `hold:${id}`), makeHold, (hold, key) => writeHold(hold, key.split(':')[1], contract));
@@ -4755,11 +4792,11 @@
         const isFence = isFenceJob(job);
         const takes = isFence ? CONFIG.vineFenceFibre * count : count; // of the fibre, or of the thing itself
         const has = isFence ? state.loose.fibre : inStore(id);
-        const what = isFence ? plural(count, 'fence') : `${number(count)} ${wareName(id).toLowerCase()}`;
+        const what = isFence ? plural(count, 'fence') : counted(id, count);
         putIn(card, 'farm-job-name', isFence ? `Build ${what}` : what);
         putIn(card, 'farm-job-have', done ? 'Done, thank you!' : !isFence ? `You have ${number(has)}`
             : has < takes ? `You need ${number(takes - has)} more vine fibre. ${fibreFrom()}` : `You have ${number(has)} vine fibre`);
-        putIn(card, 'farm-order-pays', plural(pays, 'coin'));
+        putIn(card, 'farm-order-pays', inCoins(pays));
         putIn(card, 'farm-order-terms', done ? 'paid' : 'paid at once');
         card.classList.toggle('is-done', done);
         const button = card.querySelector('button');
@@ -4803,7 +4840,7 @@
         }
         put('contracts-help-name', `${name} has an outbreak!`);
         const done = outbreak.jobs.filter((job) => job.done).length;
-        put('contracts-help-bonus', `${number(done)} of ${number(outbreak.jobs.length)} done. All of them pays ${plural(outbreak.bonus, 'coin')} more`);
+        put('contracts-help-bonus', `${number(done)} of ${number(outbreak.jobs.length)} done. All of them pays ${inCoins(outbreak.bonus)} more`);
         put('contracts-help-left', left);
         const at = roundTime(outbreak.until, now);
         const rounds = at === null ? outbreak.until - state.rounds : (at - now) / CONFIG.marketMs;
@@ -4827,13 +4864,15 @@
         const { offers, contract } = state;
         find('contracts-deck').classList.toggle('is-busy', contract !== null); // its lamps, as on the farm
         put('contracts-title', contract ? 'Your contract' : offers.length ? 'Choose a contract' : 'Contracts');
-        put('contracts-done', `${plural(done, 'contract')} done for ${plural(got, 'coin')}, ${number(missed)} missed and ${number(broken)} broken for ${plural(fines, 'coin')} in fines`);
+        const failed = LIST.format([missed ? `${number(missed)} missed` : '', broken ? `${number(broken)} broken` : ''].filter(Boolean));
+        put('contracts-done', !done && !failed ? 'No contracts done yet'
+            : `${plural(done, 'contract')} done${got ? ` for ${inCoins(got)}` : ''}${failed ? `, ${failed}` : ''}${fines ? ` for ${inCoins(fines)} in fines` : ''}`);
         put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
         find('contracts-pantry-row').hidden = !R.hasMachine(state);
         put('contracts-pantry', `${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}`);
         if (contractsTab === 'help') {
             const { outbreaks: { jobs, whole, got: paid } } = state;
-            put('contracts-done', `${plural(jobs, 'emergency job')} done for ${plural(paid, 'coin')}, and ${plural(whole, 'outbreak')} stopped`);
+            put('contracts-done', jobs ? `${plural(jobs, 'emergency job')} done for ${inCoins(paid)}, and ${plural(whole, 'outbreak')} stopped` : 'No emergency jobs done yet');
             writeOutbreak(helpLeft, now);
             return;
         }
@@ -4901,7 +4940,7 @@
     function farmFacts(n, owned, price) {
         const facts = [
             ['Sells now', farmSells(n), { picture: R.cropsOf(state, n)[0] }],
-            [owned ? 'A load pays you' : 'A load would pay', owned && loadPays(n) === 0 ? `nothing under ${owned.sellAt}%` : `about ${plural(loadPays(n), 'coin')}`],
+            [owned ? 'A load pays you' : 'A load would pay', owned && loadPays(n) === 0 ? `nothing under ${owned.sellAt}%` : `about ${inCoins(loadPays(n))}`],
         ];
         if (!owned) {
             // They're all worth the same in the long run, as each changes its crop with the prices. So it's from all of their loads, not from the one it brings now
@@ -4914,7 +4953,7 @@
         const part = owned.got / owned.paid;
         return [...facts,
             ['Next load', at === null ? 'waits for your next move' : `in ${duration(at - clock())}`],
-            ['Paid back', `${number(Math.floor(part * 100))}%`, { part, note: `${number(owned.got)} of ${number(owned.paid)}` }],
+            ['Paid back', `${number(Math.floor(part * 100))}%`, { part, note: `${inCoins(owned.got)} of ${inCoins(owned.paid)}` }],
         ];
     }
 
@@ -4933,13 +4972,15 @@
             }
             const [name, text, bar, more] = row.children;
             if (name.textContent !== what) name.textContent = what;
-            if (more.textContent !== note) more.textContent = note;
+            setText(more, note);
             more.hidden = !note;
             bar.hidden = part === null;
             if (part !== null) bar.firstElementChild.style.width = `${Math.min(100, part * 100)}%`;
-            if (text.textContent === value && text.dataset.icon === picture) return;
-            text.dataset.icon = picture;
-            text.replaceChildren(...(picture ? [icon(picture)] : []), value);
+            if (text.dataset.value === value && text.dataset.icon === picture) return;
+            Object.assign(text.dataset, { value, icon: picture });
+            const words = make('span', '');
+            setText(words, value);
+            text.replaceChildren(...(picture ? [icon(picture)] : []), words);
         });
     }
 
@@ -4961,7 +5002,7 @@
             const picture = button.querySelector('use');
             const link = `${root.dataset.icons}#${crop}`;
             if (picture.getAttribute('href') !== link) picture.setAttribute('href', link);
-            write(button.querySelector('.farm-portrait-load'), { 'games-visually-hidden': `, sells ${cropList(R.cropsOf(state, n))}, a load pays `, 'farm-portrait-pays': number(loadPays(n)) });
+            write(button.querySelector('.farm-portrait-load'), { 'games-visually-hidden': `, sells ${cropList(R.cropsOf(state, n))}, a load pays `, 'farm-portrait-pays': inCoins(loadPays(n)) });
         });
 
         const { name, icon: look } = CONFIG.farms[chosenFarm];
@@ -4978,12 +5019,12 @@
         find('buyout-buy').hidden = Boolean(owned);
         find('buyout-visit').hidden = !owned;
         if (!owned) {
-            put('buyout-buy', `Buy for ${number(price)}`);
+            put('buyout-buy', `Buy for ${inCoins(price)}`);
             find('buyout-buy').disabled = left > 0;
         }
         put('buyout-why', !owned && left > 0 ? `You need ${plural(left, 'more coin')}` : '');
         put('buyout-count', count === 0 ? 'You don\'t own any of their farms yet'
-            : `You own ${count === CONFIG.farms.length ? `all ${number(count)}` : `${number(count)} of ${number(CONFIG.farms.length)}`} farms · ${count === 1 ? 'it has' : 'they have'} paid you ${plural(state.owned.reduce((sum, one) => sum + one.got, 0), 'coin')}`);
+            : `You own ${count === CONFIG.farms.length ? `all ${number(count)}` : `${number(count)} of ${number(CONFIG.farms.length)}`} farms · ${count === 1 ? 'it has' : 'they have'} paid you ${inCoins(state.owned.reduce((sum, one) => sum + one.got, 0))}`);
     }
 
     find('buyout-buy').addEventListener('click', () => {
@@ -5129,7 +5170,7 @@
         const kept = R.keptPart(one);
         return [
             `Grows ${cropList(R.cropsOf(state, n))}`,
-            pays === 0 && one.sellAt !== null ? `nothing pays ${number(one.sellAt)}% now` : `the next load pays you about ${plural(pays, 'coin')}${when}`,
+            pays === 0 && one.sellAt !== null ? `nothing pays ${number(one.sellAt)}% now` : `the next load pays you about ${inCoins(pays)}${when}`,
             ...(one.sellAt !== null || kept > 0 ? [`the silo is ${number(Math.round(kept * 100))}% full`] : []),
         ].join(' · ') + (isMoving ? '' : ', but the market waits for your next move');
     }
@@ -5156,7 +5197,7 @@
             const { name, has, most, cost, isLocked, title } = things[key];
             button.disabled = cost === null || isLocked || state.coins < cost;
             button.title = isLocked ? 'Unlock a crop that grows in a greenhouse under Progress first' : title;
-            write(button, { 'farm-fertiliser-name': `${name} ${number(has)}/${number(most)}`, 'farm-fertiliser-count': cost === null ? 'You have them all' : isLocked ? 'Not unlocked yet' : `Buy for ${number(cost)}` });
+            write(button, { 'farm-fertiliser-name': `${name} ${number(has)}/${number(most)}`, 'farm-fertiliser-count': cost === null ? 'You have them all' : isLocked ? 'Not unlocked yet' : `Buy for ${inCoins(cost)}` });
         });
         find('visit-selling').checked = one.sellAt !== null;
         const field = find('visit-sell-at');
@@ -5192,7 +5233,7 @@
                 if (id === 'own') setPicture(button, state.farms[n]);
                 write(button, {
                     'farm-fertiliser-name': id === 'own' ? 'Farmer\'s pick' : seedName(id),
-                    'farm-fertiliser-count': isShut ? 'Needs a greenhouse' : !isAvoid ? `About ${number(R.partPays(state, one, crop))} a load`
+                    'farm-fertiliser-count': isShut ? 'Needs a greenhouse' : !isAvoid ? `About ${inCoins(R.partPays(state, one, crop))} a load`
                         : R.sellers(state, id) === 1 ? '1 farm sells it' : `${number(R.sellers(state, id))} farms sell it`,
                 });
             });
@@ -5248,7 +5289,7 @@
         const inSilo = Object.keys(CROPS).filter((id) => state.silo[id] > 0);
         const toSell = inSilo.filter((id) => R.forSale(state, id) > 0);
         const worth = (id) => R.saleValue(state, id, R.forSale(state, id), now);
-        const sellAll = toSell.length ? `Sell all for ${number(toSell.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
+        const sellAll = toSell.length ? `Sell all for ${inCoins(toSell.reduce((total, id) => total + worth(id), 0))}` : 'Sell all';
         for (const name of ['sell-all', 'market-sell-all']) {
             find(name).disabled = toSell.length === 0;
             put(name, sellAll);
@@ -5271,21 +5312,20 @@
         }
         const hot = R.hotCrop(now, state);
         fillList(find('silo'), inSilo, makePlate, (plate, id) => {
-            const { name } = CROPS[id];
             const price = priceText(id, now);
             const [tasty, poor] = [R.tasty(state, id), R.poor(state, id)];
             write(plate, {
-                'farm-plate-name': `${number(state.silo[id])} ${name}`,
+                'farm-plate-name': `${number(state.silo[id])} ${manyName(id, state.silo[id])}`,
                 'farm-plate-hot': hot === id ? 'Hot ×2' : '',
                 'farm-plate-price': `Price ${price}`,
                 'farm-plate-quality': [tasty ? `${number(tasty)} tasty` : '', poor ? `${number(poor)} low quality` : ''].filter(Boolean).join(', '),
                 'farm-plate-verb': R.forSale(state, id) ? `Sell${R.forSale(state, id) < state.silo[id] ? ` ${number(R.forSale(state, id))}` : ''} for` : 'All kept',
-                'farm-plate-total': R.forSale(state, id) ? number(worth(id)) : '',
+                'farm-plate-total': R.forSale(state, id) ? inCoins(worth(id)) : '',
             });
             for (const way of ['rising', 'falling']) plate.classList.toggle(`is-${way}`, price.endsWith(way));
             const button = plate.querySelector('button');
             button.disabled = R.forSale(state, id) === 0;
-            button.setAttribute('aria-label', button.disabled ? `You keep all ${number(state.silo[id])} ${name}` : `Sell ${number(R.forSale(state, id))} ${name} for ${plural(worth(id), 'coin')}`);
+            button.setAttribute('aria-label', button.disabled ? `You keep all ${counted(id, state.silo[id])}` : `Sell ${counted(id, R.forSale(state, id))} for ${plural(worth(id), 'coin')}`);
             writeReserve(plate, id);
         });
     }
@@ -5334,7 +5374,7 @@
 
     function cook(id, batches) {
         const { machine, name, makes } = GOODS[id];
-        if (act('make', id, batches)) say(`${number(makes * batches)} ${name.toLowerCase()} on the way in the ${SHOP[machine].name}.`);
+        if (act('make', id, batches)) say(`${counted(id, makes * batches)} on the way in the ${SHOP[machine].name}.`);
         render();
     }
 
@@ -5365,11 +5405,11 @@
         const { id } = MACHINES.flatMap((machine) => state.machines[machine].queue).find((batch) => String(batch.no) === no);
         const button = make('button', 'Cancel', 'farm-ticket-cancel');
         button.type = 'button';
-        button.setAttribute('aria-label', `Take ${number(GOODS[id].makes)} ${GOODS[id].name.toLowerCase()} out of the queue`);
+        button.setAttribute('aria-label', `Take ${counted(id, GOODS[id].makes)} out of the queue`);
         button.addEventListener('click', () => cancelBatch(Number(no)));
         const bar = make('div', '', 'farm-bar');
         bar.append(make('div', '', 'farm-bar-fill'));
-        ticket.append(icon(id), make('span', `${number(GOODS[id].makes)} ${GOODS[id].name}`, 'farm-ticket-name'), make('span', '', 'farm-ticket-time'), bar, button);
+        ticket.append(icon(id), make('span', `${number(GOODS[id].makes)} ${manyName(id, GOODS[id].makes)}`, 'farm-ticket-name'), make('span', '', 'farm-ticket-time'), bar, button);
         return ticket;
     }
 
@@ -5382,7 +5422,7 @@
         needs.append(...Object.entries(GOODS[id].needs).map(([need, count]) => {
             const item = make('li', '');
             item.dataset.need = need;
-            item.append(icon(need), make('span', `${number(count)} ${wareName(need).toLowerCase()}`, 'farm-recipe-need'), make('span', '', 'farm-recipe-have'));
+            item.append(icon(need), make('span', counted(need, count), 'farm-recipe-need'), make('span', '', 'farm-recipe-have'));
             return item;
         }));
         const pays = make('dl', '', 'farm-recipe-pays');
@@ -5414,12 +5454,12 @@
         card.classList.toggle('is-worse', more < 0);
         const set = (part, text) => {
             const node = card.querySelector(`.farm-recipe-${part}`);
-            if (node.textContent !== text) node.textContent = text;
+            setText(node, text);
         };
         set('name', name);
         set('makes', `${number(makes)} in ${duration(R.batchMs(state, id))}`);
-        set('now', `${number(worth)}${more ? ` (${more > 0 ? '+' : '−'}${number(Math.abs(more))}%)` : ''}`);
-        set('raw', number(raw));
+        set('now', `${inCoins(worth)}${more ? ` (${more > 0 ? '+' : '−'}${number(Math.abs(more))}%)` : ''}`);
+        set('raw', inCoins(raw));
         for (const item of card.querySelectorAll('[data-need]')) {
             const { need } = item.dataset;
             const has = inStore(need);
@@ -5430,7 +5470,7 @@
         const crops = Object.keys(needs).filter((need) => !R.isLoose(need) && !(R.isGood(need) ? R.canMake(state, need) : R.isUnlocked(state, need)));
         let why = '';
         if (TREE[id] && !R.isOpen(state, id)) why = howToOpen(id);
-        else if (crops.length) why = `Unlock ${LIST.format(crops.map((need) => wareName(need).toLowerCase()))} under Progress first`;
+        else if (crops.length) why = `Unlock ${LIST.format(crops.map((need) => manyName(need, 2).toLowerCase()))} under Progress first`;
         set('why', why);
         card.querySelector('.farm-recipe-why').hidden = why === '';
         card.querySelector('.farm-recipe-go').hidden = !isOpen;
@@ -5479,7 +5519,7 @@
 
     function sellGoods(id, count) {
         const result = act('v', id, count);
-        if (result) say(`You sold ${number(count)} ${wareName(id).toLowerCase()} for ${plural(result.coins, 'coin')}.`);
+        if (result) say(`You sold ${counted(id, count)} for ${plural(result.coins, 'coin')}.`);
         render();
     }
 
@@ -5504,12 +5544,12 @@
     function writeLoose(shelf, id) {
         const { name, sells } = CONFIG.loose[id];
         const count = state.loose[id];
-        write(shelf, { 'farm-good-name': `${number(count)} ${name}`, 'farm-good-price': `${number(sells)} coins each. Takes up no room here` });
+        write(shelf, { 'farm-good-name': `${number(count)} ${name}`, 'farm-good-price': `${inCoins(sells)} each. Takes up no room here` });
         const [some, all] = shelf.querySelectorAll('button');
         some.hidden = count <= SELL_SOME;
         for (const [button, n] of [[some, SELL_SOME], [all, count]]) {
-            const text = `Sell ${number(n)} for ${number(sells * n)}`;
-            if (button.textContent !== text) button.textContent = text;
+            const text = `Sell ${number(n)} for ${inCoins(sells * n)}`;
+            setText(button, text);
             button.setAttribute('aria-label', `Sell ${number(n)} ${name.toLowerCase()} for ${plural(sells * n, 'coin')}`);
         }
     }
@@ -5525,17 +5565,17 @@
             const toSell = R.forSale(state, id);
             const each = GOODS[id].sells * price / 1000;
             write(shelf, {
-                'farm-good-name': `${number(state.goods[id])} ${GOODS[id].name}`,
-                'farm-good-price': `Price ${Math.round(price / 10)}%, ${number(each < 10 ? Math.round(each * 10) / 10 : Math.round(each))} coins each`,
+                'farm-good-name': `${number(state.goods[id])} ${manyName(id, state.goods[id])}`,
+                'farm-good-price': `Price ${Math.round(price / 10)}%, ${inCoins(each < 10 ? Math.round(each * 10) / 10 : Math.round(each))} each`,
             });
             shelf.classList.toggle('is-low', price < 1000);
             const [some, all] = shelf.querySelectorAll('button');
             some.hidden = toSell <= SELL_SOME;
             all.disabled = toSell === 0;
             for (const [button, n] of [[some, SELL_SOME], [all, toSell]]) {
-                const text = n ? `Sell ${number(n)} for ${number(R.goodsValue(state, id, Math.min(n, toSell)))}` : 'All kept';
-                if (button.textContent !== text) button.textContent = text;
-                button.setAttribute('aria-label', n ? `Sell ${number(n)} ${GOODS[id].name.toLowerCase()} for ${plural(R.goodsValue(state, id, Math.min(n, toSell)), 'coin')}` : `You keep all ${number(state.goods[id])} ${GOODS[id].name.toLowerCase()}`);
+                const text = n ? `Sell ${number(n)} for ${inCoins(R.goodsValue(state, id, Math.min(n, toSell)))}` : 'All kept';
+                setText(button, text);
+                button.setAttribute('aria-label', n ? `Sell ${counted(id, n)} for ${plural(R.goodsValue(state, id, Math.min(n, toSell)), 'coin')}` : `You keep all ${counted(id, state.goods[id])}`);
             }
             writeReserve(shelf, id);
         });
@@ -6187,7 +6227,7 @@
         const more = button.querySelector('.farm-quote-more');
         more.textContent = [isHot ? 'Hot ×2' : '', has ? `${number(has)} in silo` : ''].filter(Boolean).join(' · ');
         more.classList.toggle('is-hot', isHot);
-        button.querySelector('.farm-quote-coins').textContent = coinsForOne(id, now);
+        setText(button.querySelector('.farm-quote-coins'), `${COIN}${coinsForOne(id, now)}`);
         const part = button.querySelector('.farm-quote-percent');
         part.className = `farm-quote-percent is-${way}`;
         part.replaceChildren(percent(R.marketPrice(state, id)), make('span', `, ${way}`, 'games-visually-hidden'));
@@ -6233,7 +6273,9 @@
         const tip = find('graph-tip');
         tip.hidden = pointed === null;
         if (pointed !== null) {
-            tip.replaceChildren(make('strong', percent(prices[at])), ` ${plural(coinsAt(quote, prices[at]), 'coin')}, ${agoText(pointed)}`);
+            const words = make('span', '');
+            setText(words, ` ${inCoins(coinsAt(quote, prices[at]))}, ${agoText(pointed)}`);
+            tip.replaceChildren(make('strong', percent(prices[at])), words);
             const half = tip.offsetWidth / 2;
             tip.style.left = `${Math.min(width - half, Math.max(half, points[at][0]))}px`;
             tip.style.top = points[at][1] > height / 2 ? `${top}px` : `${height - bottom - tip.offsetHeight}px`; // away from the line
@@ -6319,8 +6361,7 @@
             const open = Object.keys(CROPS).filter((crop) => R.isUnlocked(state, crop));
             const pays = tilePays(id, now);
             const place = open.filter((crop) => tilePays(crop, now) > pays).length + 1;
-            const coins = plural(pays < 10 ? Math.round(pays * 10) / 10 : Math.round(pays), 'coin');
-            facts.push(['seedBag', `Planting it earns about ${coins} a minute on each tile at this price${open.length > 1 ? `, which is no. ${place} of the ${open.length} crops you can plant` : ''}.`]);
+            facts.push(['seedBag', `Planting it earns about ${inCoins(pays < 10 ? Math.round(pays * 10) / 10 : Math.round(pays))} a minute on each tile at this price${open.length > 1 ? `, which is no. ${place} of the ${open.length} crops you can plant` : ''}.`]);
         } else facts.push(['progress', `You can't plant it yet. ${CROPS[id].stump ? `${howToOpen(id)}.` : 'It\'s unlocked under Progress.'}`]);
         return facts;
     }
@@ -6342,12 +6383,11 @@
 
     /** The bottom: how many of the chosen crop there are, what selling them does to the price, and the buttons. */
     function renderQuoteSale(now) {
-        const name = CROPS[quote].name;
         const inSilo = state.silo[quote] ?? 0;
         const has = R.forSale(state, quote); // without what the player keeps back
         const price = R.marketPrice(state, quote);
         const [all, some] = [find('quote-all'), find('quote-some')];
-        put('quote-have', inSilo ? `${number(inSilo)} ${name} in your silo${has < inSilo ? `, and you keep ${number(inSilo - has)}` : ''}` : `No ${name} in your silo`);
+        put('quote-have', inSilo ? `${number(inSilo)} ${manyName(quote, inSilo)} in your silo${has < inSilo ? `, and you keep ${number(inSilo - has)}` : ''}` : `No ${manyName(quote, 0)} in your silo`);
         const sale = R.trySale(state, quote, has, now);
         const good = goodSale(quote, has || ROOM_MOST, now);
         const [from, to] = [percent(price), percent(sale.price)];
@@ -6358,10 +6398,10 @@
         }
         put('quote-room', room);
         all.hidden = has === 0 || Object.keys(CROPS).every((id) => id === quote || R.forSale(state, id) === 0); // Sell all does the same when it's the only crop
-        put('quote-all', `Sell ${number(has)} ${name} for ${number(sale.coins)}`);
+        put('quote-all', `Sell ${number(has)} ${manyName(quote, has)} for ${inCoins(sale.coins)}`);
         some.hidden = good === 0 || good >= has;
         if (!some.hidden) {
-            put('quote-some', `Sell ${number(good)} for ${number(R.saleValue(state, quote, good, now))}`);
+            put('quote-some', `Sell ${number(good)} for ${inCoins(R.saleValue(state, quote, good, now))}`);
             some.title = 'As many as you can sell before the price is under 100%';
         }
     }
@@ -6372,7 +6412,7 @@
         const best = R.bestFactory(state, quote);
         buyers.sort((a, b) => (b.n === best) - (a.n === best) || b.price - a.price || a.n - b.n);
         const bonus = R.priceBonus(state, quote, now) / 1000;
-        fillRows('buyers', buyers.map(({ n, name, picture, price }) => [name, picture, n === best, Math.round(state.stores[n][quote][0] / 10), coinsForOne(quote, now, price * bonus), percent(price)]), ([name, picture, isBest, stock, coins, price]) => {
+        fillRows('buyers', buyers.map(({ n, name, picture, price }) => [name, picture, n === best, Math.round(state.stores[n][quote][0] / 10), coinsForOne(quote, now, price * bonus), percent(price)]), ([name, picture, isBest, stock, each, price]) => {
             const row = make('tr', '', isBest ? 'is-best' : '');
             const buyer = make('th', '');
             buyer.scope = 'row';
@@ -6386,7 +6426,8 @@
             fill.style.width = `${stock}%`;
             bar.append(fill);
             has.append(bar, make('span', `${stock}%`));
-            const pays = make('td', coins);
+            const pays = make('td', '');
+            setText(pays, `${COIN}${each}`);
             pays.append(make('span', price));
             row.append(buyer, has, pays);
             return row;
@@ -6416,8 +6457,8 @@
         put('quote-name', name);
         const bonus = R.priceBonus(state, quote, now) / 1000;
         const times = bonus > 1 ? `, ×${bonus} now` : '';
-        put('quote-coins', `${plural(coinsAt(quote, R.marketPrice(state, quote) * bonus), 'coin')}:`);
-        put('quote-price', `${percent(R.marketPrice(state, quote))} of the usual ${number(sells)}${times}, ${wayOf(quote)}`);
+        put('quote-coins', `${inCoins(coinsAt(quote, R.marketPrice(state, quote) * bonus))}:`);
+        put('quote-price', `${percent(R.marketPrice(state, quote))} of the usual ${inCoins(sells)}${times}, ${wayOf(quote)}`);
 
         const prices = pricesOf(quote, range);
         if (pointed !== null) pointed = Math.min(pointed, prices.length - 1);
@@ -6432,7 +6473,9 @@
         renderBuyers(now);
         fillRows('quote-facts', quoteFacts(quote, now), ([sign, fact]) => {
             const item = make('li', '');
-            item.append(icon(sign), make('span', fact));
+            const words = make('span', '');
+            setText(words, fact);
+            item.append(icon(sign), words);
             return item;
         });
         renderQuoteSale(now);
@@ -6495,7 +6538,7 @@
     /** What the game says about that thing in the tree: a crop, a fertilizer, a drone, something in the shop...: {name, text, icon}. */
     function aboutThing(id) {
         const { name, text, icon: picture = id } = TREE[id].name ? TREE[id] : CROPS[id] ?? FERTILISERS[id] ?? DRONES[id] ?? CHARGERS[id] ?? SHOP[id] ?? { ...TREE[id], name: GOODS[id].name }; // a recipe's text is in the tree
-        return { name, icon: picture, text: isCrop(id) ? `${ripeAfter(id, CROPS[id].grow).replace('r', 'R')}, sells for about ${plural(CROPS[id].sells, 'coin')}` : text };
+        return { name, icon: picture, text: isCrop(id) ? `${ripeAfter(id, CROPS[id].grow).replace('r', 'R')}, sells for about ${inCoins(CROPS[id].sells)}` : text };
     }
 
     /** Where to go with it once it's unlocked: [what it says, the button's text, what that does], or null for an upgrade. */
@@ -6566,7 +6609,7 @@
         find('done-things').replaceChildren(...opened.map((id, n) => {
             const { name, icon: picture } = aboutThing(id);
             const thing = makeButton('farm-thing', icon(picture), ['farm-thing-name', 'farm-thing-state'], () => leaveDone(id));
-            write(thing, { 'farm-thing-name': name, 'farm-thing-state': plural(R.unlockCost(state, id) ?? 0, 'coin') });
+            write(thing, { 'farm-thing-name': name, 'farm-thing-state': priceTag(R.unlockCost(state, id) ?? 0) });
             thing.classList.toggle('is-ready', R.cantUnlock(state, id) === null);
             const item = document.createElement('li');
             item.style.setProperty('--n', n); // they come one after the other (farm.css)
@@ -6582,7 +6625,7 @@
     function nextChapter() {
         const result = act('chapter');
         if (result) {
-            showChapter(`Chapter ${state.chapter - 1} is done!`, `+${plural(result.coins, 'coin')}`);
+            showChapter(`Chapter ${state.chapter - 1} is done!`, `+${inCoins(result.coins)}`);
             // The toast that said to go on isn't needed any more, whether it's shown now or waits for another one
             const isOver = (text) => text.startsWith(`Chapter ${state.chapter - 1} is done!`);
             for (let n = toasts.length - 1; n > 0; n--) if (isOver(toasts[n])) toasts.splice(n, 1);
@@ -6765,7 +6808,7 @@
         put('chapter-name', chapter ? chapter.name : 'You made it all the way');
         put('chapter-text', chapter ? chapter.text : NO_MORE_CHAPTERS);
         find('chapter-reward').hidden = !chapter;
-        put('chapter-reward', chapter ? `Reward: ${plural(chapter.reward, 'coin')}` : '');
+        put('chapter-reward', chapter ? `Reward: ${inCoins(chapter.reward)}` : '');
         fillList(find('tasks'), (chapter?.tasks ?? []).map((task, n) => String(n)), () => {
             const row = make('div', '', 'farm-task');
             const bar = make('div', '', 'farm-bar');
@@ -6827,7 +6870,7 @@
             thing.classList.toggle('is-ready', why === null);
             thing.classList.toggle('is-locked', !isReached && (why === 'laterChapter' || why === 'needsOther'));
             const levels = R.isUpgrade(id) && isReached && SHOP[id].costs.length > 1 ? `Level ${R.has(state, id)} of ${SHOP[id].costs.length}` : '';
-            write(thing, { 'farm-thing-name': aboutThing(id).name, 'farm-thing-state': levels || (isReached ? 'Unlocked' : plural(price, 'coin')) });
+            write(thing, { 'farm-thing-name': aboutThing(id).name, 'farm-thing-state': levels || (isReached ? 'Unlocked' : priceTag(price)) });
         }
         // A root is alive once what it comes from is unlocked, and one from the turf once its chapter has started
         for (const { classList, dataset } of roots.children) classList.toggle('is-alive', dataset.from ? R.isReached(state, dataset.from) : TREE[dataset.to].chapter <= state.chapter);
@@ -6849,7 +6892,7 @@
         const doIt = find('thing-unlock');
         doIt.hidden = price === null && !get;
         doIt.disabled = !get && why !== null;
-        put('thing-unlock', get ? get[1] : price === null ? '' : `${isNext ? 'Upgrade' : 'Unlock'} for ${plural(price, 'coin')}`);
+        put('thing-unlock', get ? get[1] : price === null ? '' : `${isNext ? 'Upgrade' : 'Unlock'} for ${inCoins(price)}`);
     }
 
     find('thing-unlock').addEventListener('click', () => {
@@ -6877,7 +6920,7 @@
     function goal() {
         const saveUp = (id, price, does) => {
             const percent = price ? Math.min(100, Math.floor(state.coins / price * 100)) : 100; // the first sprinkler is free
-            return { percent, button: 'Buy', isOff: state.coins < price, does, text: percent === 100 ? `You can buy: ${SHOP[id].name}` : `Next: ${SHOP[id].name}, ${percent}% of ${plural(price, 'coin')}` };
+            return { percent, button: 'Buy', isOff: state.coins < price, does, text: percent === 100 ? `You can buy: ${SHOP[id].name}` : `Next: ${SHOP[id].name}, ${percent}% of ${inCoins(price)}` };
         };
         const chapter = CHAPTERS[state.chapter - 1];
         if (!chapter) {
@@ -6885,7 +6928,7 @@
             if (!id) return { text: 'You have reached every goal so far', percent: 100, button: 'Buy', isOff: true, does: () => {} };
             return saveUp(id, R.cost(state, id), () => (TREE[id] ? unlock(id) : buy(id)));
         }
-        if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done! Reward: ${plural(CHAPTERS[state.chapter - 1].reward, 'coin')}`, percent: 100, button: 'Go on', isOff: false, does: nextChapter };
+        if (R.isChapterDone(state)) return { text: `Chapter ${state.chapter} is done! Reward: ${inCoins(CHAPTERS[state.chapter - 1].reward)}`, percent: 100, button: 'Go on', isOff: false, does: nextChapter };
         const task = chapter.tasks.find((one) => R.chapterCount(state, one) < one.count);
         if (task.id === HOUSE && R.isReached(state, HOUSE)) { // built with the tool, and not bought in the Shop
             const goal = saveUp(HOUSE, R.cost(state, HOUSE), () => setTool(HOUSE));
@@ -7617,7 +7660,7 @@
         };
         const unlocks = Object.keys(TREE).filter((id) => isWanted(id) && [null, 'coins'].includes(R.cantUnlock(state, id))).map((id) => {
             const { name, text } = aboutThing(id);
-            return { price: R.unlockCost(state, id), does: `unlock: ${name}`, text: `You can unlock ${name} under Progress. ${text}.`, press: 'progress', thing: id };
+            return { price: R.unlockCost(state, id), does: `unlock: ${name}`, text: `You can unlock ${name} under Progress. ${sayCoins(text)}.`, press: 'progress', thing: id };
         });
         const buys = (CHAPTERS[state.chapter - 1]?.tasks ?? []).filter((task) => task.what === 'bought' && R.chapterCount(state, task) < task.count && (!TREE[task.id] || R.isReached(state, task.id)))
             .map(({ id }) => ({ price: R.cost(state, id), does: `buy: ${SHOP[id].name}`, text: `You can buy ${SHOP[id].name} in the Shop. ${SHOP[id].text}.`, press: 'shop', tab: 'farm', ware: id }));
@@ -7784,7 +7827,7 @@
 
     /** The numbers at the top: [name, icon, number]. */
     const topStats = () => [
-        ['Coins earned', 'shop', number(state.earned)],
+        ['Coins earned', 'coin', number(state.earned)],
         ['Harvests', 'wheat', number(state.harvests)],
         ...(isShown('golden') || state.caught ? [['Golden crops caught', 'pumpkin', number(state.caught)]] : []),
         ['Playing time', 'sun', duration(state.played)],
@@ -7797,7 +7840,7 @@
         const hasGoods = R.sumOf(made) > 0;
         const knowsCrows = isShown('crow') || state.shooed + state.pecked > 0;
         const knowsMoles = isShown('mole') || state.chased + state.dugUp > 0;
-        const coinsOf = (key) => number(owned.reduce((sum, one) => sum + one[key], 0));
+        const coinsOf = (key) => inCoins(owned.reduce((sum, one) => sum + one[key], 0));
         const when = (isThere, ...rows) => (isThere ? rows : []);
         return [
             ['On the field', 'wheat',
@@ -7810,13 +7853,13 @@
                 ...when(knowsCrows, ['Crops eaten by crows', number(state.pecked)]),
                 ...when(knowsMoles, ['Moles chased away', number(state.chased)], ['Crops dug up by moles', number(state.dugUp)])],
             ['Money', 'market',
-                ...when(hasTruck, ['From contracts', number(contracted.got)]),
-                ...when(outbreaks.made, ['From emergency jobs', number(outbreaks.got)]),
-                ...when(hasGoods, ['From goods', number(goodsSold.got)]),
+                ...when(hasTruck, ['From contracts', inCoins(contracted.got)]),
+                ...when(outbreaks.made, ['From emergency jobs', inCoins(outbreaks.got)]),
+                ...when(hasGoods, ['From goods', inCoins(goodsSold.got)]),
                 ...when(owned.length, ['From your farms', coinsOf('got')]),
-                ...when(hasTrader, ['From the Auto Trader', number(traded.got)], ['Spent by the Auto Trader', number(traded.spent)]),
+                ...when(hasTrader, ['From the Auto Trader', inCoins(traded.got)], ['Spent by the Auto Trader', inCoins(traded.spent)]),
                 ...when(owned.length, ['Spent on farms', coinsOf('paid')]),
-                ...when(contracted.broken, ['Fines for broken contracts', number(contracted.fines)])],
+                ...when(contracted.broken, ['Fines for broken contracts', inCoins(contracted.fines)])],
             ['Drones', 'drone', ...when(state.dronesMade,
                 ['Harvested', number(droneDone.h)], ['Planted', number(droneDone.p)], ['Watered', number(droneDone.w)],
                 ['Fertilized', number(droneDone.f)], ['Weeded', number(droneDone.x)], ['Tilled', number(droneDone.t)],
@@ -7851,7 +7894,7 @@
         find('stats-more').hidden = groups.length > 2;
         find('stats').replaceChildren(...groups.map(([name, picture, ...rows]) => make('section', 'farm-tally-group',
             make('h3', '', icon(picture), name),
-            make('dl', '', ...rows.map(([what, count]) => make('div', '', make('dt', '', what), make('dd', '', count)))))));
+            make('dl', '', ...rows.map(([what, count]) => make('div', '', make('dt', '', what), dd(count)))))));
     }
 
     /** Opens that popup. tab and ware: which of the Shop's to show and what to put on its counter, or what the tips sent them there for, or else what it had there. */
@@ -7867,6 +7910,11 @@
             renderShop(true);
         }
         if (name === 'goods') {
+        const dd = (text) => {
+            const element = make('dd', '');
+            setText(element, text);
+            return element;
+        };
             showGoodsTab(tab ?? goodsTab);
             if (goodsTab === 'press') tipDone('openPress');
             if (goodsTab === 'kitchen') tipDone('openKitchen');
@@ -8183,7 +8231,7 @@
         const farm = farmNow();
         const isNew = isAtStart && farm !== null && farm.isNew;
         put('menu-go-text', isAtStart ? 'Continue' : 'Resume');
-        put('menu-now', farm && !isNew ? `${farOf(farm)} · ${plural(farm.coins, 'coin')}` : '');
+        put('menu-now', farm && !isNew ? `${farOf(farm)} · ${inCoins(farm.coins)}` : '');
         find('menu-go').closest('li').hidden = isNew;
         for (const name of ['menu-save-plank', 'menu-quit-plank']) find(name).hidden = isAtStart;
         for (const name of ['menu-leave-plank', 'menu-collection']) find(name).hidden = !isAtStart;
@@ -8409,7 +8457,7 @@
             row.classList.toggle('is-empty', !one);
             row.querySelector('.farm-slot-now').hidden = !isOwn || isAtStart;
             row.querySelector('h3').textContent = slots === null ? '…' : !one ? 'Empty' : `${farOf(one)}${chapter && one.mode !== 'free' ? `: ${chapter.name}` : ''}`;
-            row.querySelector('p').textContent = one ? `${plural(one.coins, 'coin')} · played ${duration(Math.floor(one.played / 60000) * 60000)} · saved ${SAVED_AT.format(new Date(one.saved))}` : '';
+            setText(row.querySelector('p'), one ? `${inCoins(one.coins)} · played ${duration(Math.floor(one.played / 60000) * 60000)} · saved ${SAVED_AT.format(new Date(one.saved))}` : '');
             button.textContent = slotsFor === 'load' ? (isOwn ? 'Continue' : 'Load') : isOwn ? 'Save now' : one ? 'Save over' : 'Save here';
             button.setAttribute('aria-label', `${button.textContent}: slot ${n + 1}`);
             button.hidden = slotsFor === 'load' && (!one || (isOwn && !isAtStart));
@@ -8776,13 +8824,13 @@
     /** What can be traded, as hbHubFarmTradeWorth(), hbHubFarmTradeHas() and hbHubFarmCanTradeFor() in trade.php say it. */
     function tradeItems() {
         const all = (list, ones, about) => Object.entries(ones).map(([id, one]) => ({
-            item: `${list}.${id}`, list, name: one.name, icon: id, worth: one.sells, has: state[list][id] ?? 0, ...about(id, one),
+            item: `${list}.${id}`, list, name: one.name, many: list === 'silo' || list === 'goods' ? manyName(id, 2) : one.name, icon: id, worth: one.sells, has: state[list][id] ?? 0, ...about(id, one),
         }));
         return [
             ...all('silo', CROPS, (id) => ({ has: Math.max(0, (state.silo[id] ?? 0) - R.poor(state, id) - R.tasty(state, id)), canGet: R.isUnlocked(state, id) })),
             ...all('goods', GOODS, (id) => ({ canGet: R.canMake(state, id) })),
             ...all('loose', CONFIG.loose, () => ({ canGet: state.vines.plant !== null })),
-            ...all('seeds', CROPS, (id, { name, seed }) => ({ name: `${name} Seeds`, worth: seed, canGet: R.isUnlocked(state, id) })),
+            ...all('seeds', CROPS, (id, { name, seed }) => ({ name: `${name} Seeds`, many: `${name} Seeds`, worth: seed, canGet: R.isUnlocked(state, id) })),
             ...all('fertilisers', FERTILISERS, (id, { price }) => ({ worth: price, canGet: R.isOnSale(state, id) })),
         ].filter(({ worth }) => worth > 0);
     }
@@ -8791,7 +8839,7 @@
     function tradeText({ by, gives, wants, coins }) {
         const names = new Map(tradeItems().map(({ item, name }) => [item, name.toLowerCase()]));
         const [items, extra] = by === null ? [gives, -coins] : [wants, coins];
-        const got = LIST.format([...Object.entries(items).map(([item, count]) => `${number(count)} ${names.get(item) ?? item}`), ...(extra > 0 ? [plural(extra, 'coin')] : [])]);
+        const got = LIST.format([...Object.entries(items).map(([item, count]) => many(item, count)), ...(extra > 0 ? [plural(extra, 'coin')] : [])]);
         if (by === null) return `Nobody took your offer, so you got ${got} back.`;
         return `${by} took your offer. You got ${got}.`;
     }
@@ -8810,6 +8858,10 @@
                 pantry: Math.max(0, R.pantryCap(state) - R.goodsCount(state)),
                 barn: R.barnRoom(state),
             },
+        };
+        const many = (item, count) => { // the seeds are in the plural already, and a fertilizer has none
+            const [list, id] = item.split('.');
+            return ['silo', 'goods', 'loose'].includes(list) && names.has(item) ? counted(id, count) : `${number(count)} ${names.get(item) ?? item}`;
         };
     });
     document.addEventListener('farm:trade', async ({ detail: { fields, then } }) => then(await saveWith(TRADE_URL, fields)));
@@ -9056,7 +9108,7 @@
         const did = [['h', 'harvested'], ['t', 'tilled'], ['p', 'planted'], ['x', 'weeded'], ['f', 'fertilized'], ['w', 'watered'], ['k', 'used Purge Powder'], ['v', 'cut vines']]
             .filter(([job]) => state.droneDone[job] > before[job]).map(([job, verb]) => `${verb} ${plural(state.droneDone[job] - before[job], 'time')}`);
         const drones = did.length ? ` Your drones ${LIST.format(did)}.` : '';
-        const made = WARES.filter((id) => (state.made[id] ?? 0) > (madeBefore[id] ?? 0)).map((id) => `${number(state.made[id] - (madeBefore[id] ?? 0))} ${wareName(id).toLowerCase()}`);
+        const made = WARES.filter((id) => (state.made[id] ?? 0) > (madeBefore[id] ?? 0)).map((id) => counted(id, state.made[id] - (madeBefore[id] ?? 0)));
         const stopped = MACHINES.filter((id) => state.machines[id].waits).map((id) => SHOP[id].name);
         const goods = `${made.length ? ` Your machines made ${LIST.format(made)}.` : ''}${stopped.length ? ` The pantry is full, so the ${LIST.format(stopped)} ${stopped.length === 1 ? 'waits' : 'wait'}.` : ''}`;
         const [sold, soldGoods, got, spent] = ['sold', 'goods', 'got', 'spent'].map((key) => state.traded[key] - traded[key]);
