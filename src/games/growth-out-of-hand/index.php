@@ -63,7 +63,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
         <!-- Everything on top of the farm. Between its parts the mouse goes through to the farm (farm.css) -->
         <div class="farm-hud" data-farm-hud>
             <div class="farm-top">
-                <p class="farm-coins"><span data-farm-coins>0</span> <span class="farm-coins-unit" data-farm-coins-unit>coins</span></p>
+                <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-coins>0</span> <span class="games-visually-hidden" data-farm-coins-unit>coins</span></p>
                 <!-- The weather now and when it changes, the same for everyone (see "Weather" in farmRules.js) -->
                 <section class="farm-weather" aria-label="Weather" data-farm-waits inert>
                     <p class="farm-weather-now" data-farm-weather-now></p>
@@ -306,7 +306,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-shop-title">Shop</h2>
-                    <p class="farm-coins"><span data-farm-shop-coins>0</span> <span class="farm-coins-unit" data-farm-shop-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-shop-coins>0</span> <span class="games-visually-hidden" data-farm-shop-coins-unit>coins</span></p>
                     <!-- Buying stops when it's full, for everything that's kept there -->
                     <div class="farm-shop-barn">
                         <?= hbHubFarmIcon('redBarn') ?>
@@ -343,7 +343,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-progress-title">Progress</h2>
-                    <p class="farm-coins"><span data-farm-progress-coins>0</span> <span class="farm-coins-unit" data-farm-progress-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-progress-coins>0</span> <span class="games-visually-hidden" data-farm-progress-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -464,7 +464,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-lab-title">DNA Lab</h2>
-                    <p class="farm-coins"><span data-farm-lab-coins>0</span> <span class="farm-coins-unit" data-farm-lab-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-lab-coins>0</span> <span class="games-visually-hidden" data-farm-lab-coins-unit>coins</span></p>
                     <div class="farm-shop-barn">
                         <?= hbHubFarmIcon('redBarn') ?>
                         <p>Barn <span class="farm-tile-count" data-farm-lab-barn-count></span></p>
@@ -648,7 +648,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-window-head">
                     <h2 id="farm-silo-title">Silo</h2>
                     <p class="farm-silo-count"><span data-farm-silo-popup-count></span> crops</p>
-                    <p class="farm-coins"><span data-farm-silo-coins>0</span> <span class="farm-coins-unit" data-farm-silo-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-silo-coins>0</span> <span class="games-visually-hidden" data-farm-silo-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -743,7 +743,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-goods-title">Goods</h2>
-                    <p class="farm-coins"><span data-farm-goods-coins>0</span> <span class="farm-coins-unit" data-farm-goods-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-goods-coins>0</span> <span class="games-visually-hidden" data-farm-goods-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -807,7 +807,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-power-title" data-farm-power-title>Power</h2>
-                    <p class="farm-coins"><span data-farm-power-coins>0</span> <span class="farm-coins-unit" data-farm-power-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-power-coins>0</span> <span class="games-visually-hidden" data-farm-power-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -893,7 +893,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-drones-title">Your drones</h2>
-                    <p class="farm-coins"><span data-farm-drones-coins>0</span> <span class="farm-coins-unit" data-farm-drones-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-drones-coins>0</span> <span class="games-visually-hidden" data-farm-drones-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -960,7 +960,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-android-title">Android</h2>
-                    <p class="farm-coins"><span data-farm-android-coins>0</span> <span class="farm-coins-unit" data-farm-android-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-android-coins>0</span> <span class="games-visually-hidden" data-farm-android-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -1000,7 +1000,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                 <div class="farm-window-head">
                     <h2 id="farm-market-title">Market</h2>
                     <p class="farm-market-next" data-farm-market-next></p>
-                    <p class="farm-coins"><span data-farm-market-coins>0</span> <span class="farm-coins-unit" data-farm-market-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-market-coins>0</span> <span class="games-visually-hidden" data-farm-market-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -1059,7 +1059,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             <div class="farm-window-body">
                 <div class="farm-window-head">
                     <h2 id="farm-contracts-title">Contracts</h2>
-                    <p class="farm-coins"><span data-farm-contracts-coins>0</span> <span class="farm-coins-unit" data-farm-contracts-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-contracts-coins>0</span> <span class="games-visually-hidden" data-farm-contracts-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
@@ -1134,7 +1134,7 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                         <h2 id="farm-buyout-title">Neighbours</h2>
                         <p data-farm-buyout-count></p>
                     </div>
-                    <p class="farm-coins"><span data-farm-buyout-coins>0</span> <span class="farm-coins-unit" data-farm-buyout-coins-unit>coins</span></p>
+                    <p class="farm-coins"><?= hbHubFarmIcon('coin') ?> <span data-farm-buyout-coins>0</span> <span class="games-visually-hidden" data-farm-buyout-coins-unit>coins</span></p>
                     <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>

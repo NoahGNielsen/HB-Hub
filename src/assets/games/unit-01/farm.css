@@ -172,15 +172,16 @@
 }
 
 .farm-coins {
-  gap: 0.25em;
+  gap: 0.35em;
   font-size: 1.35rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.farm-coins-unit {
-  color: var(--accent);
+.farm-coins .farm-icon {
+  width: 1.15em;
+  height: 1.15em;
 }
 
 /* For a moment when some came in (countCoins() in farm.js) */
@@ -6936,11 +6937,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   background: linear-gradient(#9fd0ea, #dff1f5 70%);
 }
 
-/* The coins' orange is too light for the sky */
-.farm-contracts .farm-coins-unit {
-  color: inherit;
-}
-
 .farm-contracts .farm-shop-tabs .farm-tool {
   background: rgba(255, 255, 255, 0.45);
 }
@@ -9037,10 +9033,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   background: repeating-linear-gradient(90deg, var(--wall) 0 34px, var(--wall-dark) 34px 68px);
 }
 
-.farm-shop .farm-coins-unit {
-  color: inherit;
-}
-
 .farm-window.farm-shop :is(button, summary):focus-visible {
   outline: 3px solid var(--text);
 }
@@ -9549,10 +9541,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 .farm-fleet .farm-window-head {
   padding-top: 18px;
   padding-bottom: 6px;
-}
-
-.farm-fleet .farm-coins-unit {
-  color: inherit;
 }
 
 .farm-window.farm-fleet button:focus-visible {
@@ -10292,10 +10280,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   padding-top: 22px;
 }
 
-.farm-workshop .farm-coins-unit {
-  color: inherit;
-}
-
 /* No holes behind what's written on the wall */
 .farm-workshop :is(.farm-window-head :is(h2, .farm-coins), .farm-window-scroll h3) {
   border-radius: 6px;
@@ -10790,10 +10774,6 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-weight: 600;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
-}
-
-.farm-neighbours .farm-coins-unit {
-  color: inherit;
 }
 
 .farm-neighbours button:focus-visible {
