@@ -4,7 +4,7 @@
 // hands it to cornerBoxes.js, which shows the "has been updated" box to anyone who agreed to an older version.
 // Change the date whenever that page changes.
 const HBHUB_TERMS_UPDATED = '1 January 2027';
-const HBHUB_PRIVACY_UPDATED = '1 January 2027';
+const HBHUB_PRIVACY_UPDATED = '2 January 2027';
 
 /**
  * A date written like the constants above ("19 October 2026"), the Danish way ("19. oktober 2026"), for the legal

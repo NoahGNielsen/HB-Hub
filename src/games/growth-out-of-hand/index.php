@@ -1342,26 +1342,39 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
             </div>
         </dialog>
 
-        <!-- Credits, from the start screen: who made the game and who has tested it (assets/php/games/farm/credits.php). Not a window: it's over the whole farm, and the
-             testers' own androids stand on the ground at the bottom with their names in the soil. farm.js draws them (drawTesters()). What others have made for the game (the
-             music and the sounds) is in legal/credits.php -->
+        <!-- Credits, from the start screen: who made the game and who has tested it (assets/php/games/farm/credits.php). Not a window: it's over the whole farm. Who made
+             it stands on the ground with a remote, and flies the drones the testers hang from. They're all their own androids, as they look in their own games. farm.js draws
+             them (drawCredits()). What others have made for the game (the music and the sounds) is in legal/credits.php -->
+        <?php $credits = hbHubFarmCredits(hbHubDatabase()); ?>
         <dialog class="farm-credits" data-farm-popup="credits" aria-labelledby="farm-credits-title">
             <h2 class="games-visually-hidden" id="farm-credits-title">Credits</h2>
             <button type="button" class="farm-window-close" data-farm-close aria-label="Close">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
-            <section class="farm-credits-maker">
-                <h3>Lead Dev</h3>
-                <p>Noah G. Nielsen</p>
-                <img src="/assets/images/games/ngnLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/ngnLogo.svg') ?>" alt="" width="60" height="22">
-            </section>
             <section class="farm-credits-testers">
                 <h3>Game Testers</h3>
                 <ul>
-                    <?php foreach (hbHubFarmTesters(hbHubDatabase()) as $tester): ?>
-                        <li><canvas width="384" height="480" aria-hidden="true" data-farm-tester data-skin="<?= htmlspecialchars($tester['skin'] ?? '') ?>" data-hat="<?= htmlspecialchars($tester['hat'] ?? '') ?>"></canvas> <span><?= htmlspecialchars($tester['name']) ?></span></li>
+                    <?php foreach ($credits['testers'] as $tester): ?>
+                        <li>
+                            <div class="farm-credits-swing">
+                                <div class="farm-credits-ropes">
+                                    <svg viewBox="0 0 200 262" aria-hidden="true"><path d="M85 52L16 262M115 52L184 262"/></svg>
+                                    <canvas width="384" height="480" aria-hidden="true" data-farm-tester data-skin="<?= htmlspecialchars($tester['skin'] ?? '') ?>" data-hat="<?= htmlspecialchars($tester['hat'] ?? '') ?>"></canvas>
+                                </div>
+                                <span class="farm-credits-plank"><?= htmlspecialchars($tester['name']) ?></span>
+                            </div>
+                        </li>
                     <?php endforeach; ?>
                 </ul>
+            </section>
+            <section class="farm-credits-maker">
+                <div class="farm-credits-pilot">
+                    <canvas width="768" height="960" aria-hidden="true" data-farm-credits-maker data-skin="<?= htmlspecialchars($credits['maker']['skin'] ?? '') ?>" data-hat="<?= htmlspecialchars($credits['maker']['hat'] ?? '') ?>"></canvas>
+                    <svg viewBox="-50 -50 100 50" aria-hidden="true"><path d="M-11 -11A15.500 15.500 0 0 1 11 -11"/><path d="M-20 -20A28 28 0 0 1 20 -20"/><path d="M-29 -29A41 41 0 0 1 29 -29"/></svg>
+                </div>
+                <h3>Lead Dev</h3>
+                <p><?= htmlspecialchars($credits['maker']['name']) ?></p>
+                <img src="/assets/images/games/ngnLogo.svg?v=<?= filemtime($_SERVER['DOCUMENT_ROOT'] . '/assets/images/games/ngnLogo.svg') ?>" alt="" width="60" height="22">
             </section>
         </dialog>
 

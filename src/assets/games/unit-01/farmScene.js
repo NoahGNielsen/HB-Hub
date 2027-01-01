@@ -3402,6 +3402,13 @@
                 p.line(COLOURS.woodLight, 3, [0, -12], [0, 12]);
                 p.line(COLOURS.woodDark, 3, [-4, -13], [4, -13]);
                 p.shape(COLOURS.metal, [-5, 11], [5, 11], [4, 20], [0, 24], [-4, 20]);
+            } else if (tool === 'remote') { // the drones' remote, only in Credits. Its antenna points up, as it's held with turn: 0
+                p.line(COLOURS.metal, 1.5, [3.5, -9], [5, -15]);
+                p.blob(5, -15.5, 1.8, 1.8, COLOURS.light);
+                p.box(COLOURS.metalDark, -6.5, -10, 14, 11.5, 2.5);
+                p.box(COLOURS.visor, -5.3, -8.8, 11.6, 9.1, 1.8);
+                p.blob(-2.2, -5.8, 1.7, 1.7, COLOURS.eye);
+                p.blob(3.2, -5.8, 1.7, 1.7, COLOURS.leafLight);
             } else if (tool === 'weeder') { // a short handle and a forked blade
                 p.line(COLOURS.woodLight, 4, [0, -7], [0, 5]);
                 p.line(COLOURS.metal, 2.4, [0, 5], [0, 16]);

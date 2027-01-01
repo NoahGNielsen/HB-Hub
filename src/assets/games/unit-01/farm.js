@@ -4515,12 +4515,27 @@
         buy.disabled = state.coins < cost;
     }
 
-    /** Draws the testers' androids in Credits, each with the paint and the hat it has on in their own game (assets/php/games/farm/credits.php). */
-    function drawTesters() {
-        for (const canvas of root.querySelectorAll('[data-farm-tester]')) {
+    /**
+     * Draws the androids in Credits, each with the paint and the hat it has on in their own game (assets/php/games/farm/credits.php): who made
+     * the game with the remote, and each tester under a drone in the colour of one of the shop's. Where they hang is up to farm.css, from
+     * --aside (-1 for the one furthest to the left, 1 to the right) and --turn (0, 1, 2 ... from the left).
+     */
+    function drawCredits() {
+        const draw = (canvas, pose) => {
             const { skin, hat } = canvas.dataset;
-            drawOnce(canvas, [skin, hat], () => hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], hat, hatLook: HATS[hat], light: false }));
-        }
+            return drawOnce(canvas, [skin, hat], () => hbHubFarmScene.androidPicture(canvas, { skin: PAINTS[skin], hat, hatLook: HATS[hat], ...pose }));
+        };
+        draw(find('credits-maker'), { light: true, held: 'remote', swing: 0.5, turn: 0 });
+        const kinds = Object.keys(DRONES);
+        [...root.querySelectorAll('[data-farm-tester]')].forEach((canvas, n, all) => {
+            if (!draw(canvas, { light: false })) return;
+            const drone = icon('liftDrone');
+            drone.style.setProperty('--drone-body', hbHubFarmScene.droneColour(kinds[n % kinds.length]));
+            canvas.before(drone);
+            const { style } = canvas.closest('li');
+            style.setProperty('--aside', all.length > 1 ? 2 * n / (all.length - 1) - 1 : 0);
+            style.setProperty('--turn', n);
+        });
     }
 
     /** Fills in the hats or the paint jobs, each with a picture that big that draw(canvas, id) draws. */
@@ -8042,7 +8057,7 @@
         }
         if (name === 'progress') return openProgress(step.press === 'progress' ? step.thing : null);
         if (name === 'book') openBook();
-        if (name === 'credits') drawTesters();
+        if (name === 'credits') drawCredits();
         if (name === 'lab' && R.researchedLevels(state) === 0) showLabTab('research'); // there's nothing to make a strain with yet
         else if (name === 'lab' && labTab === 'strains' && state.strains.length === 0) showLabTab('new'); // and the cabinet is empty
         if (name === 'lab') renderLab(true); // before it's shown, so the browser only has to work out the page once

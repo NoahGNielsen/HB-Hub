@@ -8485,10 +8485,13 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-/* Credits: no window, only the words over the whole farm, as at the end of a film, and the testers' androids on the ground at the bottom of the screen */
+/* Credits: no window, only a scene over the whole farm. Who made the game stands on the ground at the bottom with a remote, and flies the drones the testers hang from */
 .farm-credits {
-  --farm-tall: clamp(104px, min(32dvh, 17vw), 260px); /* how high an android's picture is. Its feet are 91% of the way down */
+  --farm-tall: clamp(128px, min(35dvh, 28vw), 340px); /* how high the picture of the one on the ground is. The feet are 91% of the way down */
   --farm-turf-top: calc(0.9125 * var(--farm-tall) - 20px); /* so they stand in the grass */
+  --farm-ropes: clamp(104px, min(28dvh, 20vw), 280px); /* from the top of a drone to the plank under it */
+  --farm-wood: #d3a871;
+  --farm-ink: #2e1b0e; /* the text on wood */
   width: 100%;
   max-width: none;
   height: 100%;
@@ -8516,6 +8519,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   position: absolute;
   top: 16px;
   right: 16px;
+  z-index: 1;
 }
 
 .farm-credits .farm-window-close:focus-visible {
@@ -8530,41 +8534,114 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   line-height: 1.3;
 }
 
-.farm-credits-maker {
-  margin: auto;
-  padding: 24px 72px;
-}
-
-.farm-credits-maker p {
-  margin: 4px 0 20px;
-  font-size: clamp(2.2rem, min(6vw, 10dvh), 4.5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-}
-
-.farm-credits-maker img {
-  width: 96px;
-  height: auto;
-}
-
 .farm-credits-testers {
   flex: none;
+  padding-top: 20px;
 }
 
-/* The ground is as wide as the screen, and they stand together in the middle of it */
+/* They hang in an arch over the one on the ground: the further out, the lower. --aside and --turn are from drawCredits() in farm.js */
 .farm-credits-testers ul {
-  margin: 8px 0 0;
-  padding: 0 max(16px, 50vw - 560px) 28px;
-  position: relative;
-  isolation: isolate;
+  margin: 14px 0 0;
+  padding: 0 max(16px, 50vw - 720px);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   list-style: none;
 }
 
-.farm-credits-testers ul::before {
+/* They fly in from above when Credits opens, one after the other */
+.farm-credits-testers li {
+  translate: 0 calc(var(--aside, 0) * var(--aside, 0) * 0.6 * var(--farm-ropes));
+  rotate: calc(var(--aside, 0) * 3deg);
+  animation: farm-credits-fly 1s calc(0.35s + var(--turn, 0) * 0.14s) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+@keyframes farm-credits-fly {
+  from { transform: translateY(-110dvh); }
+}
+
+/* And then they sway a little, each in its own time */
+.farm-credits-swing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 10%;
+  animation: farm-credits-sway 2.6s calc(var(--turn, 0) * -1.1s) ease-in-out infinite alternate;
+}
+
+@keyframes farm-credits-sway {
+  from { transform: translateY(-3px) rotate(-1.6deg); }
+  to { transform: translateY(3px) rotate(1.6deg); }
+}
+
+.farm-credits-ropes {
+  width: calc(200 / 262 * var(--farm-ropes));
+  height: var(--farm-ropes);
+  position: relative;
+}
+
+.farm-credits-ropes > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.farm-credits-ropes path {
+  fill: none;
+  stroke: #a98556;
+  stroke-width: 3.5;
+}
+
+.farm-credits-ropes > .farm-icon {
+  width: 64%;
+  height: auto;
+  aspect-ratio: 1;
+  inset: -2% auto auto 18%;
+}
+
+/* Its feet are on the plank */
+.farm-credits-ropes canvas {
+  height: 70%;
+  position: absolute;
+  bottom: -5%;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* The last two turn to the others */
+.farm-credits-testers li:nth-last-child(-n + 2) canvas {
+  scale: -1 1;
+}
+
+.farm-credits-plank {
+  min-width: calc(0.72 * var(--farm-ropes));
+  max-width: 100%;
+  padding: 6px 10px 7px;
+  box-sizing: border-box;
+  position: relative;
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.35) 2px, transparent 2px),
+    var(--farm-wood);
+  box-shadow: 0 4px 0 #a5754b;
+  color: var(--farm-ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* The ground is as wide as the screen, with the name in the soil under the roots of the grass */
+.farm-credits-maker {
+  flex: none;
+  margin-top: auto;
+  padding: 0 16px 20px;
+  position: relative;
+  isolation: isolate;
+}
+
+.farm-credits-maker::before {
   content: "";
   position: absolute;
   inset: calc(var(--farm-turf-top) + 16px) 0 0;
@@ -8572,7 +8649,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   background: url("/assets/games/unit-01/ground.svg") 40px -30px, #5b3d28;
 }
 
-.farm-credits-testers ul::after {
+.farm-credits-maker::after {
   content: "";
   height: 56px; /* as turf.svg */
   position: absolute;
@@ -8581,39 +8658,20 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   background: url("/assets/games/unit-01/turf.svg") 50% 0 / auto 100% repeat-x;
 }
 
-.farm-credits-testers li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-/* A small hop when Credits opens, one after the other */
-.farm-credits-testers canvas {
+.farm-credits-pilot {
   width: calc(0.8 * var(--farm-tall));
   height: var(--farm-tall);
+  margin: 0 auto calc(40px - 0.0875 * var(--farm-tall));
+  position: relative;
+}
+
+/* A small hop when Credits opens */
+.farm-credits-pilot canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
   transform-origin: 50% 91%;
   animation: farm-credits-hop 0.45s ease-out backwards;
-}
-
-/* The last two turn to the others */
-.farm-credits-testers li:nth-last-child(-n + 2) canvas {
-  scale: -1 1;
-}
-
-.farm-credits-testers li:nth-child(2) canvas {
-  animation-delay: 0.1s;
-}
-
-.farm-credits-testers li:nth-child(3) canvas {
-  animation-delay: 0.2s;
-}
-
-.farm-credits-testers li:nth-child(4) canvas {
-  animation-delay: 0.3s;
-}
-
-.farm-credits-testers li:nth-child(n + 5) canvas {
-  animation-delay: 0.4s;
 }
 
 @keyframes farm-credits-hop {
@@ -8622,37 +8680,90 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   80% { transform: scale(1.04, 0.95); }
 }
 
-/* Their names are in the soil, under the roots of the grass */
-.farm-credits-testers span {
-  margin-top: calc(44px - 0.0875 * var(--farm-tall));
-  padding: 0 4px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+/* The signal from the remote, with its middle at the tip of the antenna */
+.farm-credits-pilot svg {
+  width: 50%;
+  position: absolute;
+  bottom: 59%;
+  left: 95%;
+  translate: -50% 0;
+  overflow: visible;
 }
 
-.farm.is-still .farm-credits-testers canvas {
+.farm-credits-pilot path {
+  fill: none;
+  stroke: #ffc94a;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: farm-credits-signal 1.8s ease-in-out infinite;
+}
+
+.farm-credits-pilot path:nth-child(2) {
+  opacity: 0.7;
+  animation-delay: 0.2s;
+}
+
+.farm-credits-pilot path:nth-child(3) {
+  opacity: 0.4;
+  animation-delay: 0.4s;
+}
+
+@keyframes farm-credits-signal {
+  0%, 60%, 100% { opacity: 0.15; }
+  25% { opacity: 1; }
+}
+
+.farm-credits-maker p {
+  margin: 0;
+  font-size: clamp(1.75rem, min(4vw, 6dvh), 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+/* In the corner, where it is on the start screen */
+.farm-credits-maker img {
+  width: 96px;
+  height: auto;
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+}
+
+.farm.is-still .farm-credits :is(li, .farm-credits-swing, canvas, path) {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .farm-credits-testers canvas {
+  .farm-credits :is(li, .farm-credits-swing, canvas, path) {
     animation: none;
   }
 }
 
-@media (max-width: 760px), (max-height: 520px) {
+@media (max-width: 960px), (max-height: 600px) {
+  .farm-credits-testers {
+    padding-top: 8px;
+  }
+
+  .farm-credits-testers ul {
+    margin-top: 6px;
+  }
+
   .farm-credits-maker {
-    padding-block: 12px;
+    padding-bottom: 8px;
   }
 
-  .farm-credits-maker p {
-    margin-bottom: 8px;
-  }
-
-  .farm-credits-testers span {
+  .farm-credits h3 {
     font-size: 1rem;
+  }
+
+  .farm-credits-plank {
+    padding: 4px 6px 5px;
+    font-size: 0.95rem;
+  }
+
+  .farm-credits-maker img {
+    width: 72px;
   }
 }
 
