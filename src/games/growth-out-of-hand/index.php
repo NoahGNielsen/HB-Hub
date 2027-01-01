@@ -1336,7 +1336,6 @@ hbHubGamesPage($hbHubUser); // blocked in settings, or not open yet
                     <p class="farm-options-note" data-farm-effects-note hidden>
                         Some of these are held back by <strong>Effects</strong> under <a href="/settings#block">Gambling and Games</a> in your HB Hub settings.
                     </p>
-                    <p class="farm-options-note">Saved in this browser only.</p>
                 </div>
             </div>
         </dialog>
