@@ -1929,9 +1929,10 @@
         }
     }
 
-    /** What opens that thing in the shop, crop, fertilizer...: "Unlock it under Progress". */
+    /** What opens that thing in the shop, crop, fertilizer...: "Unlock it under Progress". In Free play all that isn't there from the start is bought. */
     function howToOpen(id) {
         if (CROPS[id]?.stump) return state.chapter < CONFIG.vineChapter ? `Opens in chapter ${CONFIG.vineChapter}, under Progress` : 'It is somewhere in the vines';
+        if (R.isFree(state)) return 'Buy it in the Shop, under Farm';
         const { needs } = FERTILISERS[id] ?? {}; // the upgrade it comes with, instead of being in the tree itself
         const { chapter } = TREE[needs ?? id];
         if (chapter > state.chapter) return `Opens in chapter ${chapter}, under Progress`;
@@ -5490,6 +5491,7 @@
         const crops = Object.keys(needs).filter((need) => !R.isLoose(need) && !(R.isGood(need) ? R.canMake(state, need) : R.isUnlocked(state, need)));
         let why = '';
         if (TREE[id] && !R.isOpen(state, id)) why = howToOpen(id);
+        else if (crops.length && R.isFree(state)) why = `Buy the ${LIST.format([...new Set(crops.map((need) => SHOP[GOODS[need].machine].name))])} in the Shop first`; // every crop is open there
         else if (crops.length) why = `Unlock ${LIST.format(crops.map((need) => manyName(need, 2).toLowerCase()))} under Progress first`;
         set('why', why);
         card.querySelector('.farm-recipe-why').hidden = why === '';
@@ -5509,6 +5511,7 @@
         find(`goods-work-${id}`).hidden = !isBuilt;
         if (!isBuilt) {
             put(`goods-why-${id}`, `${SHOP[id].text.split('. ')[0]}. ${howToOpen(id)}.`);
+            setText(root.querySelector(`[data-farm-goods-unlock="${id}"]`), R.isFree(state) ? 'Open the Shop' : 'Open Progress');
             return;
         }
         const { queue, doneAt, waits } = state.machines[id];
@@ -8875,6 +8878,7 @@
             truck: R.has(state, 'truck') ? null : {
                 why: `You need a Truck to trade with other players. ${isShown('progress') ? howToOpen('truck') : 'You can get one later'}.`,
                 canOpen: isShown('progress'),
+                label: R.isFree(state) ? 'Open the Shop' : 'Open Progress',
             },
             items: tradeItems(),
             room: {

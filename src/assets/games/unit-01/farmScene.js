@@ -22,7 +22,7 @@
 //     plan: draws the drone plan instead of what's on the farm now (see "The drone plan"): {area, what, value}, the tiles that
 //     are being dragged over and what they'd get, as in the move "l" in farmRules.js
 //     draft: the player is drawing a greenhouse on the farm
-//     Niels' house is on the other side of the road, and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn()) and the first silo (paintOldSilo())
+//     Niels' house is on the other side of the road (not in Free play, which he isn't in), and he has done more about it for each of the first chapters (paintHome()), and about the barn (paintBarn()) and the first silo (paintOldSilo())
 //     talks: Niels is saying something, so there's a small bubble over him
 //     covered: a popup is over the farm, so the truck for a new contract waits with driving in until it can be seen
 //   resize(open)                   the canvas has another size on the page. open: {left, top, width, height}, the part of it (CSS
@@ -31,7 +31,7 @@
 //   nearestTile(s, x, y)           the same as tileAt(), but the closest tile for a point outside the patch
 //   buildingAt(s, x, y)            what can be clicked beside the patch at that point: 'barn', 'silo' (any of them), 'lab' (once it's bought), 'mill', 'press', 'kitchen' (the same), 'powerHouse' (the same too), 'station' (the
 //                                  loading station or its truck, once the truck is bought), 'home' (Niels' house, while he's in it) or null
-//   fit(s, glide, isWhole)         the whole patch in the middle, close enough to work on it, with the loading station and Niels' house beside it once the truck
+//   fit(s, glide, isWhole)         the whole patch in the middle, close enough to work on it, with the loading station and Niels' house (if it's there) beside it once the truck
 //                                  is bought, and the DNA Lab behind it (not on a small canvas). The mill, the press and the kitchen are beside the patch, where there's room for them already. glide: moves there instead of
 //                                  jumping. isWhole: all of a big patch, however small that makes it
 //   zoom(factor, x, y, glide)      zooms, and what's at that point on the canvas stays there. Without a point it's around the middle
@@ -309,16 +309,16 @@
     // with the power house, and with two lines. join: and where it comes to the big road. mouth: how far before the big road they start to get wider, and how much wider they are to each side when they're there. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
     const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, mouth: [0.85, 0.5], sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
     // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
-    // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]
+    // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]. The last two lamps and bushes are by the lab's entrance, and only there with it
     const TOWN = {
         row: 2, half: 0.42, square: [-8.35, 2.05], stones: ['#a3967d', '#b0a48b', '#978b74', '#a99f8b', '#9c9484'],
-        lamps: [[-7.35, 2.85], [-5.75, 2.75], [-4.15, 2.75], [-2.6, 2.75], [-2.85, -1.5], [-1.5, -2.85]],
+        lamps: [[-7.35, 2.85], [-5.75, 2.75], [-4.15, 2.75], [-2.6, 2.75], [-2.85, -1.5, 'lab'], [-1.5, -2.85, 'lab']],
         bunting: [[0, 1], [1, 2], [2, 3], [4, 5]],
         things: [
             ['cart', -6.15, 1.2, 'mill'], ['bench', -6.5, 2.85], ['crates', -5.35, 2.9], ['bush', -7.95, 0.75],
             ['barrels', -4.12, 1.52, 'press'], ['bench', -4.62, 2.85], ['bush', -3.7, 2.85],
             ['flowerBox', -3.36, 1.5, 'kitchen'], ['flowerBox', -3.2, 2.8], ['sign', -1.35, 2.7],
-            ['bush', -1.2, -3.35], ['bush', -3.5, -1.55],
+            ['bush', -1.2, -3.35, 'lab'], ['bush', -3.5, -1.55, 'lab'],
         ],
     };
     // The picnic table: its middle in columns from the middle of the road, as HOME, and in rows, how many tiles the lawn around it reaches before it's the meadow again, and the tree beside it
@@ -4095,9 +4095,9 @@
             let y = (edge[1] + edge[3]) / 2 - TILE_H / 4;
             // Up to the lab, but no further than the patch's front corner stays in the picture when there isn't room for both
             if (hasLab) y = Math.max(edge[1], (labTop + front) / 2, Math.min(y, edge[3] + TILE_H / 2 - open.height / 2 / scale));
-            // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house
+            // Before the truck, the patch is in the middle, and only as far to the left of it as there's room for when that shows more of Niels' house (so not in Free play)
             const half = open.width / 2 / scale;
-            const x = view.width < SMALL || right > edge[2] ? (edge[0] + right) / 2 : Math.max((edge[0] + right) / 2, Math.min(edge[2] + ROADSIDE - half, edge[0] - TILE_W / 4 + half));
+            const x = view.width < SMALL || right > edge[2] || R.isFree(s) ? (edge[0] + right) / 2 : Math.max((edge[0] + right) / 2, Math.min(edge[2] + ROADSIDE - half, edge[0] - TILE_W / 4 + half));
             goTo({ x, y, scale }, isGliding ? GLIDE_MS : 0);
         }
 
@@ -4771,14 +4771,15 @@
             }
         }
 
-        const hasHome = !guest?.robot || Boolean(guest.hasHome); // Unit 02 lives in its lab, but some of the androids behind the start screen have a house
+        /** Whether there's a house on the other side of the road. Niels isn't there in Free play, and Unit 02 lives in its lab, but some of the androids behind the start screen have one. */
+        const hasHome = (s) => !R.isFree(s) && (!guest?.robot || Boolean(guest.hasHome));
 
         /** Where something is that far from the middle of Niels' house, in columns and rows. */
         const homePlace = (cols, col = 0, row = 0) => place(cols + ROAD.aside + HOME.at[0] + col, HOME.at[1] + row);
 
         /** Niels' house as far as he is with it, on the other side of the road. A small picture, as its roof is a lot of tiles to draw each time the ground is. */
         function drawHome(s) {
-            if (!hasHome) return;
+            if (!hasHome(s)) return;
             const stage = homeStage(s);
             copyPicture(ground, groundAt.lens, pictureOf(`home ${stage}`, HOME_BOX, (brush) => paintHome(brush, stage)), HOME_BOX, ...homePlace(R.size(s)[0]));
         }
@@ -4787,7 +4788,7 @@
         function drawHomeLife(s, now, still) {
             const stage = homeStage(s);
             const [x, y] = homePlace(R.size(s)[0]);
-            if (stage < 2 || !hasHome || x + 160 < sight[0] || x - 160 > sight[2] || y + 80 < sight[1] || y - 170 > sight[3]) return;
+            if (stage < 2 || !hasHome(s) || x + 160 < sight[0] || x - 160 > sight[2] || y + 80 < sight[1] || y - 170 > sight[3]) return;
             ctx.save();
             ctx.translate(x, y);
             if (stage >= 3 && !R.isDay(now)) {
@@ -5115,7 +5116,8 @@
         // What stands along the street. Each at a column and row, drawn from the back to the front
 
         const LAMP_UP = 47; // how high up the light of a street lamp is
-        const lampPosts = (s) => (hasTown(s) ? TOWN.lamps : []);
+        const isThere = (s, [, , id]) => !id || R.has(s, id); // whether what it belongs to has been bought
+        const lampPosts = (s) => (hasTown(s) ? TOWN.lamps.filter((lamp) => isThere(s, lamp)) : []);
 
         const TOWN_THINGS = {
             lamp(x, y) {
@@ -5232,10 +5234,10 @@
 
         function drawTown(s) {
             if (!hasTown(s)) return;
-            const things = [...TOWN.things.filter(([, , , id]) => !id || R.has(s, id)), ...TOWN.lamps.map((at) => ['lamp', ...at]), ['tree', ...TOWN.square]];
+            const things = [...TOWN.things.filter(([, ...at]) => isThere(s, at)), ...lampPosts(s).map((at) => ['lamp', ...at]), ['tree', ...TOWN.square]];
             things.sort((one, other) => one[1] + one[2] - other[1] - other[2]);
             for (const [what, col, row] of things) TOWN_THINGS[what](...corner(col, row));
-            for (const [from, to] of TOWN.bunting) drawBunting(TOWN.lamps[from], TOWN.lamps[to]);
+            for (const ends of TOWN.bunting.map((pair) => pair.map((n) => TOWN.lamps[n]))) if (ends.every((lamp) => isThere(s, lamp))) drawBunting(...ends);
         }
 
         const isMaking = (s, id) => s.machines[id].doneAt > 0 && !s.machines[id].waits;
@@ -5544,7 +5546,7 @@
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
             [soilBefore, soilNow] = [soilNow, soil];
-            const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, homeStage(s)].join();
+            const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, hasHome(s), homeStage(s)].join();
             const start = () => {
                 const [width, height] = [view.width, view.height].map((size) => Math.ceil(size * (1 + 2 * MARGIN) * ratio));
                 return startLand(width, height, lensOf(centred(), ratio, { width, height }), key, [...soil]);
@@ -8578,7 +8580,7 @@
             return Math.max(0, left - col, back - row) <= Math.min(high / TILE_H, right - col, front - row);
         }
 
-        const buildingAt = (s, x, y) => buildingOver(s, toWorld(x, y)) ?? (owner.is === 'gone' && isOnHome(s, toWorld(x, y)) ? 'home' : null);
+        const buildingAt = (s, x, y) => buildingOver(s, toWorld(x, y)) ?? (owner.is === 'gone' && hasHome(s) && isOnHome(s, toWorld(x, y)) ? 'home' : null);
 
         /** Whether Niels' house is drawn over that point in the world: its walls, and its roof that gets narrower on its way up. */
         function isOnHome(s, point) {
@@ -8840,7 +8842,7 @@
             if (moleShown.tile !== -1) lamps.push([...placeOf(moleShown.tile), 70, 0.7]);
             const stage = homeStage(s);
             const [homeX, homeY] = homePlace(cols);
-            for (const one of hasHome ? HOME_WINDOWS : []) { // Niels' windows: a candle behind the broken one until there's glass in them
+            for (const one of hasHome(s) ? HOME_WINDOWS : []) { // Niels' windows: a candle behind the broken one until there's glass in them
                 if (stage < 3 && one !== HOME_WINDOWS[0]) continue;
                 const [[x, y]] = homeWindow(one);
                 lamps.push([homeX + x + 8, homeY + y - 6, stage < 3 ? 62 : 80, stage < 3 ? 0.5 : 0.8]);

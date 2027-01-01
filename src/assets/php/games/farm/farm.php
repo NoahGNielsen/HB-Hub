@@ -721,10 +721,11 @@ const HBHUB_FARM_CHAPTERS_BEFORE = 7; // how many there were when the save didn'
 // Free play (the owner's idea): the other way to play, chosen when a new game is started ("mode" in the save, 'story' or 'free'). There are no chapters, no story,
 // nothing under Progress and no vines. Everything in the tree below is unlocked from the start (hbHubFarmFreePlay()), but for what's in the vines' chapter, and
 // the upgrades are bought in the Shop, whatever they need in the tree. FREE_AFTER: the chapter that has to be finished on some farm in story mode
-// before it can be started. Not the last one, as there will be more. FREE_START: the upgrades the farm has from the start, the first level of each.
+// before it can be started. Not the last one, as there will be more. FREE_START: the upgrades the farm has from the start, the first level of each. The Truck, the
+// DNA Lab and the machines aren't there until they're bought (the owner's idea), and the Truck is what brings the contracts.
 const HBHUB_FARM_MODES = ['story', 'free'];
 const HBHUB_FARM_FREE_AFTER = 10;
-const HBHUB_FARM_FREE_START = ['truck', 'lab', 'purgeTank', 'mill', 'press', 'kitchen'];
+const HBHUB_FARM_FREE_START = ['purgeTank'];
 
 // The story: Niels, who owns the farm the android was bought to run. He comes walking to the android and tells the player something, a
 // line at a time in a box with his face (see "Niels" in farm.js), and teaches someone new how to play. He's old, dry and kind, and he can't
@@ -8080,9 +8081,6 @@ function hbHubFarmNewState(int $seed, int $now, string $mode = 'story'): array
     hbHubFarmNextGolden($state, $now);
     hbHubFarmNextCrow($state, $now + HBHUB_FARM_CROW_FIRST_MS);
     hbHubFarmWeatherTurn($state);
-    if ($mode === 'free') {
-        hbHubFarmNewOffers($state); // it has the truck
-    }
     return $state;
 }
 

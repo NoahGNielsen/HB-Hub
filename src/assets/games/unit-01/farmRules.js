@@ -4292,7 +4292,6 @@
             nextGolden(s, now);
             nextCrow(s, now + CONFIG.crowFirstMs);
             weatherTurn(s);
-            if (mode === 'free') newOffers(s); // it has the truck
             return s;
         }
 

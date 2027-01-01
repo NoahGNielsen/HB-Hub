@@ -3,7 +3,7 @@
 // assets/php/games/farm/trade.php: both sides are always worth the same, and the server works out the coins that make up the difference.
 // The sums here only show what it will say.
 //
-// Trading takes the Truck. Without it the offers are shown all the same, but with a button that opens Progress at the Truck instead of the ones that
+// Trading takes the Truck. Without it the offers are shown all the same, but with a button that opens Progress (or the Shop, in Free play) at the Truck instead of the ones that
 // trade. The player's own offers, from before it was needed, can still be taken down.
 //
 // The offers are among the messages in the chat too. farmChat.js puts them there: it asks for each one's item with farm:offer on document
@@ -15,8 +15,8 @@
 // farm.js has the game, so this asks it with events on document:
 // - farm:stock fills in detail.stock: {coins, truck, items: [{item, list, name, many (the name for more than one), icon, worth, has, canGet}], room: {silo, pantry, barn}}, or leaves
 //   it null while the farm isn't loaded. item is as in trade.php ("silo.corn"). truck is null when they have it, and else {why: what to tell them,
-//   canOpen: whether they have Progress yet}
-// - farm:truck opens Progress at the Truck
+//   canOpen: whether they have Progress yet, label: what the button that opens it says}
+// - farm:truck opens Progress at the Truck, or the Shop in Free play
 // - farm:trade does detail.fields (the POST to trade.php) after the moves that aren't saved yet, and calls detail.then with the answer,
 //   or null when there was none
 // - farm:settle saves, so the game gets what came of the player's own offers. farm.js says what it was
@@ -230,10 +230,10 @@
         const button = item.querySelector('button');
         const truck = offer.isYou ? null : stock?.truck;
         if (!offer.isYou) {
-            const label = truck ? 'Open Progress' : 'Trade';
+            const label = truck ? truck.label : 'Trade';
             if (button.textContent !== label) {
                 button.textContent = label;
-                button.setAttribute('aria-label', truck ? 'Open Progress to get a Truck' : `Trade with ${offer.name}`);
+                button.setAttribute('aria-label', truck ? `${label} to get a Truck` : `Trade with ${offer.name}`);
             }
             button.hidden = Boolean(truck) && !truck.canOpen;
         }
@@ -276,7 +276,7 @@
         }
         const truck = stock?.truck;
         const [empty, words, label] = truck
-            ? ['There are no offers right now.', truck.why, 'Open Progress']
+            ? ['There are no offers right now.', truck.why, truck.label]
             : ['There are no offers right now. Make one, and the other farmers can take it.', '', 'New offer'];
         find('empty').hidden = version === '' || offers.length > 0;
         for (const [name, text] of [['empty', empty], ['truck', words], ['new', label]]) if (find(name).textContent !== text) find(name).textContent = text;
