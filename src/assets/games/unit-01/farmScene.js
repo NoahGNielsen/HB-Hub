@@ -5472,6 +5472,7 @@
 
         /** The soil is like that now: draws the tiles where it wasn't, at most that many. */
         function mendLand(one, soil, most = Infinity) {
+            mustBeSharp = one !== wide;
             onLand(one, () => {
                 for (let i = 0; i < soil.length && most > 0; i++) {
                     if (soil[i] === one.soil[i]) continue;
@@ -5480,6 +5481,7 @@
                     most--;
                 }
             });
+            mustBeSharp = false;
         }
 
         /** Where that picture is on the canvas now: [left, top, how much it's stretched]. */
@@ -5523,7 +5525,7 @@
                 if (nextLand && (nextLand.lens[0] !== lens[0] || land.lens[0] === lens[0])) nextLand = null;
                 if (land.lens[0] !== lens[0] && isSettled) {
                     nextLand ??= start();
-                    nextLand.soil = [...soil];
+                    mendLand(nextLand, soil); // also where it's drawn already, or a tile that's tilled meanwhile stays grass in it
                     if (paintLandOn(nextLand, s, Math.max(1 / LAND_PARTS, since / LAND_MS))) [land, nextLand] = [nextLand, null];
                 }
                 if (land.lens[0] === lens[0]) moveAlong(land, (part) => paintLand(land, s, part));
