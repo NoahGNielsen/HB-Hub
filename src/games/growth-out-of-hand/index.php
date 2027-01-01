@@ -3,8 +3,8 @@
 // crops, unlock better tools, machines and new crops chapter by chapter, and buy what takes over the work. The plan is docs/plans/farming-game-execution.md.
 //
 // The game is saved: farm.js gets it from save.php, and nothing on the page can be used before it's there
-// (data-farm-waits). On the test sites it has its own save (hbHubFarmSavesTable()). Its tile on the Games home is still
-// empty (assets/php/games/home.php), as it's only on the test sites so far.
+// (data-farm-waits). On the test sites it has its own save (hbHubFarmSavesTable()). Its tile on the Games home, with
+// a Beta badge, is in assets/php/games/home.php.
 //
 // The farm fills the whole page, and everything else is on top of it (data-farm-hud): the coins and the weather at the
 // top with the goal under them, a button for the Shop, Progress and each place and popup down the sides (one strip that scrolls on small
