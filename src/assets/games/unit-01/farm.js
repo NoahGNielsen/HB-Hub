@@ -723,7 +723,7 @@
                     tool = 'hand';
                     say(`That was your last ${FERTILISERS[fertiliser].name}. Buy more in the Shop.`);
                 }
-                if (result.sick && isSicknessNew() && !isPurged(state.tiles[tile])) say(`That fertilizer was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
+                if (result.sick && warnsOfSick() && !isPurged(state.tiles[tile])) say(`That fertilizer was bad! It made ${state.tiles[tile].crop === null ? 'the soil' : `your ${CROPS[state.tiles[tile].crop].name.toLowerCase()}`} sick. Dig it up with the shovel before it spreads.`);
             }
         } else {
             useHand(tile);
@@ -3332,11 +3332,15 @@
         find('book-has').classList.toggle('is-missing', !about.has);
     }
 
-    // A sick tile is only warned about until the first sickness is gone: after that they know what the purple mould is, and what
-    // to do about it. A tile still says it's sick when it's pointed at or tapped. One that a drone takes care of isn't warned
-    // about at all (isPurged()): then they're only told once what it is
+    // A sick tile is always warned about while there's no Purge Powder, whether it has run out or the Purge Tank isn't unlocked, as
+    // nothing but the player stops it then. With powder it's only until the first sickness is gone: after that they know what the
+    // purple mould is, and what to do about it. A tile still says it's sick when it's pointed at or tapped. One that a drone takes
+    // care of isn't warned about at all (isPurged()): then they're only told once what it is
 
     const isSicknessNew = () => !settings.seen.includes('sick');
+
+    /** Whether the player is warned about the sick tiles that no drone takes care of (sickToDig()). */
+    const warnsOfSick = () => isSicknessNew() || !(state.fertilisers[CONFIG.purge] > 0);
 
     /** The drones that would put Purge Powder on that sick tile: none without powder, in a no-work zone for them or under a vine. The same as canPurge() in farmRules.js. */
     const purgersOf = (tile) => (state.fertilisers[CONFIG.purge] > 0 && !tile.vine
@@ -3388,8 +3392,8 @@
             const failed = state.tiles.flatMap((tile, i) => (tile?.dna?.failed && tile.dna.failsAt > failsSeen.at ? [i] : []));
             for (const i of failed) scene.burst(i, FAILED[state.tiles[i].dna.failed][0]);
             if (failed.length) soundAt('sick', failed[0]);
-            const isKnown = failed.every((i) => state.tiles[i].dna.failed === 'sick') // see watchSickness()
-                && (!isSicknessNew() || !failed.some((i) => state.tiles[i].sick && !isPurged(state.tiles[i])));
+            const isKnown = failed.every((i) => state.tiles[i].dna.failed === 'sick') // see warnsOfSick()
+                && (!warnsOfSick() || !failed.some((i) => state.tiles[i].sick && !isPurged(state.tiles[i])));
             if (failed.length && !isKnown && (message.until <= clock() || message.text === failsSeen.text)) {
                 const { crop, dna } = state.tiles[failed[0]];
                 failsSeen.text = failed.length === 1 ? `Your modified ${CROPS[crop].name.toLowerCase()} failed: ${FAILED[dna.failed][1]}` : `${number(failed.length)} of your modified crops failed.`;
@@ -7419,8 +7423,8 @@
     // ----- Tips, on the line over the tools when nothing else is said there. Someone new is taken through the game one step at
     // a time until their first sprinkler is in the ground and chapter 2 is done, with an arrow over the tile to tap or a ring around the button to
     // press (data-farm-hint). After that, each tool and each upgrade has a tip the first time, which stays until
-    // it has been used. They can be turned off under Settings, apart from what to do with the first sickness, a full silo, a
-    // sprinkler and a scarecrow
+    // it has been used. They can be turned off under Settings, apart from what to do with a sickness (warnsOfSick()), a full
+    // silo, a sprinkler and a scarecrow
 
     const TIPS = { // what => [the tip, what has to be done once: a move in farmRules.js, a drag or opening the market, the button to press for it]
         can: ['Tap tilled soil to water it. It stays wet for a minute, and dry crops only grow at half speed.', 'w'],
@@ -7512,7 +7516,7 @@
         }
         if (tool === FENCE) return { text: `Tap a root or the heart to put a fence around it for ${fenceCosts()}. It holds back the next ${CONFIG.vineFenceHolds - R.vineGene(state, 'fence')} vines it sends out.` };
         if (tool === SPRAY) return { text: `Tap a root or the heart to soak it in Weedkiller. After each of the next ${CONFIG.vineSpray} hits it opens again in half the time.` };
-        const sick = state.sickAt > 0 && isSicknessNew() ? sickToDig() : [];
+        const sick = state.sickAt > 0 && warnsOfSick() ? sickToDig() : [];
         if (sick.length) { // the longer it's left, the more there is to dig up
             const isCharging = sick.every((tile) => purgersOf(tile).length > 0);
             const [them, it] = sick.length === 1 ? ['A tile is', 'it'] : [`${number(sick.length)} tiles are`, 'them'];
@@ -9074,7 +9078,7 @@
         const wilted = state.tiles.filter((tile) => tile && R.isDead(tile)).length - sick;
         if (wilted) waiting += ` ${plural(wilted, 'crop')} wilted: dig ${wilted === 1 ? 'it' : 'them'} up to use the soil again.`;
         const toDig = sickToDig().length;
-        if (toDig && isSicknessNew()) waiting += ` ${plural(toDig, 'tile')} ${toDig === 1 ? 'is' : 'are'} sick: dig ${toDig === 1 ? 'it' : 'them'} up before it spreads.`;
+        if (toDig && warnsOfSick()) waiting += ` ${plural(toDig, 'tile')} ${toDig === 1 ? 'is' : 'are'} sick: dig ${toDig === 1 ? 'it' : 'them'} up before it spreads.`;
         if (state.vines.on.length) waiting += ` The vines stood still, and cover ${coveredNow()}% of your farm.`;
         toast(`Welcome back after ${duration(Math.floor(away / 60000) * 60000)}!${drones}${goods}${trader}${farms}${contracts}${failures}${power} ${waiting} ${CROPS[R.hotCrop(now, state)].name} sells for twice as much today.`);
     }
