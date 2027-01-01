@@ -41,36 +41,19 @@ function homeKroner(int $amount): string
     return number_format($amount, 0, ',', '.');
 }
 
-/**
- * The links at the end of the Casino and Games sections: every free game in the section that's open (/play/...), and
- * every help docs page about its games. They're for visitors who'd rather try a game or read its rules first, and they
- * give search engines a direct way to each of those pages. Made from HBHUB_GUEST_GAMES and HBHUB_DOCS_SECTIONS, so a
- * new game is here by itself. $section is 'casino' or 'games', the key in both.
- */
-function homeGameLinks(string $section): string
-{
-    $play = [];
-    foreach (HBHUB_GUEST_GAMES as $game) {
-        if ($game['section'] === $section && hbHubGuestGameIsOpen($game)) {
-            $play[$game['path']] = $game['name'];
+// The "Gratis spil" section: a tile for every free game that's open (/play/...), with a link to its rules, and then the
+// rules of the games that need an account. They're for visitors who'd rather try a game or read its rules first, and they
+// give search engines a direct way to each of those pages. Made from HBHUB_GUEST_GAMES and HBHUB_DOCS_SECTIONS, so a
+// new game is here by itself.
+$homePlayGames = array_filter(HBHUB_GUEST_GAMES, 'hbHubGuestGameIsOpen');
+$homeRules = []; // path => name, the rules pages that aren't on one of the tiles
+foreach (['games', 'casino'] as $homeSection) {
+    // The first page of each is about the casino or the games as a whole, so it's left out
+    foreach (array_slice(HBHUB_DOCS_SECTIONS[$homeSection]['pages'], 1, null, true) as $homePath => $homePage) {
+        if (!in_array($homePath, array_column($homePlayGames, 'docs'), true)) {
+            $homeRules[$homePath] = $homePage[0];
         }
     }
-    $rules = array_map(static fn (array $page): string => $page[0], HBHUB_DOCS_SECTIONS[$section]['pages']);
-    array_shift($rules); // the section's own front page, which is about the casino or the games as a whole
-
-    $html = '';
-    foreach (['play' => ['Spil gratis uden konto', $play], 'rules' => ['Læs reglerne', $rules]] as $key => [$title, $links]) {
-        if ($links === []) {
-            continue;
-        }
-        $id = 'home-' . $section . '-' . $key;
-        $html .= '<p class="home-links-title" id="' . $id . '">' . $title . '</p><ul class="home-links" aria-labelledby="' . $id . '">';
-        foreach ($links as $path => $name) {
-            $html .= '<li><a href="' . htmlspecialchars($path) . '">' . htmlspecialchars($name) . '</a></li>';
-        }
-        $html .= '</ul>';
-    }
-    return $html;
 }
 
 // The section icons next to Chat, Casino and Games are 48 x 48 copies (icons/small/) of the 192 x 192 ones the rest of
@@ -305,7 +288,6 @@ $headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
                     <li>Ranglister, så alle kan se, hvem der er bedst</li>
                 </ul>
                 <a class="home-link" href="/casino/">Gå til casinoet</a>
-                <?= homeGameLinks('casino') ?>
             </div>
             <div class="home-feature-art home-casino-art" aria-hidden="true">
                 <!-- A blackjack table seen from above: the dealer's hand at the top, the table's print in an arc,
@@ -374,7 +356,6 @@ $headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
                     <li>Ranglister og revanchekampe</li>
                 </ul>
                 <a class="home-link" href="/games/">Se spillene</a>
-                <?= homeGameLinks('games') ?>
             </div>
             <div class="home-feature-art home-games-art" aria-hidden="true">
                 <!-- A chessboard just after Scholar's mate -->
@@ -401,6 +382,43 @@ $headerInlineCss = hbHubInlineStyles(['mainStyle.css', 'homepage.css']);
                 </div>
             </div>
         </section>
+
+        <!-- The free games: straight to playing, no account. The covers are the ones from /play. -->
+        <?php if ($homePlayGames !== []): ?>
+            <section class="home-play" id="play" aria-labelledby="home-play-title">
+                <div class="home-play-intro">
+                    <div class="home-feature-text">
+                        <p class="home-kicker"><img src="/assets/images/icons/play.svg" width="18" height="18" alt="Afspil-ikon" aria-hidden="true">Gratis spil</p>
+                        <h2 id="home-play-title">Prøv et spil, helt uden konto.</h2>
+                    </div>
+                    <div class="home-feature-text">
+                        <p>
+                            Vælg et spil, og gå i gang med det samme, lige i browseren. Det koster ingenting, og
+                            casinospillene bruger kun legechips.
+                        </p>
+                        <a class="home-link" href="/play">Mere om de gratis spil</a>
+                    </div>
+                </div>
+                <ul class="home-play-games">
+                    <?php foreach ($homePlayGames as $homeKey => $homeGame): ?>
+                        <li>
+                            <img src="/assets/images/games/play/<?= htmlspecialchars($homeKey) ?>.webp" width="640" height="360" alt="" loading="lazy" decoding="async">
+                            <a class="home-play-name" href="<?= htmlspecialchars($homeGame['path']) ?>"><?= htmlspecialchars($homeGame['name']) ?></a>
+                            <a class="home-play-rules" href="<?= htmlspecialchars($homeGame['docs']) ?>" aria-label="Regler for <?= htmlspecialchars($homeGame['name']) ?>">Regler</a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($homeRules !== []): ?>
+                    <p class="home-play-more">
+                        De andre spil kræver en konto, men du kan læse reglerne først:
+                        <?php foreach (array_keys($homeRules) as $homeIndex => $homePath): ?>
+                            <?= $homeIndex > 0 && $homeIndex === count($homeRules) - 1 ? 'og ' : '' ?><a href="<?= htmlspecialchars($homePath) ?>"><?= htmlspecialchars($homeRules[$homePath]) ?></a><?= $homeIndex === count($homeRules) - 1 ? '.' : ($homeIndex < count($homeRules) - 2 ? ',' : '') ?>
+
+                        <?php endforeach; ?>
+                    </p>
+                <?php endif; ?>
+            </section>
+        <?php endif; ?>
 
         <!-- Safety -->
         <section class="home-safety" id="safety" aria-labelledby="home-safety-title">
