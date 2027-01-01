@@ -130,7 +130,7 @@ database/                schema.sql, defaultUserSettings.json, defaultChatSettin
 - **Tetris** (the falling-block puzzle; its pages are at `games/tetris/`, but its JS, CSS, PHP library and `HBHub-BlockfallGames` table still carry its old name, Blockfall) is built the same way: the rules are in both `assets/js/blockfall.js` and
   `assets/php/games/blockfall/blockfall.php` ("Rules" part, function by function, whole numbers only, 10 ms ticks), and
   the server replays every input. A rule change goes in both.
-- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): in beta since January 2027, new work on it is done on the `dev2` branch, and the plan is
+- **Growth out of hand** (the farming game, `farm` in the code; it used to be called Unit 01, which is still the android's name and the folder its JS, CSS and icons are in): in beta since January 2027, and the plan is
   `docs/plans/farming-game-execution.md`. The numbers are only in `assets/php/games/farm/farm.php`, the rules in both that
   file and `assets/games/unit-01/farmRules.js`, function by function and whole numbers only, and the server replays every move. A rule
   change goes in both, and then run `python tools/farm/parity.py`: it plays random games through both and says which move went wrong. A
