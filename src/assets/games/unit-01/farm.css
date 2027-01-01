@@ -4310,7 +4310,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   filter: brightness(1.2);
 }
 
-/* The chosen one has light round it. It isn't on the picture itself, as a rock's shape would cut it off */
+/* The chosen one has light round it. It isn't on the picture itself, as a rock's shape would cut it off, and it's in front, or a rock's corners would cover it */
 .farm-thing[aria-pressed="true"]::before {
   content: "";
   width: 74px;
@@ -4318,6 +4318,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   position: absolute;
   top: -4px;
   left: calc(50% - 37px);
+  z-index: 1;
   box-sizing: border-box;
   border: 4px solid var(--text);
   border-radius: 50%;
