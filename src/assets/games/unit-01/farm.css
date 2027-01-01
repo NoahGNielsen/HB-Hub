@@ -9718,6 +9718,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
 }
 
 .farm-fleet-drone {
+  --drone-ground: none; /* the soil drawn in some of the icons (icons.svg): here it's over its tile */
   top: 0;
   animation: farm-fleet-fly 2.6s ease-in-out infinite alternate;
 }
