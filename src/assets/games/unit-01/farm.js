@@ -3557,7 +3557,7 @@
                 if (value.length) say(`${isForAll(value) ? 'All drones' : droneNames(value)} stay away from ${where} now.`);
                 else say(`Every drone can work on ${where} now.`);
             } else if (value === null) {
-                say(`Took the ${layer === 'planCrop' ? 'crop' : 'fertilizer'} off the plan on ${where}.`);
+                say(layer === 'planCrop' ? `The drones plant nothing on ${where} now.` : `The drones put no fertilizer on ${where} now.`);
             } else if (layer === 'planCrop') {
                 say(`The drones plant ${planName(value)} on ${where} now.${R.hasSeed(state, value) ? '' : ` You have no seeds for it: get some in ${seedShop(value)}.`}`);
             } else {
@@ -3601,11 +3601,11 @@
             return `Drag over the tiles where ${droneNames(brush)} shouldn't work.${isFarmDroneLeft ? ' Your Farm Drones do that job too, so choose them as well to stop it.' : ''}`;
         }
         if (layer === 'planCrop') {
-            if (brush === null) return 'Drag to take crops off the plan. The drones then plant what you last planted there yourself.';
+            if (brush === null) return 'Drag over the tiles where the drones should plant nothing, until you plan or plant something there again.';
             if (hasDroneFor('p')) return `Drag over the tiles where the drones should plant ${planName(brush)}.${R.needsGlass(state, brush) ? ' It only grows in a greenhouse.' : ''}`;
             return 'You have no drone that plants yet. A Farm Drone or a Planter Drone does.';
         }
-        if (brush === null) return 'Drag to take fertilizer off the plan. The drones then use what you last put there yourself.';
+        if (brush === null) return 'Drag over the tiles that should get no fertilizer, until you plan or put some there again.';
         return hasDroneFor('f') ? `Drag over the tiles that should always get ${planName(brush)}.` : 'Only a Fertilizer Drone puts fertilizer down, and you have none yet. You can plan for it already.';
     }
 

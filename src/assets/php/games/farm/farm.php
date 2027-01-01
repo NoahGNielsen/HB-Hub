@@ -7311,7 +7311,8 @@ function hbHubFarmMoveHat(array &$state, mixed $hat): ?string
 /**
  * ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan" in farmRules.js). $what: 'planCrop' with
  * a crop that's open or a strain (only in greenhouses for one that needs it), 'planFed' with a fertilizer that's on sale (not Purge Powder), or 'avoid' with a list of the kinds of drones that don't
- * work there. null, or [] for avoid, takes that part of the plan away.
+ * work there. null, or [] for avoid, takes that part of the plan away, and null also what was last planted or put there by
+ * hand (also under a vine), or else the drones would just go on with that.
  */
 function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $value): ?string
 {
@@ -7344,6 +7345,13 @@ function hbHubFarmMovePlan(array &$state, mixed $tiles, mixed $what, mixed $valu
     }
     foreach ($tiles as $i) {
         $state['tiles'][$i][$what] = $value;
+        if ($value === null) {
+            $byHand = ['planCrop' => 'replant', 'planFed' => 'refeed'][$what];
+            $state['tiles'][$i][$byHand] = null;
+            if (isset($state['tiles'][$i]['vine'])) {
+                $state['tiles'][$i]['vine']['under'][$byHand] = null;
+            }
+        }
     }
     return null;
 }

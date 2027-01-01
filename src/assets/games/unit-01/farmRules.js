@@ -2892,7 +2892,8 @@
 
         // The drone plan (the move "l"): what the player wants on each tile, however it looks now. planCrop and planFed go
         // before what the player last planted and put there by hand, and stay until the plan is changed: planting something
-        // else, digging or a sprinkler doesn't touch them. A drone whose kind is in avoid never works on that tile, which is
+        // else, digging or a sprinkler doesn't touch them. Clearing one of them also forgets what was last put there by hand
+        // (BY_HAND), so the drones plant or fertilize nothing there until the player does it or plans it again. A drone whose kind is in avoid never works on that tile, which is
         // a no-work zone for it, though a purge right outside the zone still reaches into it. Only the drones look at the
         // plan: the player can do anything anywhere. A crop that only grows in a greenhouse can only be planned in one, and when that's been
         // moved away since, the drones leave the tile alone until it's back. None of them work on a sick tile (see "Sickness"), but to purge it. A
@@ -2900,6 +2901,7 @@
         // takes the crop away as the shovel does, so the tile can be planted again. While Purge Powder is killing what's on
         // a tile none of them do anything there, and the ones with work there afterwards wait for it.
 
+        const BY_HAND = { planCrop: 'replant', planFed: 'refeed' }; // what the drones go by on a tile when that part of the plan is empty
         const cropFor = (tile) => tile.planCrop ?? tile.replant; // the seed the drones plant there (a crop's or a strain's id), or null
         const fertiliserFor = (tile) => tile.planFed ?? tile.refeed; // and what the Fertilizer Drone puts there
 
@@ -3912,7 +3914,8 @@
 
             // ["l", tiles, what, value]: plan those tiles for the drones (see "The drone plan"). what: "planCrop" with a crop
             // that's open or a strain (only in greenhouses for one that needs it), "planFed" with a fertilizer that's on sale (not Purge Powder), or "avoid" with a list of the kinds of drones that
-            // don't work there. null, or [] for avoid, takes that part of the plan away
+            // don't work there. null, or [] for avoid, takes that part of the plan away, and null also what was last planted or
+            // put there by hand (also under a vine), or else the drones would just go on with that
             l(s, tiles, what, value = null) {
                 if (!s.drones.length) return no('noDrones');
                 if (!Array.isArray(tiles) || !tiles.length || tiles.length > STRIDE * STRIDE || !tiles.every((i) => Number.isInteger(i) && s.tiles[i])) return no('cantPlan');
@@ -3928,7 +3931,14 @@
                 } else {
                     return no('cantPlan');
                 }
-                for (const i of tiles) s.tiles[i][what] = plan;
+                for (const i of tiles) {
+                    const tile = s.tiles[i];
+                    tile[what] = plan;
+                    if (plan === null) {
+                        tile[BY_HAND[what]] = null;
+                        if (tile.vine) tile.vine.under[BY_HAND[what]] = null;
+                    }
+                }
                 return {};
             },
 
@@ -4421,7 +4431,7 @@
         return {
             newState, advance, apply, pack, replay, random,
             isFree, isGone, isShown, has, wears, size, beside, sprinkled, isWet, isTaken, spare, under, hasRoom, cornerOf,
-            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherFor, weatherEnd, dryAt,
+            needs, grownAt, ripeAt, isRipe, giants, giantOf, readyAt, isReady, isAsleep, hasWeeds, hasCrow, hasMole, crowCoins, BY_HAND, cropFor, fertiliserFor, sunTimes, isDay, sunTurn, nightMs, weatherFor, weatherEnd, dryAt,
             droneLevel, droneEvery, droneBattery, droneWorth, droneValue, upgradeCost,
             droneCount, isDroneOnSale, droneCost, chargerCount, isChargerOnSale, chargerCost, chargeMs, canKeep, contractNeeds, contractUpfront, contractFine, reputation,
             isFarmOwned, avoidsOf, isAsBefore, partMost, partLoad, amountWorth, keptPart, cropsOf, partPays, loadPays, isHouseOnSale, farmHouseCost, farmDroneCost, cantSow, isBuyoutOpen, isPaintOpen, buyoutCost, loadWorth, commissionOf,

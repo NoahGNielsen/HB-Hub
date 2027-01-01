@@ -8664,7 +8664,7 @@
                     const { planCrop, planFed, avoid } = tile;
                     tile = { ...tile.vine.under, planCrop, planFed, avoid };
                 }
-                return tile && inArea.has(i) ? { ...tile, [what]: value } : tile;
+                return tile && inArea.has(i) ? { ...tile, [what]: value, ...(value === null ? { [R.BY_HAND[what]]: null } : {}) } : tile; // clearing also forgets what was put there by hand
             });
             const each = (paint) => tiles.forEach((tile, i) => { if (tile && isSeen(...placeOf(i))) paint(tile, ...placeOf(i), i); });
             const faintly = (isFaint, paint) => {
