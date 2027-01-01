@@ -243,7 +243,7 @@
     // their middle it is, in rows, how high up, and half as thick as it and the short pipe from each silo are
     const SILO_PIPE = { row: 0.76, up: 20, thick: 7, branch: 5.5 };
     const SILO_ROW = -1.75; // the row the silos stand in, and the loading station beside them
-    const ROAD = { aside: 0.85, wide: 0.5 }; // how many tiles the middle of the road is past the patch's last column, and half its width
+    const ROAD = { aside: 0.85, wide: 0.5, rut: 0.29 }; // how many tiles the middle of the road is past the patch's last column, half its width, and how far from its middle the two ruts are
     const ROAD_TO_SILO = -1.2 - ROAD.aside; // the first silo, in columns from the middle of the road
     const TRUCK = { speed: 0.005, pull: 0.000004, stop: SILO_ROW + 0.36, stay: 1500, away: 400, apart: 2.5 }; // tiles a ms at most, how fast it gets there (and brakes), the row it stops at with its bed under the spout, and the ms it stays there at least. away: the ms a full one stays, apart: tiles from the middle of one to the next in line
     // What a truck carries: at most this many crops, then the next one comes. floor, rim: how high up they lie in an empty bed
@@ -306,8 +306,8 @@
     const POWER_BOX = { left: -150, top: -120, width: 300, height: 190 }; // and the lamps on the power house's
     // The two dirt roads (roadsOf()), in tiles. half: half as wide as they are, fence: the column and row outside the fence where they go along it, behind: the row the back
     // one is in behind the silos, far enough up the big road to come out past the loading station. lines: how many rows past the patch the front one is, with one line of charging stations,
-    // with the power house, and with two lines. join: and where it comes to the big road. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
-    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
+    // with the power house, and with two lines. join: and where it comes to the big road. mouth: how far before the big road they start to get wider, and how much wider they are to each side when they're there. sway: how far they go to the sides on the way. earth: the colour of worn grass, and lawn: of mown grass. chapter: the one the front one is there from
+    const ROADS = { half: 0.25, fence: -1.85, behind: -3.8, lines: [2.4, 3.25, 3.9], join: 1.7, mouth: [0.85, 0.5], sway: 0.34, earth: '132, 117, 94', lawn: '78, 146, 72', chapter: 2 };
     // The street in front of the machines: the row its middle is in, half its width, the square at its end, the lamps and which of them have flags between them,
     // and what stands along it: [what (TOWN_THINGS), column, row, the machine it belongs to]
     const TOWN = {
@@ -4935,6 +4935,9 @@
             if (R.has(s, 'powerHouse')) for (const aside of [-0.5, 0.5]) spots.push([powerSpot(s)[0] + aside, powerSpot(s)[1], 0.9]);
             if (R.has(s, 'lab')) spots.push([...LAB.at, 1.75]);
             if (roads.street) spots.push([...TOWN.square, 1.1], [-7.1, 1.9, 0.9], [-5, 1.9, 0.9], [-3, 1.9, 0.9], ...Object.values(MACHINES).map(([{ at }]) => [...at, 1.05]));
+            for (const way of [roads.back, roads.front]) { // and where they get wider at the big road
+                if (way) spots.push([patch[0] + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1], ROADS.half + ROADS.mouth[1] + 0.2]);
+            }
             const bare = new Set();
             for (const [col, row, far] of spots) {
                 for (let c = Math.ceil((col - far) * 4); c <= (col + far) * 4; c++) {
@@ -4958,8 +4961,9 @@
             for (const side of [-1, 0, 1]) g.line(COLOURS.blade, 1.6, [x + side * 2, y], [x + side * 4.5 * size, y - (7 - Math.abs(side) * 2) * size]);
         }
 
-        /** A dirt road: worn grass at its sides, two ruts, and tufts and small stones along the edges. */
+        /** A dirt road: worn grass at its sides, two ruts, and tufts and small stones along the edges, but none where drawMouth() comes over them. */
         function drawWay(way, half, hasRuts = true) {
+            const mouth = patch[0] + ROAD.aside - ROAD.wide - ROADS.mouth[0]; // the column it starts in
             onGround(() => {
                 for (const [more, see] of isPlain() ? [] : [[0.36, 0.22], [0.16, 0.45]]) strokeWay(way, `rgba(${ROADS.earth}, ${see})`, half * 2 + more);
                 strokeWay(way, COLOURS.road, half * 2);
@@ -4972,7 +4976,7 @@
                 const [[fromCol, fromRow], [col, row]] = [way[n - 1], way[n]];
                 const long = Math.hypot(col - fromCol, row - fromRow);
                 far += long;
-                if (far < 0.3 || !long) continue;
+                if (far < 0.3 || !long || col > mouth) continue;
                 far = 0;
                 const luck = spotLuck(n, Math.round(way.length), 12);
                 const aside = (luck % 2 ? 1 : -1) * (half + 0.03 + luck % 100 / 1100);
@@ -4985,18 +4989,41 @@
             }
         }
 
-        /** Where a dirt road comes to the big one on its left side: it gets wider and goes over into it. After the big road, as it's over its edge. */
-        function drawMouth(edge, row) {
-            const half = ROADS.half;
+        /**
+         * Where a dirt road comes to the big one, whose left side is in the column `edge`: its sides round out into the big one's, and its two ruts turn off up and down
+         * the road into the nearest one there. It follows the dirt road, which isn't quite straight there either. After the big road, as it's over its edge.
+         */
+        function drawMouth(way, edge) {
+            const { half, mouth: [long, out] } = ROADS;
+            const points = way[0][0] > way.at(-1)[0] ? way : [...way].reverse(); // from the big road and back
+            /** The point that far back from the big road's edge, in columns, and that far to the side of the dirt road's middle, in rows. */
+            const at = (far, aside) => {
+                const col = edge - far;
+                const n = Math.max(1, points.findIndex(([pointCol]) => pointCol <= col));
+                const [[fromCol, fromRow], [toCol, toRow]] = [points[n - 1], points[n]];
+                return [col, fromRow + (toRow - fromRow) * (col - fromCol) / (toCol - fromCol) + aside];
+            };
+            const turns = Array.from({ length: 17 }, (_, n) => n / 16 * Math.PI / 2); // a quarter of an oval on each side
+            const side = (hand, more) => turns.map((turn) => at(long * (1 - Math.sin(turn)), hand * (half + out * (1 - Math.cos(turn)) + more * Math.sin(turn))));
             onGround(() => {
-                for (const [colour, more] of [[COLOURS.roadEdge, 0.05], [COLOURS.road, 0]]) {
+                const fill = (colour, outline) => {
                     ground.beginPath();
-                    ground.moveTo(edge - 0.6, row - half);
-                    ground.quadraticCurveTo(edge - 0.1, row - half - more, edge + (more ? -0.04 : 0.03), row - half - 0.38 - more);
-                    ground.lineTo(edge + (more ? -0.04 : 0.03), row + half + 0.38 + more);
-                    ground.quadraticCurveTo(edge - 0.1, row + half + more, edge - 0.6, row + half);
+                    outline.forEach(([col, row], n) => (n ? ground.lineTo(col, row) : ground.moveTo(col, row)));
                     ground.fillStyle = colour;
                     ground.fill();
+                };
+                fill(COLOURS.roadEdge, [...side(-1, 0.05), ...side(1, 0.05).reverse()]); // its dark edge starts from nothing, as the dirt road has none
+                const over = half + out;
+                fill(COLOURS.road, [at(long + 0.03, -half), ...side(-1, 0), at(-0.06, -over), at(-0.06, over), ...side(1, 0).reverse(), at(long + 0.03, half)]); // starts a bit before its edge, and the ruts before that, so there's no line across
+                const rut = ROAD.wide - ROAD.rut; // how far in on the big road the middle of its rut is
+                for (const hand of [-1, 1]) { // up the road and down it
+                    /** One side of the rut: from that far from the dirt road's middle to that far in on the big road. */
+                    const curve = (aside, into) => [at(long + 0.06, hand * aside), ...turns.map((_, n) => {
+                        const part = n / (turns.length - 1);
+                        const far = long * (1 - part) ** 2 - into * (1 - (1 - part) ** 2);
+                        return at(far, hand * (aside + (long + rut) * part ** 2));
+                    })];
+                    fill(COLOURS.roadRut, [...curve(half * 0.3, rut + 0.09), ...curve(half * 0.65, rut - 0.09).reverse()]);
                 }
             });
         }
@@ -5322,7 +5349,7 @@
             const strip = (colour, from, to) => g.shape(colour, corner(middle + from, far), corner(middle + to, far), corner(middle + to, near), corner(middle + from, near));
             strip(COLOURS.roadEdge, -ROAD.wide - 0.05, ROAD.wide + 0.05);
             strip(COLOURS.road, -ROAD.wide, ROAD.wide);
-            for (const side of [-1, 1]) strip(COLOURS.roadRut, side * 0.29 - 0.09, side * 0.29 + 0.09);
+            for (const side of [-1, 1]) strip(COLOURS.roadRut, side * ROAD.rut - 0.09, side * ROAD.rut + 0.09);
             if (!R.has(s, 'truck')) return;
             const slab = (colour, more, down) => {
                 const at = (col, row) => corner(middle + col, SILO_ROW + row, -down);
@@ -5449,7 +5476,7 @@
                 chargerPlaces(s).forEach((at, n) => drawDeck(s.chargers[n], at));
                 drawPowerHouse(s);
                 drawRoad(s);
-                for (const way of [roads.back, roads.front]) if (way) drawMouth(cols + ROAD.aside - ROAD.wide, (way === roads.back ? way[0] : way.at(-1))[1]);
+                for (const way of [roads.back, roads.front]) if (way) drawMouth(way, cols + ROAD.aside - ROAD.wide);
                 drawHome(s);
                 silosOf(s).map((silo, n) => [silo, n === 0 ? siloStage(s) : undefined]).reverse().forEach((one) => drawSilo(...one)); // the newest is furthest back
                 drawStationBack(s);
