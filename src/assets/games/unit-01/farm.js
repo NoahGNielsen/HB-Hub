@@ -1633,10 +1633,10 @@
         const { count, times, noWater, night, giant, glass, fibre, spreads } = CROPS[crop];
         return [
             times && { icon: 'markAgain', says: `regrow (${times + 1} times)`, count: times + 1 },
-            count[1] > 1 && { icon: 'markMany', says: `${count.join('-')} from each harvest` },
+            count[1] > 1 && { icon: 'markMany', says: `${count.join('-')} per harvest` },
             noWater && !glass && { icon: 'markDry', says: 'needs no water' }, // a greenhouse waters what grows in it anyway
-            night && { icon: 'markNight', says: 'only grows at night' },
-            giant && { icon: 'markGiant', says: '3×3 of them make a giant' },
+            night && { icon: 'markNight', says: 'night crop' },
+            giant && { icon: 'markGiant', says: 'grows giant (3×3)' },
             glass && { icon: 'markGlass', says: 'greenhouse crop' },
             fibre && { icon: 'markFibre', says: 'leaves vine fibre' },
             spreads && { icon: 'markSpreads', says: 'spreads if left ripe' },
