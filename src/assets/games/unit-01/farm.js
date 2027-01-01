@@ -826,20 +826,6 @@
         return building === 'home' && !canCallOwner() ? null : building;
     }
 
-    const RUINS = { // the mill, the press and the kitchen before they're repaired, when the player taps them
-        mill: 'An old mill that has not turned for years.',
-        press: 'An old press under a fallen roof.',
-        kitchen: 'An old kitchen with a tree growing in it.',
-    };
-
-    /** The player taps one of them: Progress opens at it when it can be repaired now or only takes more coins, and else it says what it is, and when that is once they know about chapters. */
-    function tapRuin(id) {
-        const why = R.cantUnlock(state, id);
-        if (why === null || why === 'coins') return openProgress(id);
-        const when = why === 'laterChapter' ? `You can repair it in chapter ${TREE[id].chapter}.` : `${whyNot(id)}.`;
-        say(isShown('progress') ? `${RUINS[id]} ${when}` : RUINS[id]);
-    }
-
     // While the player visits another farm (see "Visiting a farm") the picture is of that one, so the camera and the walking are its scene's. So it is with the one behind the start screen
     const sceneShown = () => title?.scene ?? visit?.scene ?? scene;
 
@@ -995,7 +981,6 @@
     // Not already on pointerup: the click that comes after it on a touch screen would land beside the popup and close it again
     canvas.addEventListener('click', () => {
         if (tapped === 'home' && isPlaying) callOwner();
-        else if (MACHINES.includes(tapped) && isPlaying && !R.has(state, tapped)) tapRuin(tapped);
         else if (tapped && isPlaying) openPopup(...POPUP_OF[tapped]);
         tapped = null;
     });
@@ -1860,7 +1845,6 @@
         const { needs } = FERTILISERS[id] ?? {}; // the upgrade it comes with, instead of being in the tree itself
         const { chapter } = TREE[needs ?? id];
         if (chapter > state.chapter) return `Opens in chapter ${chapter}, under Progress`;
-        if (MACHINES.includes(id)) return 'Repair it under Progress';
         return needs ? `Comes with the ${SHOP[needs].name}, under Progress` : 'Unlock it under Progress';
     }
 
@@ -5302,7 +5286,7 @@
     /** What the machine is doing, in a few words under its name. farm.css puts it on one line again on low screens. */
     function machineDoes(id, now) {
         const { queue, doneAt, waits } = state.machines[id];
-        if (!R.has(state, id)) return 'Not repaired\nyet';
+        if (!R.has(state, id)) return 'Not built\nyet';
         if (waits) return 'Waits\nfor room';
         if (!queue.length) return 'Nothing\nto do';
         return `${wareName(queue[0].id)},\n${duration(Math.max(1000, Math.ceil((doneAt - now) / 1000) * 1000))}`;
@@ -6486,11 +6470,7 @@
         const why = R.cantUnlock(state, id);
         if (why === 'soldOut') return R.isUpgrade(id) ? 'You have this.' : whereToGet(id)[0];
         if (why === 'laterChapter') return `Opens in chapter ${TREE[id].chapter}`;
-        if (why === 'needsOther') {
-            const missing = TREE[id].needs.filter((one) => !R.isReached(state, one));
-            const names = LIST.format(missing.map((one) => aboutThing(one).name));
-            return missing.every((one) => MACHINES.includes(one)) ? `Repair the ${names} first` : `Unlock ${names} first`;
-        }
+        if (why === 'needsOther') return `Unlock ${LIST.format(TREE[id].needs.filter((one) => !R.isReached(state, one)).map((one) => aboutThing(one).name))} first`;
         return why === 'coins' ? `You need ${plural(R.unlockCost(state, id) - state.coins, 'more coin')}` : '';
     }
 
@@ -6501,7 +6481,7 @@
             if (isNew) remarkOn(id);
             if (['paintShop', FENCE, SPRAY, HOUSE, CUSTOM, 'panel', 'turbine'].includes(id) && openTip(id)) say(`Unlocked: ${aboutThing(id).name}.`);
             else if (!R.isUpgrade(id)) say(`Unlocked: ${aboutThing(id).name}.`);
-            else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`${isNew && MACHINES.includes(id) ? 'Repaired' : 'You got'}: ${SHOP[id].name}.`);
+            else if (!openTip(id === 'can' ? 'bigCan' : id)) say(`You got: ${SHOP[id].name}.`);
             if (['truck', 'lab', 'powerHouse', ...MACHINES].includes(id)) scene.fit(state, true, isMarking()); // the loading station is beside the farm, and the others behind it
             const thing = things.get(id);
             thing.classList.remove('is-new');
@@ -6808,7 +6788,7 @@
         const doIt = find('thing-unlock');
         doIt.hidden = price === null && !get;
         doIt.disabled = !get && why !== null;
-        put('thing-unlock', get ? get[1] : price === null ? '' : `${isNext ? 'Upgrade' : MACHINES.includes(chosenThing) ? 'Repair' : 'Unlock'} for ${plural(price, 'coin')}`);
+        put('thing-unlock', get ? get[1] : price === null ? '' : `${isNext ? 'Upgrade' : 'Unlock'} for ${plural(price, 'coin')}`);
     }
 
     find('thing-unlock').addEventListener('click', () => {
