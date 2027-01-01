@@ -7417,7 +7417,7 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   font-size: 0.85rem;
 }
 
-/* New contracts, between what came of them and the silo. While it has to wait it's only the time, in the road's own colour */
+/* New contracts, between what came of them and the pantry. While it has to wait it's only the time, in the road's own colour */
 .farm-contracts .farm-window-foot .casino-btn {
   min-height: 44px;
   border: none;
@@ -7450,22 +7450,13 @@ li:nth-child(5n + 4) > .farm-sticker { --askew: -5deg; }
   }
 }
 
-.farm-stores {
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  list-style: none;
-}
-
-.farm-stores li {
+.farm-contracts-pantry {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.farm-stores .farm-icon {
+.farm-contracts-pantry .farm-icon {
   width: 24px;
   height: 24px;
 }

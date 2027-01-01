@@ -4887,7 +4887,6 @@
         const failed = LIST.format([missed ? `${number(missed)} missed` : '', broken ? `${number(broken)} broken` : ''].filter(Boolean));
         put('contracts-done', !done && !failed ? 'No contracts done yet'
             : `${plural(done, 'contract')} done${got ? ` for ${inCoins(got)}` : ''}${failed ? `, ${failed}` : ''}${fines ? ` for ${inCoins(fines)} in fines` : ''}`);
-        put('contracts-silo', `${number(R.siloCount(state))} / ${number(R.siloCap(state))}`);
         find('contracts-pantry-row').hidden = !R.hasMachine(state);
         put('contracts-pantry', `${number(R.goodsCount(state))} / ${number(R.pantryCap(state))}`);
         writeFresh(now);
