@@ -3529,10 +3529,10 @@
             p.line(look.dark, 5, [5, -13 - bob], [5 + step * 0.6, -Math.max(0, -step) - 1]);
         }
 
-        /** The other arm, which never holds anything. It looks like drawToolArm()'s, but it's behind the body. */
+        /** The other arm, which never holds anything. It looks like drawToolArm()'s, but it's a little behind the body. */
         function drawFarArm(step) {
-            const [x, y] = [-14 - step * 0.4, -18 + step * 0.4];
-            p.line(look.shade, 4.5, [-11, -29], [x, y]);
+            const [x, y] = [-13 - step * 0.4, -18 + step * 0.4];
+            p.line(look.shade, 4.5, [-10, -29], [x, y]);
             p.blob(x - 0.2, y + 1, 3, 3, look.dark);
         }
 
