@@ -1637,7 +1637,7 @@
             noWater && !glass && { icon: 'markDry', says: 'needs no water' }, // a greenhouse waters what grows in it anyway
             night && { icon: 'markNight', says: 'only grows at night' },
             giant && { icon: 'markGiant', says: '3×3 of them make a giant' },
-            glass && { icon: 'markGlass', says: 'only in a greenhouse with power' },
+            glass && { icon: 'markGlass', says: 'greenhouse crop' },
             fibre && { icon: 'markFibre', says: 'leaves vine fibre' },
             spreads && { icon: 'markSpreads', says: 'spreads if left ripe' },
         ].filter(Boolean);
