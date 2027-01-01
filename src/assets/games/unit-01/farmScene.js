@@ -118,7 +118,7 @@
     const WIDE_PARTS = 24; // it's drawn over this many frames,
     const WIDE_SOIL = 40; // and then this many tiles of it a frame when their soil has changed
     const REDRAWS = 6; // how many small pictures are drawn again in one frame after a zoom
-    const SETTLE_MS = 120; // the camera hasn't zoomed for this long: time to draw what was stretched again
+    const SETTLE_MS = 80; // how far the camera zooms hasn't changed for this long: time to draw what's stretched again, also while it still glides there
 
     const COLOURS = {
         meadow: '#2c5733', meadowLight: '#34643a', meadowDark: '#274d2e', blade: '#4c8a45',
@@ -3991,16 +3991,20 @@
         let bits = []; // {x, y, aside, up, size, colour, born, lasts}, the same, and {turn, spin} when it's a leaf
         let drawn = 0;
         let zoomed = { scale: 0, at: 0 }; // when the scale last changed
+        let aimed = { scale: 0, at: 0 }; // and when the one it glides to did (goal())
 
         const place = (col, row) => [(col - row) * TILE_W / 2, (col + row) * TILE_H / 2];
         const placeOf = (tile) => place(tile % STRIDE, Math.floor(tile / STRIDE));
         const toWorld = (x, y, from = camera) => [(x - middle[0]) / from.scale + from.x, (y - middle[1]) / from.scale + from.y];
 
-        /** The camera as if its point was in the middle of the whole canvas, for what's drawn over all of it: {x, y, scale}. */
-        function centred() {
-            const [x, y] = toWorld(view.width / 2, view.height / 2);
-            return { x, y, scale: camera.scale };
+        /** The camera as if its point was in the middle of the whole canvas, for what's drawn over all of it: {x, y, scale}. from: goal(), for where it will be. */
+        function centred(from = camera) {
+            const [x, y] = toWorld(view.width / 2, view.height / 2, from);
+            return { x, y, scale: from.scale };
         }
+
+        /** Where the camera is when it's done gliding. What's drawn again after a zoom is drawn for there, so it's sharp when the camera arrives and not a while later. */
+        const goal = () => target ?? camera;
 
         let isMapping = false; // the map of the crops is drawn now, which is always as from far out (see drawMap())
         const isFar = () => isMapping || camera.scale < SCALE_FAR; // see "Far out"
@@ -4081,9 +4085,11 @@
             };
             const x = next('x', camera.x, target.x);
             const y = next('y', camera.y, target.y);
-            const scale = 1 / Math.max(1 / SCALE_MAX, next('zoom', 1 / camera.scale, 1 / target.scale));
+            let scale = 1 / Math.max(1 / SCALE_MAX, next('zoom', 1 / camera.scale, 1 / target.scale));
+            // The zoom is over before the rest when the camera follows the android meanwhile. Exactly, as what's drawn for that scale is only moved along (moveAlong()) when it's the same number
+            if (Math.abs(target.scale - scale) < 0.001 && Math.abs(speed.zoom) * ms * scale * scale < 0.001) [scale, speed.zoom] = [target.scale, 0];
             Object.assign(camera, { x, y, scale });
-            const isThere = Math.abs(target.scale - scale) < 0.001 && Math.hypot(target.x - x, target.y - y) * scale < 0.3 && Math.hypot(speed.x, speed.y) * scale < 0.01;
+            const isThere = scale === target.scale && Math.hypot(target.x - x, target.y - y) * scale < 0.3 && Math.hypot(speed.x, speed.y) * scale < 0.01;
             if (still || isThere) goTo(target);
         }
 
@@ -4218,11 +4224,11 @@
         }
 
         // ----- Small pictures, drawn once and copied to every tile that needs them. They're drawn at the size they're shown,
-        // as copying one without stretching it is a lot faster. While zooming the ones there are get stretched, and when the
-        // zoom is over they're drawn again, a few in each frame
+        // as copying one without stretching it is a lot faster. While zooming the ones there are get stretched, and as soon as it's
+        // known how far it zooms (SETTLE_MS) they're drawn again in that size, a few in each frame
 
         const pictures = new Map(); // a name => {canvas, scale}
-        let pictureScale = 0; // device pixels for a world pixel, the size they should have
+        let pictureScale = 0; // device pixels for a world pixel, the size they should have: the goal's, so not always the lens'
         let lens = [1, 0, 0]; // the canvas' own, in this frame
         let redraws = 0; // how many can still be drawn again in this frame
         let mustBeSharp = false; // now they're for a picture that's kept, so there's no later frame to draw them again for
@@ -4321,11 +4327,11 @@
         let nextMap = null; // and the one that's being drawn
         let watched = new Map(); // the tiles the player and the drones are at => how they were in the last frame
 
-        /** An empty picture of the field for where the camera is now. sees: the part of the world in it. row: the row across the farm (column + row) to go on from. turning: [RIG, SPRINKLER or TURBINE, x, y, tile] of what turns on top. */
-        function startField(ratio, key) {
+        /** An empty picture of the field for where that camera is (camera or goal()). sees: the part of the world in it. row: the row across the farm (column + row) to go on from. turning: [RIG, SPRINKLER or TURBINE, x, y, tile] of what turns on top. */
+        function startField(ratio, key, from) {
             const picture = field?.canvas === fields[0] ? fields[1] : fields[0];
             Object.assign(picture, { width: Math.ceil(view.width * (1 + 2 * FIELD_MARGIN) * ratio), height: Math.ceil(view.height * (1 + 2 * FIELD_MARGIN) * ratio) }); // which also clears it
-            return emptyField(picture, wholeLens(lensOf(centred(), ratio, picture)), key);
+            return emptyField(picture, wholeLens(lensOf(centred(from), ratio, picture)), key);
         }
 
         /** The same for a map, which has all the tiles. */
@@ -4484,18 +4490,21 @@
         function drawField(s, now, still, ratio, { bars, live, walkers, drawTiles }) {
             const key = [...patch, bars, ratio, isPlain(), view.width, view.height].join();
             if (field && field.key !== key) field = null;
-            if (next && (next.key !== key || next.lens[0] !== lens[0])) next = null;
-            if (lens[0] === pictureScale) next ??= startField(ratio, key); // and not in the middle of a zoom
+            const sharp = goal().scale * ratio;
+            if (next && (next.key !== key || next.lens[0] !== sharp)) next = null;
+            if (sharp === pictureScale && goal().scale < SCALE_FAR) next ??= startField(ratio, key, goal()); // not before it's known how far it zooms, and not for up close, where there's no field
             if (field?.lens[0] === lens[0]) moveField(drawTiles);
             const [left, top, right, bottom] = [Math.max(sight[0], edge[0] - TILE_W), Math.max(sight[1], edge[1] - FIELD_UP), Math.min(sight[2], edge[2] + TILE_W), Math.min(sight[3], edge[3] + FIELD_DOWN)];
-            const isAll = () => field && (left >= right || top >= bottom || (field.sees[0] <= left && field.sees[1] <= top && field.sees[2] >= right && field.sees[3] >= bottom));
-            if (next && paintField(next, Math.min(1, Math.max(1 / (isAll() && !field.isBlurry ? FIELD_PARTS : FIELD_FIRST), (now - fieldDrawn) / FIELD_MS)), drawTiles)) {
+            const hasAllOf = (one) => left >= right || top >= bottom || (one.sees[0] <= left && one.sees[1] <= top && one.sees[2] >= right && one.sees[3] >= bottom);
+            const isAll = () => field && hasAllOf(field);
+            const isDone = next && paintField(next, Math.min(1, Math.max(1 / (isAll() && !field.isBlurry ? FIELD_PARTS : FIELD_FIRST), (now - fieldDrawn) / FIELD_MS)), drawTiles);
+            if (isDone && (next.lens[0] === lens[0] || hasAllOf(next))) { // zooming in, it can be done before it's all there is to see
                 [field, next] = [next, null];
-                moveField(drawTiles); // the camera may have moved while it was drawn
+                if (field.lens[0] === lens[0]) moveField(drawTiles); // the camera may have moved while it was drawn
             }
             if (!isAll() && !map) { // the farm was only just opened
                 next = null;
-                field = startField(ratio, key);
+                field = startField(ratio, key, camera);
                 paintField(field, 1, drawTiles);
             }
             fieldDrawn = now;
@@ -4586,8 +4595,8 @@
 
         // ----- The ground: the meadow, what stands on it, and the patch with its soil, on a canvas of its own (land) that
         // every frame starts with. It's a bit bigger than the canvas (MARGIN), and what comes into it when the camera moves is drawn then (moveAlong()).
-        // While zooming it's stretched, and when the zoom is over a new one is drawn, a part in each frame (LAND_PARTS), that takes over when it's
-        // done. Drawing it all in one frame takes long enough to see. That's only done for the first one, and when something is built or the patch grows.
+        // While zooming it's stretched, and as soon as it's known how far it zooms (SETTLE_MS) a new one is drawn for there, a part in each frame
+        // (LAND_PARTS), that takes over when it's done. Drawing it all in one frame takes long enough to see. That's only done for the first one, and when something is built or the patch grows.
         // Soil that changes is only drawn over.
         // Zooming out shows more than there is in it. There, all the ground the camera can get to is in a small picture (wide), which is stretched: that's
         // blurry, but it's only for the moment until the sharp one is there
@@ -5599,27 +5608,29 @@
         let soilNow = []; // what each tile's soil is in this picture: grass, dry, wet or null,
         let soilBefore = []; // and what it was in the last one
 
-        /** Keeps the ground's pictures up to date. isSettled: the camera isn't zooming, so land gets sharp. since: ms since the last frame. */
+        /** Keeps the ground's pictures up to date. isSettled: it's known how far the camera zooms, so land gets sharp for there. since: ms since the last frame. */
         function drawGround(s, now, ratio, isSettled, since) {
             const [cols, rows] = R.size(s);
             const soil = s.tiles.map((tile, i) => (!tile ? null : !(tile.vine?.under ?? tile).tilled ? 'grass' : R.isWet(s, i, now) ? 'wet' : 'dry'));
             [soilBefore, soilNow] = [soilNow, soil];
             const key = [view.width, view.height, ratio, isPlain(), cols, rows, R.has(s, 'silo'), R.has(s, 'truck'), R.has(s, 'barn'), R.has(s, 'lab'), R.has(s, 'powerHouse'), ...Object.keys(MACHINES).map((id) => R.has(s, id)), s.chargers.join('.'), s.vines.won > 0, hasHome(s), homeStage(s)].join();
-            const start = () => {
+            const sharp = goal().scale * ratio;
+            const start = (from) => {
                 const [width, height] = [view.width, view.height].map((size) => Math.ceil(size * (1 + 2 * MARGIN) * ratio));
-                return startLand(width, height, lensOf(centred(), ratio, { width, height }), key, [...soil]);
+                return startLand(width, height, lensOf(centred(from), ratio, { width, height }), key, [...soil]);
             };
             const isWideDone = () => wide?.key === key && wide.row === wide.canvas.height;
             if (land?.key !== key || (lens[0] !== land.lens[0] && !isAllOver(land) && !(isWideDone() && isAllOver(wide)))) {
-                [land, nextLand] = [start(), null];
+                [land, nextLand] = [start(camera), null];
                 paintLandOn(land, s, 1);
             } else {
                 mendLand(land, soil);
-                if (nextLand && (nextLand.lens[0] !== lens[0] || land.lens[0] === lens[0])) nextLand = null;
-                if (land.lens[0] !== lens[0] && isSettled) {
-                    nextLand ??= start();
+                if (nextLand && (nextLand.lens[0] !== sharp || land.lens[0] === sharp)) nextLand = null;
+                if (land.lens[0] !== sharp && isSettled) {
+                    nextLand ??= start(goal());
                     mendLand(nextLand, soil); // also where it's drawn already, or a tile that's tilled meanwhile stays grass in it
-                    if (paintLandOn(nextLand, s, Math.max(1 / LAND_PARTS, since / LAND_MS))) [land, nextLand] = [nextLand, null];
+                    const isDone = nextLand.row === nextLand.canvas.height || paintLandOn(nextLand, s, Math.max(1 / LAND_PARTS, since / LAND_MS));
+                    if (isDone && (sharp === lens[0] || isAllOver(nextLand))) [land, nextLand] = [nextLand, null]; // zooming in, it can be done before it's all over the canvas
                 }
                 if (land.lens[0] === lens[0]) moveAlong(land, (part) => paintLand(land, s, part));
                 else isBlurry = true;
@@ -9141,12 +9152,13 @@
             const since = now - drawn;
             drawn = now;
             if (camera.scale !== zoomed.scale) zoomed = { scale: camera.scale, at: now };
-            const isSettled = still || now - zoomed.at > SETTLE_MS;
+            if (goal().scale !== aimed.scale) aimed = { scale: goal().scale, at: now };
+            const isSettled = still || now - aimed.at > SETTLE_MS;
 
             lens = lensOf(centred(), ratio, canvas);
             if (zoomed.at !== now) lens = wholeLens(lens); // not in the middle of a zoom, which would shake
-            if (isSettled || !pictureScale) pictureScale = lens[0];
-            redraws = isFar() ? 4 * REDRAWS : REDRAWS; // they're small then, and there are many
+            if (isSettled || !pictureScale) pictureScale = goal().scale * ratio;
+            redraws = goal().scale < SCALE_FAR ? 4 * REDRAWS : REDRAWS; // they're small then, and there are many
             isBlurry = false;
             drawGround(s, now, ratio, isSettled, since);
             copyGround();
